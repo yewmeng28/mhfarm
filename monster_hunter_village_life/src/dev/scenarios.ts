@@ -1,7 +1,8 @@
 /** Ready-made situations for trying things out: open the dev server with ?dev=<id>. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HERB } from '../content/crops';
+import { CROP_IDS, CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
+import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import type { AreaId } from '../content/areas';
 
 export interface Scenario {
@@ -19,23 +20,35 @@ const stocked = (): GameState => ({
   ...newGame(),
   money: 500,
   fertiliser: 10,
-  produce: 6,
+  areas: ['grove', 'stream'],
+  discovered: [...CROP_IDS],
+  seeds: perCrop(() => 6),
+  produce: perCrop(() => 6),
+  bait: { worm: 5, glow: 3 },
   eggs: 6,
   fish: 6,
-  honey: 6,
+  honey: perHoney(() => 6),
+  flowersTried: [...FLOWER_IDS],
 });
 
 const ripe = (): GameState => ({
   ...stocked(),
   nestEggs: 6,
   plots: Object.fromEntries(
-    farmPlots.map(({ id }, i) => [id, { stage: 1 + (i % HERB.stages), watered: false, progress: 0 }]),
+    farmPlots.map(({ id }, i) => {
+      const kind = CROP_IDS[Math.floor(i / 8) % CROP_IDS.length]!;
+      return [id, { kind, stage: 1 + (i % CROPS[kind].stages), watered: false, progress: 0 }];
+    }),
   ),
 });
 
 const fullHives = (): GameState => ({
   ...stocked(),
-  hives: newGame().hives.map((hive, i) => ({ ...hive, honey: i % 2 ? 2 : 1 })),
+  hives: newGame().hives.map((hive, i) => {
+    const comb = HONEY_IDS[i % HONEY_IDS.length]!;
+    const flower = comb === 'wild' ? null : comb;
+    return { ...hive, comb, flower, honey: flower ? 2 : 1, flowers: flower ? 2000 : 0 };
+  }),
 });
 
 export const SCENARIOS: Scenario[] = [
@@ -46,5 +59,6 @@ export const SCENARIOS: Scenario[] = [
   { id: 'harvest', title: 'Crops at every stage and eggs to collect', area: 'farm', state: ripe },
   { id: 'honey', title: 'Hives full of honey', area: 'grove', state: fullHives },
   { id: 'fishing', title: 'The fishing dock', area: 'stream', state: stocked },
+  { id: 'shop', title: 'Money to spend at the shed', area: 'farm', state: () => ({ ...newGame(), money: 2000 }) },
   { id: 'fresh', title: 'A brand new game', area: 'farm', state: newGame },
 ];

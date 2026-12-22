@@ -3,7 +3,8 @@ import type { GameState } from '../../app/gameStore';
 import { itemName } from '../../app/prompts';
 import { isCompact } from '../../app/stage';
 import { MAX_TRUST } from '../../content/balance';
-import { HERB } from '../../content/crops';
+import { CROP_IDS, CROPS } from '../../content/crops';
+import { HONEY, HONEY_IDS } from '../../content/honey';
 import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
 import { readyOrders, stockOf, tierFor } from '../../sim/orders';
 import { Icon } from './Icon';
@@ -39,13 +40,18 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
   const due = (order: (typeof orders)[number]) =>
     order.urgent ? `RUSH by ${formatTime(order.dueAt).slice(-5)}` : `Day ${Math.ceil(order.dueAt / MINUTES_PER_DAY)}`;
   const resources = [
-    { icon: 'herb', label: HERB.name, value: state.produce },
-    { icon: 'egg', label: 'Eggs', value: state.eggs },
-    { icon: 'seed', label: 'Seeds', value: state.seeds },
-    { icon: 'fertiliser', label: 'Fertiliser', value: state.fertiliser },
-    { icon: 'fish', label: 'Fish', value: state.fish },
-    { icon: 'honey', label: 'Honey', value: state.honey },
-  ] as const;
+    ...CROP_IDS.filter((id) => state.discovered.includes(id)).map((id) => ({ icon: id, label: CROPS[id].name, value: state.produce[id] })),
+    { icon: 'egg' as const, label: 'Eggs', value: state.eggs },
+    // Wild honey once there is a grove; the others once there is some.
+    ...HONEY_IDS.filter((id) => (id === 'wild' ? state.areas.includes('grove') : state.honey[id] > 0)).map((id) => ({
+      icon: id,
+      label: HONEY[id].name,
+      value: state.honey[id],
+    })),
+    ...(state.areas.includes('stream') ? [{ icon: 'fish' as const, label: 'Fish', value: state.fish }] : []),
+    { icon: 'seed' as const, label: 'Seeds', value: CROP_IDS.reduce((sum, id) => sum + state.seeds[id], 0) },
+    { icon: 'fertiliser' as const, label: 'Fertiliser', value: state.fertiliser },
+  ];
 
   const toggle = () => {
     remember(!collapsed);
@@ -62,7 +68,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
         </span>
         <span>
           <Icon name="coin" />
-          {money}z
+          {money}c
         </span>
         {collapsed && (
           <span className={rushing ? 'pill urgent' : 'pill'}>
@@ -98,7 +104,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
                         {`${order.quantity} ${itemName(order.item, order.quantity)} for ${order.client}`}
                       </span>
                       <span className="order-detail">
-                        {have}/{order.quantity} · {due(order)} · {order.reward}z
+                        {have}/{order.quantity} · {due(order)} · {order.reward}c
                       </span>
                       <span className="bar">
                         <span style={{ width: `${(have / order.quantity) * 100}%` }} />

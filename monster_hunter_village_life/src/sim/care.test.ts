@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { perCrop } from '../content/crops';
+import { perHoney } from '../content/honey';
 import { clean, collectEgg, feed, newDay, pet, type CoopState } from './husbandry';
 import { deliver, expire, fillOrders, readyOrders, type Business } from './orders';
 
@@ -10,7 +12,11 @@ const coop: CoopState = {
   eggs: 0,
   fertiliser: 0,
 };
-const shop: Business = { orders: [], orderCount: 0, trust: 0, money: 0, produce: 0, eggs: 0, fish: 0, honey: 0, seeds: 8, fertiliser: 0 };
+const none = perCrop(() => 0);
+const shop: Business = {
+  orders: [], orderCount: 0, trust: 0, money: 0, produce: none, seeds: { ...none, herb: 8 },
+  eggs: 0, fish: 0, honey: perHoney(() => 0), flowersTried: [], fertiliser: 0, areas: [], discovered: ['herb'],
+};
 
 describe('hen care', () => {
   it('lays eggs only when fed, and only from hens that are happy enough', () => {
@@ -40,15 +46,16 @@ describe('orders', () => {
   const open = fillOrders(shop, 360);
 
   it('keeps three open at once', () => {
-    expect(open.orders.map((o) => o.item)).toEqual(['herb', 'egg', 'fish']);
+    // Only what a new farm can make.
+    expect(open.orders.map((o) => o.item)).toEqual(['herb', 'egg', 'herb']);
     expect(open.orders[0]).toMatchObject({ quantity: 2, dueAt: 4 * 1440, urgent: false });
     expect(fillOrders(open, 360)).toBe(open);
   });
 
   it('pays for a delivery and replaces it straight away', () => {
     expect(deliver(open, 0, 360)).toBe(open);
-    const done = deliver({ ...open, produce: 3, trust: 2 }, 0, 360);
-    expect(done).toMatchObject({ produce: 1, money: 80, trust: 3 });
+    const done = deliver({ ...open, produce: { ...none, herb: 3 }, trust: 2 }, 0, 360);
+    expect(done).toMatchObject({ produce: { herb: 1 }, money: 80, trust: 3 });
     expect(done.orders).toHaveLength(3);
     expect(done.orders[0]?.item).toBe('egg');
   });
@@ -56,14 +63,14 @@ describe('orders', () => {
   it('lists what is ready, soonest due first', () => {
     expect(readyOrders(open)).toEqual([]);
     // Eggs are due a day before herbs.
-    expect(readyOrders({ ...open, produce: 5, eggs: 5 })).toEqual([1, 0]);
+    expect(readyOrders({ ...open, produce: { ...none, herb: 5 }, eggs: 5 })).toEqual([1, 0, 2]);
   });
 
   it('loses only late orders, and never drops trust below zero', () => {
     expect(expire(open, 360)).toBe(open);
-    // By then the eggs and the fish are both late; the herbs have another day.
+    // By then the eggs are late; the herbs have another day or two.
     const late = expire({ ...open, trust: 4, money: 50 }, 3 * 1440 + 1);
-    expect(late).toMatchObject({ trust: 2, money: 50 });
+    expect(late).toMatchObject({ trust: 3, money: 50 });
     expect(late.orders).toHaveLength(3);
     expect(expire(open, 30 * 1440).trust).toBe(0);
   });
@@ -81,5 +88,23 @@ describe('orders', () => {
     const rushed = fillOrders({ ...fourth, fertiliser: 2 }, 360).orders;
     expect(rushed[0]).toMatchObject({ urgent: true, dueAt: 720, reward: 80 });
     expect(rushed.filter((o) => o.urgent)).toHaveLength(1);
+  });
+
+  it('asks for new goods only once they can be made', () => {
+    const items = (state: Business) => {
+      let next = state;
+      const seen = new Set<string>();
+      for (let i = 0; i < 20; i++) {
+        next = fillOrders({ ...next, orders: [] }, 360);
+        next.orders.forEach((order) => seen.add(order.item));
+      }
+      return [...seen].sort();
+    };
+    expect(items(shop)).toEqual(['egg', 'herb']);
+    expect(items({ ...shop, areas: ['grove'] })).toEqual(['egg', 'herb', 'wild']);
+    expect(items({ ...shop, areas: ['grove'], flowersTried: ['hibiscus'] })).toEqual(['egg', 'herb', 'hibiscus', 'wild']);
+    expect(items({ ...shop, areas: ['grove', 'stream'], discovered: ['herb', 'clearleaf', 'emberleaf'] })).toEqual(
+      ['clearleaf', 'egg', 'emberleaf', 'fish', 'herb', 'wild'],
+    );
   });
 });

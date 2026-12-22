@@ -26,6 +26,8 @@ The game may use official Monster Hunter names naturally and consistently, inclu
 - Locations: Kamura, Yukumo, Astera, Seliana and Kokoto.
 - Established terminology for materials, endemic life, gathering resources and gameplay concepts.
 
+**Project decision, 2026-12-23:** to reduce risk, items, crops, fish and currency in the game use ordinary or project names (Pandan, Butterfly Pea, Chilli, Snakehead, Catfish, Golden Carp and coins) instead of the franchise terms listed above.
+
 Using these names does not grant the project ownership of the names or associated IP. All use remains subject to applicable guidelines and other relevant requirements.
 
 ## 3. Original artwork — mandatory

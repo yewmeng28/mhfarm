@@ -179,26 +179,44 @@ function soil(palette = ['#7a5135', '#94684a', '#573727', '#3f2a22']) {
 }
 const wetSoil = () => soil(['#53372c', '#664538', '#3b2623', '#2c1d22']);
 
-function herb(stage) {
+/** Each crop has its own shape: pandan's blades, butterfly pea's blue flowers, chilli's red pods. */
+function herb(stage, kind = 'herb') {
   const t = image(16, 16);
-  const leaf = (cx, cy, rx, ry) => {
-    t.oval(cx, cy, rx, ry, '#3f7d46');
-    t.oval(cx - 0.5, cy - 0.5, rx * 0.65, ry * 0.65, '#6fb04c');
-    t.set(cx - 1, cy - 1, '#b9dd6a');
+  const leaf = (cx, cy, rx, ry, dark, main, shine) => {
+    t.oval(cx, cy, rx, ry, dark);
+    t.oval(cx - 0.5, cy - 0.5, rx * 0.65, ry * 0.65, main);
+    t.set(cx - 1, cy - 1, shine);
   };
-  if (stage === 1) {
-    leaf(6, 11, 2.2, 1.6);
-    leaf(10, 10, 2.2, 1.6);
+  if (kind === 'herb') {
+    // long leaves fanning from the root
+    const reach = [4, 8, 12][stage - 1];
+    for (const [dx, lean, colour] of [[-1, -1, '#2c6a3a'], [1, 1, '#2c6a3a'], [-1, -0.45, '#4f9a45'], [1, 0.45, '#4f9a45'], [0, 0, '#8cc75a']]) {
+      for (let i = 0; i < reach - Math.abs(dx); i++) {
+        const x = Math.round(7 + dx + lean * i * 0.55), y = 14 - i;
+        t.rect(x, y, 2, 1, colour);
+      }
+    }
   } else {
-    t.rect(7, stage === 2 ? 8 : 5, 2, stage === 2 ? 5 : 8, '#2c5a3a');
-    leaf(4.5, 11, 3.5, 2.2);
-    leaf(11.5, 11, 3.5, 2.2);
-    leaf(8, 7, 2.8, 2.6);
-  }
-  if (stage === 3) {
-    leaf(4.5, 7, 3, 2.2);
-    leaf(11.5, 7, 3, 2.2);
-    leaf(8, 3.5, 2.8, 2.6);
+    const greens = kind === 'emberleaf' ? ['#2f6a35', '#4c9140', '#a4cf5c'] : ['#2f6b5a', '#4a9670', '#a6dcae'];
+    if (stage === 1) {
+      leaf(6, 11, 2.2, 1.6, ...greens);
+      leaf(10, 10, 2.2, 1.6, ...greens);
+    } else {
+      t.rect(7, stage === 2 ? 8 : 5, 2, stage === 2 ? 5 : 8, '#2c5a3a');
+      leaf(4.5, 11, 3.5, 2.2, ...greens);
+      leaf(11.5, 11, 3.5, 2.2, ...greens);
+      leaf(8, 7, 2.8, 2.6, ...greens);
+    }
+    if (stage === 3) {
+      leaf(4.5, 7, 3, 2.2, ...greens);
+      leaf(11.5, 7, 3, 2.2, ...greens);
+      leaf(8, 3.5, 2.8, 2.6, ...greens);
+      if (kind === 'emberleaf') {
+        for (const [x, y] of [[3, 7], [7, 8], [11, 6], [13, 10]]) { t.rect(x, y, 2, 3, '#d5352f'); t.rect(x, y + 3, 1, 1, '#d5352f'); t.set(x, y, '#ff8a5c'); }
+      } else {
+        for (const [x, y] of [[4, 6], [8, 2], [11, 8]]) { t.oval(x + 1, y + 1, 2, 1.8, '#4a63d8'); t.set(x + 1, y + 1, '#ffe9a0'); t.set(x, y, '#93a8ff'); }
+      }
+    }
   }
   t.outline(INK);
   return t;
@@ -665,6 +683,13 @@ const icons = [
   heart('#5a5068', '#7a708a'),
   icon((t) => { t.oval(5, 6, 4, 2.8, '#6fa8d0'); t.oval(4, 5, 2.5, 1.4, '#b8dcf0'); for (let i = 0; i < 3; i++) t.rect(8 + i, 5 - i, 1, 3 + i * 2, '#4f85b0'); t.set(3, 5, INK); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#e39a1f'); t.rect(3, 4, 2, 7, '#ffcf4a'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
+  icon((t) => { t.rect(5, 6, 2, 5, '#24505c'); t.oval(3.5, 5, 2.6, 2, '#4fa39c'); t.oval(8.5, 4, 2.6, 2, '#2f6b74'); t.rect(5, 1, 3, 3, '#8fb8ff'); }),
+  icon((t) => { t.rect(5, 6, 2, 5, '#6c2430'); t.oval(3.5, 5, 2.6, 2, '#d5533f'); t.oval(8.5, 4, 2.6, 2, '#9a2f34'); t.rect(5, 1, 3, 3, '#ffd66b'); }),
+  icon((t) => { for (const [x, y] of [[2, 7], [3, 6], [4, 6], [5, 7], [6, 8], [7, 8], [8, 7], [9, 6]]) t.rect(x, y, 2, 2, '#e58f86'); t.set(10, 6, INK); }),
+  icon((t) => { t.oval(6, 7, 3.4, 3.4, '#8cf0c0'); t.oval(5, 6, 1.5, 1.5, '#ffffff'); t.rect(5, 1, 2, 3, '#a9843f'); for (const [x, y] of [[1, 4], [10, 4], [1, 10], [10, 10]]) t.set(x, y, '#c8ffe6'); }),
+  icon((t) => { t.rect(3, 4, 6, 7, '#d9d2a8'); t.rect(3, 4, 2, 7, '#fbf6e6'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
+  icon((t) => { t.rect(3, 4, 6, 7, '#b3263a'); t.rect(3, 4, 2, 7, '#e5535f'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
+  icon((t) => { t.rect(3, 4, 6, 7, '#d24f7c'); t.rect(3, 4, 2, 7, '#f7a1ba'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
 icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));
@@ -713,19 +738,27 @@ function hive(full) {
   return t;
 }
 
-/** Frames: turned earth, and in bloom. */
-function flowerbed(bloom) {
+/** Frames: turned earth, then jasmine, hibiscus and torch ginger in bloom. */
+function flowerbed(kind) {
   const t = image(32, 16);
   t.oval(16, 11, 15, 4.5, '#7a5135');
   t.oval(16, 10, 12, 2.5, '#94684a');
-  if (bloom) {
-    const colours = ['#f2a9bb', '#f2cf5b', '#fbf1dc', '#b79ae0'];
-    for (let i = 0; i < 9; i++) {
-      const x = 3 + i * 3, y = 6 + (i % 3) * 2;
-      t.rect(x, y + 1, 1, 4, '#3f7d46');
-      t.rect(x - 1, y, 3, 1, colours[i % 4]);
-      t.rect(x, y - 1, 1, 3, colours[i % 4]);
-      t.set(x, y, '#e39a1f');
+  if (kind === 0) return t;
+  for (let i = 0; i < 6; i++) {
+    const x = 4 + i * 5, y = 5 + (i % 2) * 3;
+    t.rect(x, y + 1, 1, 5, '#3f7d46');
+    t.rect(x - 2, y + 4, 2, 1, '#6fb04c');
+    if (kind === 1) {
+      for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) t.rect(x + dx, y + dy, 1, 1, '#fbf6e6');
+      t.set(x, y, '#f2cf5b');
+    } else if (kind === 2) {
+      t.oval(x + 0.5, y + 0.5, 2.6, 2.2, '#d5353f');
+      t.rect(x, y - 3, 1, 3, '#f2cf5b');
+      t.set(x, y, '#8c1f2c');
+    } else {
+      t.oval(x + 0.5, y, 1.8, 3, '#e5628c');
+      t.rect(x, y - 3, 1, 2, '#f7a1ba');
+      t.rect(x - 2, y + 1, 5, 1, '#f7a1ba');
     }
   }
   return t;
@@ -758,8 +791,31 @@ function bobber(bite) {
   return t;
 }
 
+/** Rope barriers across a path to somewhere not yet bought. */
+function barrier() {
+  const t = image(34, 20);
+  for (const x of [3, 28]) { t.rect(x, 4, 3, 15, '#8d5c3c'); t.rect(x, 4, 3, 2, '#dcab72'); }
+  t.rect(2, 8, 30, 3, '#c9a95c');
+  t.rect(2, 13, 30, 2, '#a9843f');
+  t.rect(13, 6, 8, 7, '#d5533f');
+  t.rect(16, 7, 2, 3, '#fbf1dc');
+  t.rect(16, 11, 2, 1, '#fbf1dc');
+  t.outline(INK);
+  return t;
+}
+function barrierSide() {
+  const t = image(14, 38);
+  for (const y of [1, 25]) { t.rect(5, y, 3, 12, '#8d5c3c'); t.rect(5, y, 3, 2, '#dcab72'); }
+  t.rect(5, 9, 3, 20, '#c9a95c');
+  t.rect(2, 14, 9, 8, '#d5533f');
+  t.rect(5, 15, 2, 4, '#fbf1dc');
+  t.rect(5, 20, 2, 1, '#fbf1dc');
+  t.outline(INK);
+  return t;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
-const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
+const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(), ...['clearleaf', 'emberleaf'].flatMap((kind) => [1, 2, 3].map((stage) => herb(stage, kind)))];
 const sheet = image(tiles.length * 16, 16);
 tiles.forEach((tile, i) => sheet.paste(tile, i * 16, 0));
 
@@ -772,7 +828,7 @@ out('tilesets/farm-tiles.png', sheet);
 for (const name of ['farm', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => hive(f === 1), 2, [null]));
-out('sprites/flowerbed.png', strip((f) => flowerbed(f === 1), 2, [null]));
+out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 const player = image(3 * 16, 4 * 24);
 ['down', 'left', 'right', 'up'].forEach((facing, row) => {
@@ -783,7 +839,7 @@ out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b971
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

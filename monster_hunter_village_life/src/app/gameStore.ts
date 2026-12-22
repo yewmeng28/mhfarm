@@ -1,14 +1,20 @@
-import { FERTILISER_PRICE, GOLDENFISH_PRICE, HIVE_COUNT, HEN_NAMES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
-import { HERB, STARTING_SEEDS } from '../content/crops';
+import { FERTILISER_PRICE, CARP_PRICE, HIVE_COUNT, HEN_NAMES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
+import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../content/crops';
+import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, nextMorning, START_MINUTES } from '../sim/clock';
+import { perHoney, type FlowerId } from '../content/honey';
 import * as apiary from '../sim/apiary';
 import * as farming from '../sim/farming';
-import type { Fish } from '../sim/fishing';
+import type { Bait, Fish } from '../sim/fishing';
 import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 
 export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary {
   minutes: number;
+  /** What the next planting and cast will use. */
+  seedChoice: CropId;
+  baitChoice: Bait;
+  bait: Readonly<Record<BaitId, number>>;
 }
 
 export const newGame = (): GameState =>
@@ -16,8 +22,13 @@ export const newGame = (): GameState =>
     {
       minutes: START_MINUTES,
       plots: {},
-      seeds: STARTING_SEEDS,
-      produce: 0,
+      seeds: perCrop((id) => (id === 'herb' ? STARTING_SEEDS : 0)),
+      produce: perCrop(() => 0),
+      discovered: ['herb'],
+      areas: [],
+      seedChoice: 'herb',
+      baitChoice: 'none',
+      bait: { worm: 0, glow: 0 },
       fertiliser: START_FERTILISER,
       hens: HEN_NAMES.map((name) => ({ name, happiness: START_HAPPINESS, petted: false })),
       fedToday: false,
@@ -25,7 +36,8 @@ export const newGame = (): GameState =>
       nestEggs: 0,
       eggs: 0,
       fish: 0,
-      honey: 0,
+      honey: perHoney(() => 0),
+      flowersTried: [],
       hives: Array.from({ length: HIVE_COUNT }, () => apiary.emptyHive),
       money: START_MONEY,
       orders: [],
@@ -41,13 +53,27 @@ export const newGame = (): GameState =>
  */
 function pass(state: GameState, minutes: number, away: boolean): GameState {
   const now = state.minutes + minutes;
-  let next: GameState = { ...state, ...farming.grow(state, minutes, HERB), minutes: now };
+  let next: GameState = { ...farming.grow(state, minutes), minutes: now };
   if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
-  next = orders.expire(apiary.growHives(next, minutes), now);
+  if (next.areas.includes('grove')) next = apiary.growHives(next, minutes);
+  next = orders.expire(next, now);
   const mornings = morningsBetween(state.minutes, now);
   for (let i = 0; i < mornings; i++) next = husbandry.newDay(next, away);
   return next;
 }
+
+/** The seed that will be planted: the chosen one if there is any left, else another. */
+export const seedToPlant = (state: GameState): CropId | undefined =>
+  state.seeds[state.seedChoice] > 0 ? state.seedChoice : CROP_IDS.find((id) => state.seeds[id] > 0);
+
+export const baitToUse = (state: GameState): Bait =>
+  state.baitChoice !== 'none' && state.bait[state.baitChoice] > 0 ? state.baitChoice : 'none';
+
+/** The one after `current`, going round. */
+const nextOf = <T>(options: T[], current: T): T => options[(options.indexOf(current) + 1) % options.length]!;
+
+const spend = (state: GameState, price: number, gain: (paid: GameState) => GameState) =>
+  state.money < price ? state : gain({ ...state, money: state.money - price });
 
 /** The game's authoritative state. The rules live in src/sim. */
 export function createGameStore() {
@@ -59,12 +85,7 @@ export function createGameStore() {
     state = next;
     notify();
   };
-  const act = (rule: (current: GameState) => GameState) => () => update(rule(state));
-  const onPlot = (rule: (current: GameState, plot: string) => farming.FarmState) => (plot: string) =>
-    act((current) => {
-      const next = rule(current, plot);
-      return next === current ? current : { ...current, ...next };
-    })();
+  const act = (rule: (current: GameState) => GameState) => update(rule(state));
 
   return {
     get: (): GameState => state,
@@ -83,26 +104,67 @@ export function createGameStore() {
     advance(minutes: number): void {
       if (minutes > 0) update(pass(state, minutes, true));
     },
-    sleep: act((s) => pass(s, nextMorning(s.minutes) - s.minutes, false)),
+    sleep: () => act((s) => pass(s, nextMorning(s.minutes) - s.minutes, false)),
     // Older saves may have free places for orders.
     load: (saved: GameState) => update(orders.fillOrders({ ...saved }, saved.minutes)),
     reset: () => update(newGame()),
-    plant: onPlot((s, plot) => farming.plant(s, plot)),
-    water: onPlot((s, plot) => farming.water(s, plot, HERB)),
-    fertilise: onPlot((s, plot) => farming.fertilise(s, plot, HERB)),
-    harvest: onPlot((s, plot) => farming.harvest(s, plot, HERB)),
-    pet: (index: number) => act((s) => husbandry.pet(s, index))(),
-    feed: act(husbandry.feed),
-    clean: act(husbandry.clean),
-    collectEgg: act(husbandry.collectEgg),
-    collectHoney: (index: number) => act((s) => apiary.collectHoney(s, index))(),
-    plantFlowers: (index: number) => act((s) => apiary.plantFlowers(s, index))(),
+
+    plant: (plot: string) =>
+      act((s) => {
+        const seed = seedToPlant(s);
+        return seed ? farming.plant(s, plot, seed) : s;
+      }),
+    water: (plot: string) => act((s) => farming.water(s, plot)),
+    fertilise: (plot: string) => act((s) => farming.fertilise(s, plot)),
+    harvest: (plot: string) => act((s) => farming.harvest(s, plot)),
+    changeSeed: () =>
+      act((s) => {
+        const stocked = CROP_IDS.filter((id) => s.seeds[id] > 0);
+        const current = seedToPlant(s);
+        return current ? { ...s, seedChoice: nextOf(stocked, current) } : s;
+      }),
+
+    pet: (index: number) => act((s) => husbandry.pet(s, index)),
+    feed: () => act(husbandry.feed),
+    clean: () => act(husbandry.clean),
+    collectEgg: () => act(husbandry.collectEgg),
+    collectHoney: (index: number) => act((s) => apiary.collectHoney(s, index)),
+    plantFlowers: (index: number, flower: FlowerId) => act((s) => apiary.plantFlowers(s, index, flower)),
+
+    changeBait: () =>
+      act((s) => {
+        const options: Bait[] = ['none', ...(['worm', 'glow'] as const).filter((id) => s.bait[id] > 0)];
+        return { ...s, baitChoice: nextOf(options, baitToUse(s)) };
+      }),
+    /** Takes one of the chosen bait for a cast, and says which. */
+    useBait(): Bait {
+      const bait = baitToUse(state);
+      if (bait !== 'none') update({ ...state, bait: { ...state.bait, [bait]: state.bait[bait] - 1 } });
+      return bait;
+    },
     catchFish: (fish: Fish) =>
-      act((s) => (fish === 'Goldenfish' ? { ...s, money: s.money + GOLDENFISH_PRICE } : { ...s, fish: s.fish + 1 }))(),
-    deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes))(),
-    buyFertiliser: act((s) =>
-      s.money < FERTILISER_PRICE ? s : { ...s, money: s.money - FERTILISER_PRICE, fertiliser: s.fertiliser + 1 },
-    ),
+      act((s) => (fish === 'Golden Carp' ? { ...s, money: s.money + CARP_PRICE } : { ...s, fish: s.fish + 1 })),
+
+    deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes)),
+
+    buySeed: (id: CropId) =>
+      act((s) =>
+        spend(s, CROPS[id].seedPrice, (paid) => ({
+          ...paid,
+          seeds: { ...paid.seeds, [id]: paid.seeds[id] + 1 },
+          discovered: paid.discovered.includes(id) ? paid.discovered : [...paid.discovered, id],
+          seedChoice: id,
+        })),
+      ),
+    buyBait: (id: BaitId) =>
+      act((s) => spend(s, BAITS[id].price, (paid) => ({ ...paid, bait: { ...paid.bait, [id]: paid.bait[id] + 1 }, baitChoice: id }))),
+    buyFertiliser: () => act((s) => spend(s, FERTILISER_PRICE, (paid) => ({ ...paid, fertiliser: paid.fertiliser + 1 }))),
+    buyExpansion: (id: ExpansionId) =>
+      act((s) => {
+        const { price, requires } = EXPANSIONS[id];
+        if (s.areas.includes(id) || (requires && !s.areas.includes(requires))) return s;
+        return spend(s, price, (paid) => ({ ...paid, areas: [...paid.areas, id] }));
+      }),
   };
 }
 

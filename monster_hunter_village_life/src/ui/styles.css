@@ -190,7 +190,7 @@ button:focus-visible {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  background-size: 264px 24px;
+  background-size: 432px 24px;
   image-rendering: pixelated;
 }
 
@@ -254,6 +254,8 @@ button:focus-visible {
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 340px;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -686,4 +688,84 @@ button:disabled {
 .dev-index li {
   margin: 8px 0;
   text-align: left;
+}
+
+/* The shed shop. */
+.hud .shop {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(440px, 100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translate(-50%, -50%);
+  padding: 0 12px 8px;
+  background: var(--panel);
+  border: 3px solid var(--wood);
+  border-radius: 12px;
+}
+
+.hud .shop header {
+  position: sticky;
+  top: 0;
+  align-items: center;
+  padding: 8px 0;
+  background: #2b2438;
+}
+
+.shop h2,
+.shop h3 {
+  margin: 0;
+  color: var(--cream);
+  font-size: 16px;
+}
+
+.shop h3 {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.shop header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shop ul {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.shop li > span:not(.icon) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shop small {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.shop em {
+  max-width: 120px;
+  font-size: 11px;
+  text-align: right;
+}
+
+.hud .shop button {
+  min-height: 40px;
+  min-width: 64px;
+  font-size: 14px;
 }

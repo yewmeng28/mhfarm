@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFarmUiStore } from '../../app/farmUiStore';
 import { createGameStore } from '../../app/gameStore';
-import { placePrompt, plotPrompt } from '../../app/prompts';
+import { hivePrompt, placePrompt, plotPrompt } from '../../app/prompts';
 import { createSaveManager, type SaveManager } from '../../persistence/saveManager';
 import { createScreenStore } from '../../app/screenStore';
 import { DISCLAIMER } from '../../content/branding';
@@ -91,13 +91,13 @@ describe('main menu', () => {
     expect(container.textContent).toContain('Day 1 06:00');
     act(() => farm.setNear(plotPrompt(game, '3,11')));
 
-    click('Plant Herb seed E');
+    click('Plant Pandan seed (8) E');
     expect(container.textContent).toContain('Seeds 7');
     act(() => farm.setNear(plotPrompt(game, '3,11')));
     press('e');
     expect(game.get().plots['3,11']?.watered).toBe(true);
     act(() => farm.setNear(plotPrompt(game, '3,11')));
-    expect(container.textContent).toContain('Herb is growing');
+    expect(container.textContent).toContain('Pandan is growing');
     act(() => game.tick(60));
     expect(container.textContent).toContain('Day 1 07:00');
   });
@@ -117,9 +117,9 @@ describe('main menu', () => {
     game.plant('3,11');
     click('Save data');
     click('New game');
-    expect(game.get().seeds).toBe(7);
+    expect(game.get().seeds.herb).toBe(7);
     await act(async () => click('Replace progress'));
-    expect(game.get().seeds).toBe(8);
+    expect(game.get().seeds.herb).toBe(8);
   });
 
   it('fertilises with the second action', () => {
@@ -133,10 +133,10 @@ describe('main menu', () => {
 
   it('delivers an order at the crate for money', () => {
     click('Start');
-    expect(container.textContent).toContain('Order: 2 Herb for the village cook');
-    game.load({ ...game.get(), produce: 2 });
+    expect(container.textContent).toContain('Order: 2 Pandan for the village cook');
+    game.load({ ...game.get(), produce: { ...game.get().produce, herb: 2 } });
     act(() => farm.setNear(placePrompt(game, 'crate')));
-    click('Deliver 2 Herb (80z) E');
+    click('Deliver 2 Pandan (80c) E');
     expect(game.get().money).toBe(170);
     // A new order takes its place at once.
     expect(game.get().orders).toHaveLength(3);
@@ -163,6 +163,36 @@ describe('main menu', () => {
     expect(game.get().orderCount).toBeGreaterThan(3);
     expect(container.textContent).toContain('Newcomer');
     act(() => void game.plant('3,11'));
-    expect(game.get().seeds).toBe(7);
+    expect(game.get().seeds.herb).toBe(7);
+  });
+
+  it('sells seeds and, in order, the expansions from the shed shop', () => {
+    click('Start');
+    act(() => game.load({ ...game.get(), money: 1000 }));
+    act(() => farm.setNear(placePrompt(game, 'shed')));
+    click('Open the shop E');
+    const buy = (name: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Buy ${name}"]`)!.click());
+
+    expect(container.textContent).toContain('After the honey grove');
+    expect(container.querySelector('[aria-label="Buy Fishing lake"]')).toBeNull();
+    buy('Honey grove');
+    buy('Fishing lake');
+    expect(game.get().areas).toEqual(['grove', 'stream']);
+    expect(game.get().money).toBe(300);
+    buy('Worm bait');
+    expect(game.get().bait.worm).toBe(1);
+    expect(game.get().baitChoice).toBe('worm');
+    click('Close');
+    expect(container.querySelector('.shop')).toBeNull();
+  });
+
+  it('plants a chosen flower beside a hive from the hive’s extra button', () => {
+    click('Start');
+    act(() => farm.setNear(hivePrompt(game, 0, () => farm.show({ id: 'flowers-0', label: 'Flowers', message: 'flowers' }))));
+    click('Plant flowers F');
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Plant Hibiscus"]')!.click());
+    expect(game.get().hives[0]?.flower).toBe('hibiscus');
+    expect(game.get().money).toBe(70);
+    expect(container.querySelector('.shop')).toBeNull();
   });
 });

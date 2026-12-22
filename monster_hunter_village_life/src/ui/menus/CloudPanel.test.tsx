@@ -43,7 +43,7 @@ describe('cloud panel', () => {
 
   it('uploads only after confirming', async () => {
     await click('Upload to cloud');
-    expect(container.textContent).toContain('500z');
+    expect(container.textContent).toContain('500c');
     await click('Cancel');
     expect(cloud.upload).not.toHaveBeenCalled();
 

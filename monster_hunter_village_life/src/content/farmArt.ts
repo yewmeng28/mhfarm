@@ -4,7 +4,7 @@ export const TILE = 16;
 
 /** Frame numbers in farm-tiles.png, in the order tools/art/generate.mjs writes them. */
 export const FRAME = {
-  herb: [0, 1, 2],
+  crop: { herb: [0, 1, 2], clearleaf: [11, 12, 13], emberleaf: [14, 15, 16] },
   wetSoil: 3,
   fence: { across: 4, down: 5, topLeft: 6, topRight: 7, bottomLeft: 8, bottomRight: 9 },
   bush: 10,

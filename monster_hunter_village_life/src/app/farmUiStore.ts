@@ -56,6 +56,10 @@ export function createFarmUiStore() {
     setSleeping(sleeping: boolean): void {
       if (sleeping !== state.sleeping) update({ ...state, sleeping });
     },
+    /** Opens a panel from a prompt's extra action. */
+    show(prompt: Prompt): void {
+      update({ ...state, open: prompt });
+    },
     close(): void {
       if (state.open) update({ ...state, open: null });
     },

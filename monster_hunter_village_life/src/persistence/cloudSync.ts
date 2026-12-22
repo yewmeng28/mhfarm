@@ -24,7 +24,7 @@ export interface Cloud {
 export function summarise(text: string): string {
   const { minutes, money, trust, savedAt } = parseSave(text);
   const day = Math.floor(minutes / (24 * 60)) + 1;
-  return `Day ${day}, ${money}z, trust ${trust}, saved ${new Date(savedAt).toLocaleString()}`;
+  return `Day ${day}, ${money}c, trust ${trust}, saved ${new Date(savedAt).toLocaleString()}`;
 }
 
 export function createSupabaseCloud({ url, anonKey }: CloudConfig): Cloud {

@@ -167,8 +167,8 @@ Avoid individually hardcoding crop logic.
 ### 5.3 Initial crop candidates
 
 - Herb
-- Antidote Herb
-- Fire Herb
+- Clearleaf
+- Emberleaf
 - Nitroshroom
 - Parashroom
 - Toadstool
@@ -386,6 +386,16 @@ The farm connects to walk-to areas, each with its own activity: a **lake** for f
 Monsters are calmed, not defeated, using farm produce, and may become friendly visitors with a perk. Designs are original creatures in the spirit of Monster Hunter, with their own names; they do not copy Capcom's monsters.
 
 The first two draw on Southeast Asian lore: **Tengguli** (Sunda pangolin, honey grove) and **Nawabulan** (a shy moon serpent after naga and Bakunawa tales, lake). Tengguli comes from *tenggiling*, Malay for pangolin, and is also a word for palm syrup; Nawabulan joins the *nawa* of Bakunawa to *bulan*, moon. Pangolins are critically endangered, so Tengguli never drops or trades scales. Nawabulan is inspired by sacred stories and is always treated with respect.
+
+### 12.7 Shed shop and expansions
+
+*Added 2026-12-23 at the project owner's request.*
+
+The shed is a shop for seeds (Pandan, Butterfly Pea, Chilli), fertiliser, fishing bait (worm: faster bites; glow: more Golden Carp) and expansions.
+
+Progression: the game starts with crops and eggs. The **honey grove** (200c) is bought first, then the **fishing lake** (500c). The mushroom hollow and bug thicket come later. Orders only ask for what the player can produce. Saves made before this keep the areas they already had.
+
+**Honey:** flowers planted beside a hive decide its honey and double the harvest: none gives wild honey, and jasmine, hibiscus and torch ginger each give their own.
 
 ## 13. Progression
 

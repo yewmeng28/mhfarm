@@ -17,6 +17,8 @@ import rock from '../../assets/sprites/rock.png';
 import signpost from '../../assets/sprites/signpost.png';
 import groveGround from '../../assets/tilesets/grove-ground.png';
 import streamGround from '../../assets/tilesets/stream-ground.png';
+import barrierSide from '../../assets/sprites/barrier-side.png';
+import barrier from '../../assets/sprites/barrier.png';
 import blossom from '../../assets/sprites/blossom.png';
 import farmhouse from '../../assets/sprites/farmhouse.png';
 import lantern from '../../assets/sprites/lantern.png';
@@ -29,7 +31,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
+const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {

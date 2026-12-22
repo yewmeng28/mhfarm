@@ -20,7 +20,7 @@ describe('cloud settings', () => {
   });
 
   it('describes a save, and rejects one it cannot read', () => {
-    expect(summarise(serialize(createGameStore().get(), 0))).toContain('Day 1, 90z, trust 0');
+    expect(summarise(serialize(createGameStore().get(), 0))).toContain('Day 1, 90c, trust 0');
     expect(() => summarise('{}')).toThrow('not a save file');
   });
 });

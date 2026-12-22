@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { fishingPrompt, henPrompt, hivePrompt, placePrompt, plotPrompt } from '../../app/prompts';
-import { AREAS, BOBBER, exitAt, HIVE_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
+import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, placePrompt, plotPrompt } from '../../app/prompts';
+import { FLOWER_IDS } from '../../content/honey';
+import type { ExpansionId } from '../../content/shop';
+import { AREA_HEIGHT, AREA_WIDTH, AREAS, BOBBER, exitAt, HIVE_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
 import { farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
 import { EGG_SPOTS } from '../../content/farmLife';
@@ -30,6 +32,7 @@ export class AreaScene extends Phaser.Scene {
   private cursor?: Phaser.GameObjects.Rectangle;
   private drawn?: GameState['plots'];
   private eggs: Image[] = [];
+  private barriers: { area: ExpansionId; image: Image }[] = [];
   // Grove
   private hives: { hive: Image; flowers: Image }[] = [];
   // Stream
@@ -61,6 +64,7 @@ export class AreaScene extends Phaser.Scene {
     this.cursor = undefined;
     this.drawn = undefined;
     this.eggs = [];
+    this.barriers = [];
     this.hives = [];
     this.fishing = IDLE;
     this.bobber = undefined;
@@ -112,7 +116,8 @@ export class AreaScene extends Phaser.Scene {
     this.player.update(moveX, moveY, delta / 1000);
 
     const exit = exitAt(this.area, this.player.position);
-    if (exit) {
+    // Home is always open; the rest must have been bought.
+    if (exit && (exit.to === 'farm' || this.gameStore.get().areas.includes(exit.to))) {
       this.scene.restart({ area: exit.to, entry: exit.entry });
       return;
     }
@@ -132,10 +137,14 @@ export class AreaScene extends Phaser.Scene {
     for (const { id, x, y } of farmPlots) {
       const image = (frame: number) =>
         this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setVisible(false);
-      this.plots.set(id, { wet: image(FRAME.wetSoil), crop: image(FRAME.herb[0]) });
+      this.plots.set(id, { wet: image(FRAME.wetSoil), crop: image(FRAME.crop.herb[0]) });
     }
     // Outlines the plot the player is standing on.
     this.cursor = this.add.rectangle(0, 0, TILE, TILE).setOrigin(0).setStrokeStyle(1, 0xf4e3b2).setVisible(false);
+    this.barriers = [
+      { area: 'stream', image: this.add.image(AREA_WIDTH - 10, 10 * TILE + 2, 'barrier-side').setOrigin(0.5, 1).setDepth(10 * TILE) },
+      { area: 'grove', image: this.add.image(14 * TILE, AREA_HEIGHT - 4, 'barrier').setOrigin(0.5, 1).setDepth(AREA_HEIGHT) },
+    ];
     this.eggs = EGG_SPOTS.map(({ x, y }) => this.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
   }
 
@@ -154,11 +163,13 @@ export class AreaScene extends Phaser.Scene {
     const state = this.gameStore.get();
     if (this.area.id === 'farm') {
       this.eggs.forEach((egg, i) => egg.setVisible(i < state.nestEggs));
+      for (const { area, image } of this.barriers) image.setVisible(!state.areas.includes(area));
       this.drawPlots(state.plots);
     }
     this.hives.forEach(({ hive, flowers }, i) => {
       hive.setFrame(state.hives[i]!.honey > 0 ? 1 : 0);
-      flowers.setFrame(state.hives[i]!.flowers > 0 ? 1 : 0);
+      const { flower } = state.hives[i]!;
+      flowers.setFrame(flower ? 1 + FLOWER_IDS.indexOf(flower) : 0);
     });
     if (this.bobber) {
       const out = this.fishing.phase === 'waiting' || this.fishing.phase === 'bite';
@@ -181,10 +192,19 @@ export class AreaScene extends Phaser.Scene {
 
     const item = nearby(position, this.area.interactables);
     if (item?.id === 'fishing') return this.fishingHere();
-    if (item?.id.startsWith('hive-')) return hivePrompt(this.gameStore, Number(item.id.slice(5)));
+    if (item?.id.startsWith('hive-')) {
+      const hive = Number(item.id.slice(5));
+      return hivePrompt(this.gameStore, hive, () => this.ui.show({ id: `flowers-${hive}`, label: 'Flowers', message: 'flowers' }));
+    }
     if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
     if (this.area.id !== 'farm') return null;
+
+    const { areas } = this.gameStore.get();
+    const atEast = position.x > AREA_WIDTH - 36 && position.y > 8 * TILE && position.y < 11 * TILE;
+    const atSouth = position.y > AREA_HEIGHT - 28 && position.x > 12 * TILE && position.x < 16 * TILE;
+    if (atEast && !areas.includes('stream')) return lockedPrompt('stream');
+    if (atSouth && !areas.includes('grove')) return lockedPrompt('grove');
 
     const laid = EGG_SPOTS.slice(0, this.gameStore.get().nestEggs);
     if (laid.some((egg) => Math.hypot(egg.x - position.x, egg.y - position.y) < 10)) {
@@ -196,8 +216,9 @@ export class AreaScene extends Phaser.Scene {
 
   private fishingHere(): Prompt {
     return fishingPrompt(
+      this.gameStore,
       this.fishing,
-      () => (this.fishing = cast(Math.random)),
+      () => (this.fishing = cast(Math.random, this.gameStore.useBait())),
       () => {
         this.fishing = reel(this.fishing, Math.random);
         if (this.fishing.phase === 'caught') this.gameStore.catchFish(this.fishing.fish);
@@ -217,7 +238,7 @@ export class AreaScene extends Phaser.Scene {
       const planted = plots[id];
       wet.setVisible(planted?.watered ?? false);
       crop.setVisible(planted !== undefined);
-      if (planted) crop.setFrame(FRAME.herb[planted.stage - 1]!);
+      if (planted) crop.setFrame(FRAME.crop[planted.kind][planted.stage - 1]!);
     }
   }
 

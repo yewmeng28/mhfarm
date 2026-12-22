@@ -2,6 +2,8 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
 import { MINUTES_PER_DAY } from '../../sim/clock';
+import { FlowerPanel } from './FlowerPanel';
+import { ShopPanel } from './ShopPanel';
 import { SleepScreen } from './SleepScreen';
 import { StatusPanel } from './StatusPanel';
 import { TouchPad } from './TouchPad';
@@ -50,7 +52,11 @@ export function Hud({ farm, game, onMenu }: Props) {
       ) : (
         <>
           <TouchPad farm={farm} />
-          {open ? (
+          {open?.id === 'shop' ? (
+            <ShopPanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id.startsWith('flowers-') ? (
+            <FlowerPanel hive={Number(open.id.slice(8))} money={state.money} game={game} onClose={() => farm.close()} />
+          ) : open ? (
             <section className="message" aria-live="polite">
               <p>{open.message}</p>
               <button type="button" onClick={() => farm.close()}>
