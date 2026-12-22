@@ -12,12 +12,20 @@ export const FRAME = {
   herb: [11, 12, 13],
   fence: { across: 14, down: 15, topLeft: 16, topRight: 17, bottomLeft: 18, bottomRight: 19 },
   bush: 20,
+  wetSoil: 21,
 } as const;
 
 /** farmer.png has one row per facing: stand, step, step. */
 export const PLAYER_FRAME = { width: 16, height: 24, row: { down: 0, left: 1, right: 2, up: 3 } } as const;
 
 export const farmMap = map;
+
+export const plotId = (x: number, y: number) => `${x},${y}`;
+
+/** Every soil tile on the map is a plot. */
+export const farmPlots = map.ground.flatMap((row, y) =>
+  [...row].flatMap((cell, x) => (cell === 's' ? [{ id: plotId(x, y), x, y }] : [])),
+);
 
 export interface Placement {
   frame: number;
@@ -52,7 +60,6 @@ export function farmTiles(): Placement[] {
     });
   });
 
-  for (const { x, y, stage } of farmMap.crops) tiles.push({ frame: FRAME.herb[stage - 1]!, x, y });
   for (const { x, y, kind } of farmMap.fences) {
     tiles.push({ frame: FRAME.fence[kind as keyof typeof FRAME.fence], x, y, depth: y * TILE + 14 });
   }

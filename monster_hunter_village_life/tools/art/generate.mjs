@@ -102,6 +102,17 @@ function soil() {
   return t;
 }
 
+function wetSoil() {
+  const t = soil();
+  const dry = [C.soil, C.soilLight, C.soilDark].map((c) => rgba(c).join());
+  const wet = ['#56392a', '#6b4833', '#402a1f'];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const i = dry.indexOf(t.data.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4).join());
+    if (i >= 0) t.set(x, y, wet[i]);
+  }
+  return t;
+}
+
 /** Grass fringe laid over a path tile on the side that touches grass. */
 function fringe(side) {
   const t = image(16, 16);
@@ -320,7 +331,7 @@ const tiles = [
   ground(C.path, C.pathDark, C.pathLight, 51), soil(),
   fringe(0), fringe(1), fringe(2), fringe(3),
   herb(1), herb(2), herb(3),
-  ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(),
+  ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(), wetSoil(),
 ];
 const sheet = image(tiles.length * 16, 16);
 tiles.forEach((tile, i) => sheet.paste(tile, i * 16, 0));

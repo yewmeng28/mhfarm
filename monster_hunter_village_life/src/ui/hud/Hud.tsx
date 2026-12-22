@@ -1,9 +1,20 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
+import type { GameStore } from '../../app/gameStore';
+import { HERB } from '../../content/crops';
+import { formatTime } from '../../sim/clock';
 import { TouchPad } from './TouchPad';
 
-export function Hud({ farm, onMenu }: { farm: FarmUiStore; onMenu: () => void }) {
+interface Props {
+  farm: FarmUiStore;
+  game: GameStore;
+  onMenu: () => void;
+}
+
+export function Hud({ farm, game, onMenu }: Props) {
   const { near, open } = useSyncExternalStore(farm.subscribe, farm.get);
+
+  const { minutes, seeds, produce } = useSyncExternalStore(game.subscribe, game.get);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -22,8 +33,12 @@ export function Hud({ farm, onMenu }: { farm: FarmUiStore; onMenu: () => void })
   return (
     <div className="hud">
       <header>
-        {/* Day and money are fixed until the clock and economy exist. */}
-        <p>Kamura Village · Day 1 · 0z</p>
+        {/* Money is fixed until there is an economy. */}
+        <p>
+          Kamura Village · {formatTime(minutes)} · 0z
+          <br />
+          {HERB.name} seeds {seeds} · {HERB.name} {produce}
+        </p>
         <button type="button" onClick={onMenu}>
           Main menu
         </button>
@@ -37,11 +52,14 @@ export function Hud({ farm, onMenu }: { farm: FarmUiStore; onMenu: () => void })
           </button>
         </section>
       ) : (
-        near && (
+        near &&
+        (near.act || near.message ? (
           <button type="button" className="prompt" onClick={() => farm.interact()}>
             {near.label} <kbd>E</kbd>
           </button>
-        )
+        ) : (
+          <p className="prompt status">{near.label}</p>
+        ))
       )}
     </div>
   );

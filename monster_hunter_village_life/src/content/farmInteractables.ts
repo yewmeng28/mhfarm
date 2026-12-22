@@ -39,7 +39,7 @@ export const farmInteractables: Interactable[] = [
   {
     id: 'well',
     label: 'Look into the well',
-    message: 'Clear, cold water. It should be handy once there are crops to water.',
+    message: 'Clear, cold water. Good water for the herb patch.',
     zones: [around('well', 28, 14)],
   },
   {

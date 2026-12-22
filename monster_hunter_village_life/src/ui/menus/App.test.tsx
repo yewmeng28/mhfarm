@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFarmUiStore } from '../../app/farmUiStore';
+import { createGameStore } from '../../app/gameStore';
+import { plotPrompt } from '../../app/plotPrompt';
 import { createScreenStore } from '../../app/screenStore';
 import { DISCLAIMER } from '../../content/branding';
 import { farmInteractables } from '../../content/farmInteractables';
@@ -15,6 +17,7 @@ describe('main menu', () => {
   let root: Root;
   const store = createScreenStore();
   const farm = createFarmUiStore();
+  let game = createGameStore();
   const well = farmInteractables.find((item) => item.id === 'well')!;
   const press = (key: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
 
@@ -27,9 +30,10 @@ describe('main menu', () => {
   beforeEach(() => {
     store.set('menu');
     farm.reset();
+    game = createGameStore();
     container = document.createElement('div');
     root = createRoot(container);
-    act(() => root.render(<App store={store} farm={farm} />));
+    act(() => root.render(<App store={store} farm={farm} game={game} />));
   });
 
   afterEach(() => act(() => root.unmount()));
@@ -71,5 +75,21 @@ describe('main menu', () => {
     click('Main menu');
     press('e');
     expect(farm.get().open).toBeNull();
+  });
+
+  it('plants from the prompt and updates the HUD', () => {
+    click('Start');
+    expect(container.textContent).toContain('Day 1 06:00');
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+
+    click('Plant Herb seed E');
+    expect(container.textContent).toContain('Herb seeds 7');
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+    press('e');
+    expect(game.get().plots['3,11']?.watered).toBe(true);
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+    expect(container.textContent).toContain('Herb is growing');
+    act(() => game.tick(60));
+    expect(container.textContent).toContain('Day 1 07:00');
   });
 });

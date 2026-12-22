@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { FarmUiStore } from '../../app/farmUiStore';
-import { farmMap, farmTiles, TILE } from '../../content/farmArt';
+import type { GameState, GameStore } from '../../app/gameStore';
+import { plotPrompt } from '../../app/plotPrompt';
+import { farmMap, farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
 import { farmInteractables } from '../../content/farmInteractables';
 import { nearby } from '../../sim/interaction';
@@ -13,7 +15,14 @@ export class FarmScene extends Phaser.Scene {
   private player!: Player;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key>;
 
-  constructor(private readonly ui: FarmUiStore) {
+  private plots = new Map<string, { wet: Phaser.GameObjects.Image; crop: Phaser.GameObjects.Image }>();
+  private cursor!: Phaser.GameObjects.Rectangle;
+  private drawn?: GameState['plots'];
+
+  constructor(
+    private readonly ui: FarmUiStore,
+    private readonly gameStore: GameStore,
+  ) {
     super('farm');
   }
 
@@ -22,6 +31,14 @@ export class FarmScene extends Phaser.Scene {
     for (const { frame, x, y, depth = 0 } of farmTiles()) {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
+    for (const { id, x, y } of farmPlots) {
+      const image = (frame: number) =>
+        this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setVisible(false);
+      this.plots.set(id, { wet: image(FRAME.wetSoil), crop: image(FRAME.herb[0]) });
+    }
+    this.drawn = undefined;
+    // Outlines the plot the player is standing on.
+    this.cursor = this.add.rectangle(0, 0, TILE, TILE).setOrigin(0).setStrokeStyle(1, 0xf4e3b2).setVisible(false);
     // Lower objects are nearer the viewer, so their base line sets the depth.
     for (const { key, x, y } of farmMap.objects) {
       this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, 1).setDepth(y * TILE);
@@ -50,7 +67,29 @@ export class FarmScene extends Phaser.Scene {
     const pad = this.ui.getPad();
     const still = this.ui.get().open !== null;
     this.player.update(still ? 0 : dx || pad.x, still ? 0 : dy || pad.y, delta / 1000);
-    this.ui.setNear(nearby(this.player.position, farmInteractables));
+
+    // A long stall (a background tab) counts as one second; offline growth comes with saving.
+    this.gameStore.tick(Math.min(delta / 1000, 1));
+    this.drawPlots();
+
+    const { x, y } = this.player.position;
+    const tile = { x: Math.floor(x / TILE), y: Math.floor((y - 3) / TILE) };
+    const plot = plotId(tile.x, tile.y);
+    const onPlot = this.plots.has(plot);
+    this.cursor.setPosition(tile.x * TILE, tile.y * TILE).setVisible(onPlot);
+    this.ui.setNear(onPlot ? plotPrompt(this.gameStore, plot) : nearby(this.player.position, farmInteractables));
+  }
+
+  private drawPlots(): void {
+    const { plots } = this.gameStore.get();
+    if (plots === this.drawn) return;
+    this.drawn = plots;
+    for (const [id, { wet, crop }] of this.plots) {
+      const planted = plots[id];
+      wet.setVisible(planted?.watered ?? false);
+      crop.setVisible(planted !== undefined);
+      if (planted) crop.setFrame(FRAME.herb[planted.stage - 1]!);
+    }
   }
 
   /** Whole-number zoom so pixels stay square; the map is centred on any axis it does not fill. */

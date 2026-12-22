@@ -1,15 +1,22 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
+import type { GameStore } from '../../app/gameStore';
 import type { ScreenStore } from '../../app/screenStore';
 import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
 import { Hud } from '../hud/Hud';
 
-export function App({ store, farm }: { store: ScreenStore; farm: FarmUiStore }) {
+interface Props {
+  store: ScreenStore;
+  farm: FarmUiStore;
+  game: GameStore;
+}
+
+export function App({ store, farm, game }: Props) {
   const screen = useSyncExternalStore(store.subscribe, store.get);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   if (screen === 'farm') {
-    return <Hud farm={farm} onMenu={() => store.set('menu')} />;
+    return <Hud farm={farm} game={game} onMenu={() => store.set('menu')} />;
   }
 
   return (

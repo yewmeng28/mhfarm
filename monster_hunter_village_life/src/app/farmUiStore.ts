@@ -1,11 +1,18 @@
-import type { Interactable } from '../sim/interaction';
 import type { Point } from '../sim/movement';
+
+/** Something the player can do where they stand. With neither `act` nor `message` it is a status. */
+export interface Prompt {
+  id: string;
+  label: string;
+  act?: () => void;
+  message?: string;
+}
 
 export interface FarmUi {
   /** What the player is standing next to. */
-  near: Interactable | null;
+  near: Prompt | null;
   /** What they are currently looking at; the player stands still meanwhile. */
-  open: Interactable | null;
+  open: Prompt | null;
 }
 
 const EMPTY: FarmUi = { near: null, open: null };
@@ -28,13 +35,14 @@ export function createFarmUiStore() {
         listeners.delete(listener);
       };
     },
-    setNear(near: Interactable | null): void {
-      if (near !== state.near) update({ ...state, near });
+    setNear(near: Prompt | null): void {
+      if (near?.id !== state.near?.id || near?.label !== state.near?.label) update({ ...state, near });
     },
-    /** Opens what is nearby, or closes what is open. */
+    /** Does the nearby action or opens its message; closes a message that is open. */
     interact(): void {
       if (state.open) update({ ...state, open: null });
-      else if (state.near) update({ ...state, open: state.near });
+      else if (state.near?.act) state.near.act();
+      else if (state.near?.message) update({ ...state, open: state.near });
     },
     close(): void {
       if (state.open) update({ ...state, open: null });
