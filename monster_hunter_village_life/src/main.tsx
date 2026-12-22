@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createFarmUiStore } from './app/farmUiStore';
 import { createScreenStore } from './app/screenStore';
 import { BootScene } from './game/scenes/BootScene';
 import { FarmScene } from './game/scenes/FarmScene';
@@ -9,6 +10,7 @@ import { App } from './ui/menus/App';
 import './ui/styles.css';
 
 const store = createScreenStore();
+const farm = createFarmUiStore();
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -16,11 +18,11 @@ new Phaser.Game({
   backgroundColor: '#1f2d1f',
   pixelArt: true,
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-  scene: [new BootScene(store), MainMenuScene, FarmScene],
+  scene: [new BootScene(store), MainMenuScene, new FarmScene(farm)],
 });
 
 createRoot(document.getElementById('ui')!).render(
   <StrictMode>
-    <App store={store} />
+    <App store={store} farm={farm} />
   </StrictMode>,
 );

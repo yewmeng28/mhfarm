@@ -2,8 +2,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createFarmUiStore } from '../../app/farmUiStore';
 import { createScreenStore } from '../../app/screenStore';
 import { DISCLAIMER } from '../../content/branding';
+import { farmInteractables } from '../../content/farmInteractables';
 import { App } from './App';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -12,6 +14,9 @@ describe('main menu', () => {
   let container: HTMLDivElement;
   let root: Root;
   const store = createScreenStore();
+  const farm = createFarmUiStore();
+  const well = farmInteractables.find((item) => item.id === 'well')!;
+  const press = (key: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
 
   const click = (label: string) => {
     const button = [...container.querySelectorAll('button')].find((b) => b.textContent === label);
@@ -21,9 +26,10 @@ describe('main menu', () => {
 
   beforeEach(() => {
     store.set('menu');
+    farm.reset();
     container = document.createElement('div');
     root = createRoot(container);
-    act(() => root.render(<App store={store} />));
+    act(() => root.render(<App store={store} farm={farm} />));
   });
 
   afterEach(() => act(() => root.unmount()));
@@ -41,5 +47,29 @@ describe('main menu', () => {
     expect(store.get()).toBe('farm');
     click('Main menu');
     expect(store.get()).toBe('menu');
+  });
+
+  it('offers to look at something nearby, by button or key', () => {
+    click('Start');
+    expect(container.textContent).not.toContain(well.label);
+    act(() => farm.setNear(well));
+
+    click(`${well.label} E`);
+    expect(container.textContent).toContain(well.message);
+    click('Close');
+    expect(container.textContent).not.toContain(well.message);
+
+    press('e');
+    expect(container.textContent).toContain(well.message);
+    press('Escape');
+    expect(container.textContent).not.toContain(well.message);
+  });
+
+  it('ignores the interaction keys once back on the menu', () => {
+    click('Start');
+    act(() => farm.setNear(well));
+    click('Main menu');
+    press('e');
+    expect(farm.get().open).toBeNull();
   });
 });

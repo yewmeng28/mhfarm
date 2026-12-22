@@ -19,7 +19,9 @@ body {
 }
 
 .menu,
-.hud button {
+.hud button,
+.hud section,
+.hud .pad {
   pointer-events: auto;
 }
 
@@ -66,11 +68,86 @@ button {
   cursor: pointer;
 }
 
-.hud {
+.hud header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 8px;
+}
+
+.hud header p {
+  margin: 0;
+  padding: 8px 12px;
+  background: #1f2d1f;
 }
 
 .hud button {
   min-width: 0;
   padding: 0 16px;
+}
+
+.prompt,
+.message {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+
+.message {
+  box-sizing: border-box;
+  width: min(420px, 100% - 32px);
+  padding: 12px;
+  background: #1f2d1f;
+  border: 3px solid #8a5a2b;
+}
+
+.message p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+/* Above the touch pad, so the two never overlap on a narrow screen. */
+@media (any-pointer: coarse) {
+  .message {
+    bottom: 176px;
+  }
+}
+
+.pad {
+  display: none;
+  position: absolute;
+  left: 16px;
+  bottom: 24px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgb(31 45 31 / 60%);
+  border: 3px solid #f4e3b2;
+  touch-action: none;
+  user-select: none;
+}
+
+.knob {
+  position: absolute;
+  inset: 40px;
+  border-radius: 50%;
+  background: #f4e3b2;
+  pointer-events: none;
+}
+
+@media (any-pointer: coarse) {
+  .pad {
+    display: block;
+  }
+
+  .prompt {
+    bottom: 64px;
+    max-width: calc(100% - 184px);
+  }
+
+  .prompt kbd {
+    display: none;
+  }
 }

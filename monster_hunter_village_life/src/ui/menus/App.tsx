@@ -1,19 +1,15 @@
 import { useState, useSyncExternalStore } from 'react';
+import type { FarmUiStore } from '../../app/farmUiStore';
 import type { ScreenStore } from '../../app/screenStore';
 import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
+import { Hud } from '../hud/Hud';
 
-export function App({ store }: { store: ScreenStore }) {
+export function App({ store, farm }: { store: ScreenStore; farm: FarmUiStore }) {
   const screen = useSyncExternalStore(store.subscribe, store.get);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   if (screen === 'farm') {
-    return (
-      <div className="hud">
-        <button type="button" onClick={() => store.set('menu')}>
-          Main menu
-        </button>
-      </div>
-    );
+    return <Hud farm={farm} onMenu={() => store.set('menu')} />;
   }
 
   return (

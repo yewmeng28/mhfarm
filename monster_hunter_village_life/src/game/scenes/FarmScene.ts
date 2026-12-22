@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
+import type { FarmUiStore } from '../../app/farmUiStore';
 import { farmMap, farmTiles, TILE } from '../../content/farmArt';
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
+import { farmInteractables } from '../../content/farmInteractables';
+import { nearby } from '../../sim/interaction';
 import { Player } from '../entities/Player';
 
 type Direction = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd';
@@ -10,11 +13,12 @@ export class FarmScene extends Phaser.Scene {
   private player!: Player;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key>;
 
-  constructor() {
+  constructor(private readonly ui: FarmUiStore) {
     super('farm');
   }
 
   create(): void {
+    this.ui.reset();
     for (const { frame, x, y, depth = 0 } of farmTiles()) {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
@@ -43,7 +47,10 @@ export class FarmScene extends Phaser.Scene {
     const { up, down, left, right, w, a, s, d } = this.keys;
     const dx = Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown);
     const dy = Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown);
-    this.player.update(dx, dy, delta / 1000);
+    const pad = this.ui.getPad();
+    const still = this.ui.get().open !== null;
+    this.player.update(still ? 0 : dx || pad.x, still ? 0 : dy || pad.y, delta / 1000);
+    this.ui.setNear(nearby(this.player.position, farmInteractables));
   }
 
   /** Whole-number zoom so pixels stay square; the map is centred on any axis it does not fill. */

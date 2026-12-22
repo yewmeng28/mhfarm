@@ -8,7 +8,7 @@ const FACINGS: Facing[] = ['down', 'left', 'right', 'up'];
 export class Player {
   readonly sprite: Phaser.GameObjects.Sprite;
   private facing: Facing = 'down';
-  private position: Point;
+  position: Point;
 
   constructor(scene: Phaser.Scene, spawn: Point, private readonly solids: Rect[], private readonly bounds: Rect) {
     this.position = spawn;

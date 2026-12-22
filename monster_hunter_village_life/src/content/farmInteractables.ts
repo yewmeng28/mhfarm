@@ -1,0 +1,51 @@
+import type { Interactable } from '../sim/interaction';
+import type { Rect } from '../sim/movement';
+import { farmMap, TILE } from './farmArt';
+
+const REACH = 8;
+
+/** Where an object's sprite is anchored (bottom centre), in map pixels. */
+function anchor(key: string) {
+  const object = farmMap.objects.find((o) => o.key === key);
+  if (!object) throw new Error(`No "${key}" on the farm map`);
+  return { x: object.x * TILE, y: object.y * TILE };
+}
+
+/** A strip in front of a door. */
+function doorstep(key: string): Rect {
+  const { x, y } = anchor(key);
+  return { x: x - 10, y, width: 20, height: 10 };
+}
+
+/** Anywhere around a footprint of the given size. */
+function around(key: string, width: number, height: number): Rect {
+  const { x, y } = anchor(key);
+  return { x: x - width / 2 - REACH, y: y - height - REACH, width: width + REACH * 2, height: height + REACH * 2 };
+}
+
+export const farmInteractables: Interactable[] = [
+  {
+    id: 'farmhouse',
+    label: 'Look at the door',
+    message: 'Your new home. There is nothing to do inside yet.',
+    zones: [doorstep('farmhouse')],
+  },
+  {
+    id: 'shed',
+    label: 'Look in the shed',
+    message: 'An empty storage shed, ready for tools and harvests.',
+    zones: [doorstep('shed')],
+  },
+  {
+    id: 'well',
+    label: 'Look into the well',
+    message: 'Clear, cold water. It should be handy once there are crops to water.',
+    zones: [around('well', 28, 14)],
+  },
+  {
+    id: 'pond',
+    label: 'Look at the pond',
+    message: 'Lily pads drift on the still water.',
+    zones: [around('pond', 92, 58)],
+  },
+];
