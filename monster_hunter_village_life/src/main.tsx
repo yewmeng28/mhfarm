@@ -7,6 +7,8 @@ import { isHeldUpright } from './app/orientation';
 import { onViewportSettled } from './app/refit';
 import { markStage, stageFor } from './app/stage';
 import { createScreenStore } from './app/screenStore';
+import { cloudConfig } from './persistence/cloudConfig';
+import { createSupabaseCloud } from './persistence/cloudSync';
 import { createSaveManager } from './persistence/saveManager';
 import { openIndexedDb } from './persistence/storage';
 import { BootScene } from './game/scenes/BootScene';
@@ -54,9 +56,12 @@ async function start() {
   window.addEventListener('resize', layout);
   onViewportSettled(layout);
 
+  const config = cloudConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+  const cloud = config && createSupabaseCloud(config);
+
   createRoot(document.getElementById('ui')!).render(
     <StrictMode>
-      <App store={store} farm={farm} game={gameStore} saves={saves} />
+      <App store={store} farm={farm} game={gameStore} saves={saves} cloud={cloud} />
     </StrictMode>,
   );
 }

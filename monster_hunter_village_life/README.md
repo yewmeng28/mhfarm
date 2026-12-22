@@ -13,6 +13,15 @@ npm test
 npm run build
 ```
 
+## Cloud saving (optional)
+
+1. In your Supabase project, run `supabase/schema.sql` in the SQL Editor.
+2. Under Authentication, URL Configuration, add the game's address and `http://localhost:5173/mhfarm/` to the redirect URLs. The Site URL can stay as it is.
+3. Local play: copy `.env.example` to `.env.local` and fill in both values.
+4. GitHub Pages: add the same two names as repository **variables** (Settings, Secrets and variables, Actions, Variables), then re-run the deploy.
+
+Use only the anon (publishable) key. It is visible to anyone who opens the site; row level security is what protects saves.
+
 ## Repository documentation
 
 Start with these documents:

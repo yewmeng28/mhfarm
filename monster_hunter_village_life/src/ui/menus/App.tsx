@@ -4,6 +4,7 @@ import { lockLandscape } from '../../app/orientation';
 import type { GameStore } from '../../app/gameStore';
 import type { ScreenStore } from '../../app/screenStore';
 import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
+import type { Cloud } from '../../persistence/cloudSync';
 import type { SaveManager } from '../../persistence/saveManager';
 import { Hud } from '../hud/Hud';
 import { SavePanel } from './SavePanel';
@@ -13,9 +14,10 @@ interface Props {
   farm: FarmUiStore;
   game: GameStore;
   saves: SaveManager;
+  cloud?: Cloud | null;
 }
 
-export function App({ store, farm, game, saves }: Props) {
+export function App({ store, farm, game, saves, cloud = null }: Props) {
   const screen = useSyncExternalStore(store.subscribe, store.get);
   const [panel, setPanel] = useState<'about' | 'saves' | null>(null);
 
@@ -27,7 +29,7 @@ export function App({ store, farm, game, saves }: Props) {
     <main className="menu">
       <h1>{WORKING_TITLE}</h1>
       {panel === 'saves' ? (
-        <SavePanel saves={saves} onBack={() => setPanel(null)} />
+        <SavePanel saves={saves} cloud={cloud} onBack={() => setPanel(null)} />
       ) : panel === 'about' ? (
         <section aria-labelledby="about-heading">
           <h2 id="about-heading">About / Credits</h2>

@@ -1,4 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
+import { CloudPanel } from './CloudPanel';
+import type { Cloud } from '../../persistence/cloudSync';
 import type { SaveManager } from '../../persistence/saveManager';
 
 type Pending = { kind: 'new' } | { kind: 'import'; text: string } | null;
@@ -13,7 +15,14 @@ function download(text: string) {
 }
 
 /** Export, import and start over. Anything that replaces progress asks first. */
-export function SavePanel({ saves, onBack }: { saves: SaveManager; onBack: () => void }) {
+interface Props {
+  saves: SaveManager;
+  /** Null when the site was built without Supabase settings. */
+  cloud: Cloud | null;
+  onBack: () => void;
+}
+
+export function SavePanel({ saves, cloud, onBack }: Props) {
   const [pending, setPending] = useState<Pending>(null);
   const [status, setStatus] = useState('');
 
@@ -61,6 +70,7 @@ export function SavePanel({ saves, onBack }: { saves: SaveManager; onBack: () =>
           <button type="button" onClick={() => setPending({ kind: 'new' })}>
             New game
           </button>
+          {cloud && <CloudPanel cloud={cloud} saves={saves} />}
           <button type="button" onClick={onBack}>
             Back
           </button>
