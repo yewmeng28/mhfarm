@@ -3,7 +3,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createFarmUiStore } from './app/farmUiStore';
 import { createGameStore } from './app/gameStore';
+import { isHeldUpright } from './app/orientation';
 import { onViewportSettled } from './app/refit';
+import { markStage, stageFor } from './app/stage';
 import { createScreenStore } from './app/screenStore';
 import { createSaveManager } from './persistence/saveManager';
 import { openIndexedDb } from './persistence/storage';
@@ -11,7 +13,6 @@ import { BootScene } from './game/scenes/BootScene';
 import { FarmScene } from './game/scenes/FarmScene';
 import { MainMenuScene } from './game/scenes/MainMenuScene';
 import { App } from './ui/menus/App';
-import { RotateNotice } from './ui/RotateNotice';
 import './ui/styles.css';
 
 const store = createScreenStore();
@@ -28,26 +29,34 @@ async function start() {
     if (document.visibilityState === 'hidden') void saves.save();
   });
 
+  // Lay the stage out before anything reads it.
+  const measure = () => stageFor(window.innerWidth, window.innerHeight, isHeldUpright());
+  const first = measure();
+  markStage(first);
+
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#1f2d1f',
     pixelArt: true,
-    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    // Sized by hand below: Phaser cannot measure a turned stage.
+    scale: { mode: Phaser.Scale.NONE, width: first.width, height: first.height },
     scene: [new BootScene(store), MainMenuScene, new FarmScene(farm, gameStore)],
   });
 
-  onViewportSettled(() => {
+  const layout = () => {
+    const stage = measure();
+    markStage(stage);
     // Undo any scroll the browser applied while the old, wider page was showing.
     window.scrollTo(0, 0);
-    phaser.scale.getParentBounds();
-    phaser.scale.refresh();
-  });
+    phaser.scale.resize(stage.width, stage.height);
+  };
+  window.addEventListener('resize', layout);
+  onViewportSettled(layout);
 
   createRoot(document.getElementById('ui')!).render(
     <StrictMode>
       <App store={store} farm={farm} game={gameStore} saves={saves} />
-      <RotateNotice />
     </StrictMode>,
   );
 }

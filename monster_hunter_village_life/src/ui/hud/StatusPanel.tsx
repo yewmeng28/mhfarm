@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GameState } from '../../app/gameStore';
 import { itemName } from '../../app/prompts';
+import { isCompact } from '../../app/stage';
 import { MAX_TRUST } from '../../content/balance';
 import { HERB } from '../../content/crops';
 import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
@@ -17,7 +18,7 @@ function startsCollapsed(): boolean {
   } catch {
     // Storage can be blocked; fall through to the default.
   }
-  return window.matchMedia?.('(max-height: 500px)').matches ?? false;
+  return isCompact();
 }
 
 function remember(collapsed: boolean) {

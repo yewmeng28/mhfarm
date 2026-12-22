@@ -6,7 +6,6 @@ import { farmMap, farmPlots, farmTiles, FRAME, plotId, TILE } from '../../conten
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
 import { farmInteractables } from '../../content/farmInteractables';
 import { cameraFor } from '../../sim/camera';
-import { isHeldUpright } from '../../app/orientation';
 import { nearby } from '../../sim/interaction';
 import { EGG_SPOTS } from '../../content/farmLife';
 import { FarmLife } from '../entities/FarmLife';
@@ -70,9 +69,6 @@ export class FarmScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    // Nothing moves, and no time passes, behind the "turn your phone" screen.
-    if (isHeldUpright()) return;
-
     const { up, down, left, right, w, a, s, d } = this.keys;
     const dx = Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown);
     const dy = Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown);

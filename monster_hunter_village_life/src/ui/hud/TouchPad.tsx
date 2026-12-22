@@ -1,5 +1,6 @@
 import { useEffect, useState, type PointerEvent } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
+import { isTurned, toStage } from '../../app/stage';
 import { clampToRadius, padDirection } from '../../sim/interaction';
 
 const REACH = 36;
@@ -17,8 +18,11 @@ export function TouchPad({ farm }: { farm: FarmUiStore }) {
   };
   const steer = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - box.left - box.width / 2;
-    const y = event.clientY - box.top - box.height / 2;
+    const { x, y } = toStage(
+      event.clientX - box.left - box.width / 2,
+      event.clientY - box.top - box.height / 2,
+      isTurned(),
+    );
     const next = padDirection(x, y, DEAD_ZONE);
     farm.setPad(next);
     setStick({ knob: clampToRadius(x, y, REACH), direction: next, held: true });

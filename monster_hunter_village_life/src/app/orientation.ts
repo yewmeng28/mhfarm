@@ -1,16 +1,10 @@
-/** The game is played sideways on phones. */
+/** The game is played sideways on phones. See also stage.ts. */
 const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-width: 600px)';
 const TOUCH_PHONE = '(pointer: coarse) and (max-width: 950px) and (max-height: 950px)';
 
 const query = (media: string) => window.matchMedia?.(media);
 
 export const isHeldUpright = (): boolean => query(UPRIGHT_PHONE)?.matches ?? false;
-
-export function onOrientationChange(listener: () => void): () => void {
-  const media = query(UPRIGHT_PHONE);
-  media?.addEventListener('change', listener);
-  return () => media?.removeEventListener('change', listener);
-}
 
 type Lockable = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
 
@@ -25,6 +19,6 @@ export async function lockLandscape(): Promise<void> {
     await document.documentElement.requestFullscreen();
     await (screen.orientation as Lockable).lock!('landscape');
   } catch {
-    // Refused by the browser: the "turn your phone" screen still applies.
+    // Refused by the browser: the game is drawn sideways instead.
   }
 }

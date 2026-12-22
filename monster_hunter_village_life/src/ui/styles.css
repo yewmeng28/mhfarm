@@ -3,6 +3,29 @@
   --wood: #a9713f;
   --cream: #f4e3b2;
   --panel: rgb(43 36 56 / 92%);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Turned a quarter turn, the phone's top edge is the stage's left, and so on round. */
+html.turned {
+  --safe-top: env(safe-area-inset-right, 0px);
+  --safe-right: env(safe-area-inset-bottom, 0px);
+  --safe-bottom: env(safe-area-inset-left, 0px);
+  --safe-left: env(safe-area-inset-top, 0px);
+}
+
+html.turned #game,
+html.turned #ui {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: var(--stage-width);
+  height: var(--stage-height);
+  transform-origin: top left;
+  transform: translateX(var(--stage-height)) rotate(90deg);
 }
 
 html,
@@ -153,8 +176,8 @@ button:focus-visible {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px
-    max(8px, env(safe-area-inset-left));
+  padding: max(8px, var(--safe-top)) max(8px, var(--safe-right)) 8px
+    max(8px, var(--safe-left));
 }
 
 .hud button {
@@ -541,72 +564,43 @@ kbd {
 /* Keep controls clear of notches, rounded corners and the home bar. */
 @media (any-pointer: coarse) {
   .pad {
-    left: max(16px, env(safe-area-inset-left));
-    bottom: calc(24px + env(safe-area-inset-bottom));
+    left: max(16px, var(--safe-left));
+    bottom: calc(24px + var(--safe-bottom));
   }
 
   .actions {
-    right: max(16px, env(safe-area-inset-right));
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    right: max(16px, var(--safe-right));
+    bottom: calc(64px + var(--safe-bottom));
   }
 }
 
 /* Phones: a tighter panel, so more of the farm shows. */
-@media (max-width: 600px), (max-height: 500px) {
-  .status-panel,
-  .status-panel.collapsed {
-    gap: 4px;
-    font-size: 11px;
-  }
-
-  .hud .summary {
-    min-height: 36px;
-  }
-
-  .order {
-    width: 230px;
-    padding: 3px 8px;
-  }
-
-  .order p {
-    margin: 0;
-  }
+.compact .status-panel,
+.compact .status-panel.collapsed {
+  gap: 4px;
+  font-size: 11px;
 }
 
-.rotate {
-  pointer-events: auto;
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.compact .hud .summary {
+  min-height: 36px;
+}
+
+.compact .order {
+  width: 230px;
+  padding: 3px 8px;
+}
+
+.compact .order p {
+  margin: 0;
+}
+
+/* Keep messages beside the joystick on a short screen, not above it. */
+.compact .message {
+  bottom: max(12px, var(--safe-bottom));
+  width: min(360px, 100% - 180px);
+}
+
+.compact .menu {
   gap: 12px;
-  padding: 24px;
-  text-align: center;
-  background: #1f2d1f;
-}
-
-.rotate-phone {
-  width: 48px;
-  height: 84px;
-  border: 4px solid #f4e3b2;
-  border-radius: 8px;
-  animation: turn 2.4s ease-in-out infinite;
-}
-
-@keyframes turn {
-  50%,
-  80% {
-    transform: rotate(-90deg);
-  }
-}
-
-/* A sideways phone is short: keep messages beside the pad, not above it. */
-@media (max-height: 500px) {
-  .message {
-    bottom: max(12px, env(safe-area-inset-bottom));
-    width: min(360px, 100% - 180px);
-  }
+  justify-content: safe center;
 }
