@@ -66,12 +66,19 @@ const SHADOWS = {
 function ground() {
   const rows = map.ground;
   const W = rows[0].length * 16, H = rows.length * 16;
-  const s = image(W, H);
+  // The painting runs past the farm on every side, so wide and tall screens have no bars.
+  const M = map.margin;
+  const canvas = image(W + M * 2, H + M * 2);
+  const s = {
+    set: (x, y, c) => canvas.set(x + M, y + M, c),
+    paste: (src, x, y) => canvas.paste(src, x + M, y + M),
+    shade: (x, y, rx, ry) => canvas.shade(x + M, y + M, rx, ry),
+  };
   const cell = (x, y) => rows[Math.max(0, Math.min(rows.length - 1, Math.floor(y / 16)))][Math.max(0, Math.min(rows[0].length - 1, Math.floor(x / 16)))];
   // Sampling the map through noise gives paths a ragged, worn edge.
   const isPath = (x, y) => cell(x + (noise(x / 7, y / 7) - 0.5) * 9, y + (noise(x / 7 + 40, y / 7) - 0.5) * 9) === 'p';
 
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = -M; y < H + M; y++) for (let x = -M; x < W + M; x++) {
     const n = noise(x / 22, y / 18) + (hash(x, y) - 0.5) * 0.12;
     s.set(x, y, n > 0.62 ? '#7fae4e' : n < 0.36 ? '#55894a' : '#699c4b');
     if (isPath(x, y)) {
@@ -108,7 +115,20 @@ function ground() {
       if (i % 3 === 0) s.set(px + 1, py, '#fdd8dc');
     }
   }
-  return s;
+
+  // forest around the farm, leaving the paths open; back rows are drawn first
+  const pine = tree();
+  for (let y = -M - 30, row = 0; y < H + M; y += 30, row++) {
+    for (let x = -M - 40 + (row % 2) * 19; x < W + M; x += 38) {
+      const px = Math.floor(x + r() * 12), py = Math.floor(y + r() * 10);
+      const overFarm = px + pine.w > 2 && px < W - 2 && py + pine.h > 2 && py < H - 2;
+      const onPath = [8, 24, 40].some((dx) => cell(px + dx, py + pine.h - 4) === 'p');
+      if (overFarm || onPath) continue;
+      s.shade(px + 27, py + pine.h - 3, 20, 6);
+      s.paste(pine, px, py);
+    }
+  }
+  return canvas;
 }
 
 // ---------- tiles drawn over the ground ----------

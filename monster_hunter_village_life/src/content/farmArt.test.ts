@@ -15,9 +15,10 @@ describe('farm art', () => {
     }
   });
 
-  it('has a ground image the size of the map', () => {
+  it('has a ground image covering the map and its surroundings', () => {
     const png = file('tilesets/farm-ground.png');
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width * TILE, height * TILE]);
+    const margin = farmMap.margin * 2;
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width * TILE + margin, height * TILE + margin]);
   });
 
   it('only places tiles that exist, inside the map', () => {

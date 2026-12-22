@@ -281,3 +281,40 @@ button {
     transform: scaleX(0);
   }
 }
+
+/* Keep controls clear of notches, rounded corners and the home bar. */
+.hud header {
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px
+    max(8px, env(safe-area-inset-left));
+}
+
+@media (any-pointer: coarse) {
+  .pad {
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .actions {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Phones: a compact header, so more of the farm shows. */
+@media (max-width: 600px), (max-height: 500px) {
+  .hud header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .hud header p {
+    padding: 2px 8px;
+  }
+
+  .hud header button {
+    flex-shrink: 0;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}

@@ -5,6 +5,7 @@ import { henPrompt, placePrompt, plotPrompt } from '../../app/prompts';
 import { farmMap, farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
 import { farmInteractables } from '../../content/farmInteractables';
+import { cameraFor } from '../../sim/camera';
 import { nearby } from '../../sim/interaction';
 import { EGG_SPOTS } from '../../content/farmLife';
 import { FarmLife } from '../entities/FarmLife';
@@ -32,7 +33,7 @@ export class FarmScene extends Phaser.Scene {
 
   create(): void {
     this.ui.reset();
-    this.add.image(0, 0, 'farm-ground').setOrigin(0);
+    this.add.image(-farmMap.margin, -farmMap.margin, 'farm-ground').setOrigin(0);
     for (const { frame, x, y, depth } of farmTiles()) {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
@@ -123,14 +124,8 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  /** Whole-number zoom so pixels stay square; the map is centred on any axis it does not fill. */
   private fitCamera(): void {
-    const { width, height } = this.scale;
-    const zoom = Math.max(2, Math.floor(Math.min(width / 320, height / 240)));
-    const viewWidth = Math.max(farmBounds.width, width / zoom);
-    const viewHeight = Math.max(farmBounds.height, height / zoom);
-    this.cameras.main
-      .setZoom(zoom)
-      .setBounds((farmBounds.width - viewWidth) / 2, (farmBounds.height - viewHeight) / 2, viewWidth, viewHeight);
+    const { zoom, bounds } = cameraFor(this.scale.width, this.scale.height, farmBounds);
+    this.cameras.main.setZoom(zoom).setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 }
