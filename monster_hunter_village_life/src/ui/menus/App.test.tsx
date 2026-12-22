@@ -186,6 +186,18 @@ describe('main menu', () => {
     expect(container.querySelector('.shop')).toBeNull();
   });
 
+  it('keeps the main action last, with any extra one in its own place above', () => {
+    click('Start');
+    const classes = () => [...container.querySelectorAll('.actions > *')].map((el) => el.classList[0]);
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+    expect(classes()).toEqual(['primary']);
+    click('Plant Pandan seed (8) E');
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+    expect(classes()).toEqual(['secondary', 'primary']);
+    expect(container.querySelector('.primary')?.textContent).toBe('Water Pandan E');
+    expect(container.querySelector('.secondary')?.textContent).toBe('Fertilise F');
+  });
+
   it('plants a chosen flower beside a hive from the hive’s extra button', () => {
     click('Start');
     act(() => farm.setNear(hivePrompt(game, 0, () => farm.show({ id: 'flowers-0', label: 'Flowers', message: 'flowers' }))));

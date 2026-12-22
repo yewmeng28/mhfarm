@@ -66,17 +66,18 @@ export function Hud({ farm, game, onMenu }: Props) {
           ) : (
             near && (
               <div className="actions">
+                {/* The extra action comes first, so the main one below never moves. */}
+                {near.alt && (
+                  <button type="button" className="secondary" onClick={() => farm.interactAlt()}>
+                    {near.alt.label} <kbd>F</kbd>
+                  </button>
+                )}
                 {near.act || near.message ? (
-                  <button type="button" onClick={() => farm.interact()}>
+                  <button type="button" className="primary" onClick={() => farm.interact()}>
                     {near.label} <kbd>E</kbd>
                   </button>
                 ) : (
-                  <p className="status">{near.label}</p>
-                )}
-                {near.alt && (
-                  <button type="button" onClick={() => farm.interactAlt()}>
-                    {near.alt.label} <kbd>F</kbd>
-                  </button>
+                  <p className="primary status">{near.label}</p>
                 )}
               </div>
             )

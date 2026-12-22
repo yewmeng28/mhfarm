@@ -71,6 +71,11 @@ async function start() {
   const cloud = preview ? null : config && createSupabaseCloud(config);
   if (preview) store.set('farm');
 
+  // A long press would otherwise open the browser's menu over the game.
+  document.addEventListener('contextmenu', (event) => {
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+  });
+
   createRoot(document.getElementById('ui')!).render(
     <StrictMode>
       <App store={store} farm={farm} game={gameStore} saves={saves} cloud={cloud} />

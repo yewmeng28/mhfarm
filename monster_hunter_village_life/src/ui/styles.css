@@ -769,3 +769,55 @@ button:disabled {
   min-width: 64px;
   font-size: 14px;
 }
+
+/* Long presses are for playing: no text selection or pop-up menus, except in fields. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/*
+ * Two fixed places for actions. The main one is always the same size in the same corner;
+ * the extra one sits well above it, smaller and darker, so it is not pressed by mistake.
+ */
+.actions {
+  gap: 20px;
+}
+
+.actions .primary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 230px;
+  height: 64px;
+  margin: 0;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.hud .actions .secondary {
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 35%);
+}
+
+@media (any-pointer: coarse) {
+  .actions .primary {
+    width: min(230px, 100%);
+  }
+
+  .hud .actions {
+    bottom: calc(32px + var(--safe-bottom));
+  }
+}
