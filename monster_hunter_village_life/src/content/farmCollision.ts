@@ -3,12 +3,14 @@ import { farmMap, TILE } from './farmArt';
 
 /** Ground footprint of each sprite, centred on its anchor: [width, height above the base]. */
 const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
-  farmhouse: [[66, 34]],
-  shed: [[42, 22]],
+  farmhouse: [[100, 38]],
+  shed: [[44, 22]],
   well: [[28, 14]],
   // Two boxes, to round off the corners of the pond.
   pond: [[92, 36], [68, 58]],
   tree: [[12, 7]],
+  blossom: [[12, 8]],
+  lantern: [[12, 7]],
 };
 
 /** A fence blocks its post and the rails it draws, not its whole tile. */

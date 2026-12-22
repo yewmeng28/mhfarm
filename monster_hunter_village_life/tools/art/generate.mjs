@@ -1,281 +1,385 @@
 // Original pixel art for the farm, drawn from code. No reference images are read.
-// Run `npm run art` after editing; output is deterministic.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Run `npm run art` after editing this file or farmMap.json; output is deterministic.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodePng } from './png.mjs';
 
-const C = {
-  ink: '#2a2233',
-  grass: '#6aa84f', grassDark: '#558c42', grassLight: '#86c064',
-  path: '#c9a26b', pathDark: '#ab8452', pathLight: '#dcbb85',
-  soil: '#7a5135', soilDark: '#5c3a27', soilLight: '#94684a',
-  wood: '#a9713f', woodDark: '#7c4f2c', woodLight: '#c99258',
-  roof: '#b5523b', roofDark: '#8a3a30', roofLight: '#d3704c',
-  wall: '#e8d5ac', wallDark: '#c7ae85',
-  stone: '#9a9aa6', stoneDark: '#6e6e7e', stoneLight: '#bcbcc6',
-  water: '#4f95c9', waterDark: '#37709f', waterLight: '#8cc4e4',
-  leaf: '#3f7d3a', leafDark: '#2c5a30', leafLight: '#62a34a',
-  glass: '#9fd4e0', gold: '#f2cf5b', white: '#f6f1e4', pink: '#e58fa6',
-};
+const map = JSON.parse(readFileSync(new URL('../../src/content/farmMap.json', import.meta.url)));
+const INK = '#2b1f33';
 
-const rgba = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(255);
-
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 function image(w, h) {
-  const data = new Uint8Array(w * h * 4);
+  const d = new Uint8Array(w * h * 4);
   const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
-  const img = {
-    w, h, data,
-    set(x, y, colour) {
-      if (inside(x, y)) data.set(rgba(colour), (y * w + x) * 4);
+  const im = {
+    w, h, d,
+    set(x, y, c) { x |= 0; y |= 0; if (inside(x, y)) d.set([...rgb(c), 255], (y * w + x) * 4); },
+    has: (x, y) => inside(x, y) && d[(y * w + x) * 4 + 3] > 0,
+    rect(x, y, rw, rh, c) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) im.set(x + i, y + j, c); },
+    oval(cx, cy, rx, ry, c) {
+      for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
+        if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) im.set(x, y, c);
     },
-    solid: (x, y) => inside(x, y) && data[(y * w + x) * 4 + 3] > 0,
-    rect(x, y, rw, rh, colour) {
-      for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) img.set(i, j, colour);
+    outline(c) {
+      const e = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+        if (!im.has(x, y) && (im.has(x + 1, y) || im.has(x - 1, y) || im.has(x, y + 1) || im.has(x, y - 1))) e.push([x, y]);
+      e.forEach(([x, y]) => im.set(x, y, c));
     },
-    oval(cx, cy, rx, ry, colour) {
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        if (((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2 <= 1) img.set(i, j, colour);
-      }
+    paste(s, ox, oy) {
+      for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++)
+        if (s.has(x, y) && inside(ox + x, oy + y)) d.set(s.d.subarray((y * s.w + x) * 4, (y * s.w + x) * 4 + 4), ((oy + y) * w + ox + x) * 4);
     },
-    /** One-pixel dark outline around everything drawn so far. */
-    outline() {
-      const edge = [];
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!img.solid(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => img.solid(x + dx, y + dy))) {
-          edge.push([x, y]);
-        }
-      }
-      edge.forEach(([x, y]) => img.set(x, y, C.ink));
-    },
-    paste(src, x, y) {
-      for (let j = 0; j < src.h; j++) for (let i = 0; i < src.w; i++) {
-        if (src.solid(i, j) && inside(x + i, y + j)) {
-          data.set(src.data.subarray((j * src.w + i) * 4, (j * src.w + i) * 4 + 4), ((y + j) * w + x + i) * 4);
-        }
+    /** Soft ground shadow: cools and darkens what is already there. */
+    shade(cx, cy, rx, ry) {
+      for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        const r = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+        if (r > 1 || !inside(x, y)) continue;
+        const i = (y * w + x) * 4, k = r > 0.7 && (x + y) % 2 ? 1 : 0;
+        if (!k) { d[i] *= 0.66; d[i + 1] *= 0.72; d[i + 2] *= 0.86; }
       }
     },
   };
-  return img;
+  return im;
 }
-
 /** Small seeded generator so textures do not change between runs. */
-function random(seed) {
-  return () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const random = (s) => () => (s = (s * 48271) % 2147483647) / 2147483647;
+const hash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+function noise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+  const mix = (a, b, t) => a + (b - a) * t * t * (3 - 2 * t);
+  return mix(mix(hash(xi, yi), hash(xi + 1, yi), fx), mix(hash(xi, yi + 1), hash(xi + 1, yi + 1), fx), fy);
 }
 
-function speckle(img, seed, colour, count, rw = 1, rh = 1) {
-  const next = random(seed);
-  for (let n = 0; n < count; n++) {
-    img.rect(Math.floor(next() * (img.w - rw)), Math.floor(next() * (img.h - rh)), rw, rh, colour);
-  }
-}
+// ---------- ground: one image, painted from the map ----------
 
-function ground(base, dark, light, seed) {
-  const t = image(16, 16);
-  t.rect(0, 0, 16, 16, base);
-  speckle(t, seed, dark, 7, 1, 2);
-  speckle(t, seed + 1, light, 6);
-  return t;
-}
+/** Shadow under each object: [half width, half height, lift above the anchor]. */
+const SHADOWS = {
+  farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
+  tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
+};
 
-const grass = (seed) => ground(C.grass, C.grassDark, C.grassLight, seed);
+function ground() {
+  const rows = map.ground;
+  const W = rows[0].length * 16, H = rows.length * 16;
+  const s = image(W, H);
+  const cell = (x, y) => rows[Math.max(0, Math.min(rows.length - 1, Math.floor(y / 16)))][Math.max(0, Math.min(rows[0].length - 1, Math.floor(x / 16)))];
+  // Sampling the map through noise gives paths a ragged, worn edge.
+  const isPath = (x, y) => cell(x + (noise(x / 7, y / 7) - 0.5) * 9, y + (noise(x / 7 + 40, y / 7) - 0.5) * 9) === 'p';
 
-function flowers(seed, petal) {
-  const t = grass(seed);
-  for (const [x, y] of [[3, 4], [11, 9], [6, 12]]) {
-    t.rect(x - 1, y, 3, 1, petal);
-    t.rect(x, y - 1, 1, 3, petal);
-    t.set(x, y, C.gold);
-  }
-  return t;
-}
-
-function soil() {
-  const t = image(16, 16);
-  t.rect(0, 0, 16, 16, C.soil);
-  for (const y of [2, 7, 12]) {
-    t.rect(1, y, 14, 1, C.soilLight);
-    t.rect(1, y + 2, 14, 1, C.soilDark);
-  }
-  t.rect(0, 0, 16, 1, C.soilDark);
-  t.rect(0, 0, 1, 16, C.soilDark);
-  return t;
-}
-
-function wetSoil() {
-  const t = soil();
-  const dry = [C.soil, C.soilLight, C.soilDark].map((c) => rgba(c).join());
-  const wet = ['#56392a', '#6b4833', '#402a1f'];
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const i = dry.indexOf(t.data.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4).join());
-    if (i >= 0) t.set(x, y, wet[i]);
-  }
-  return t;
-}
-
-/** Grass fringe laid over a path tile on the side that touches grass. */
-function fringe(side) {
-  const t = image(16, 16);
-  const next = random(side + 40);
-  for (let i = 0; i < 16; i++) {
-    const depth = 1 + Math.floor(next() * 3);
-    for (let d = 0; d < depth; d++) {
-      const [x, y] = [[i, d], [15 - d, i], [i, 15 - d], [d, i]][side];
-      t.set(x, y, d === depth - 1 ? C.grassDark : C.grass);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const n = noise(x / 22, y / 18) + (hash(x, y) - 0.5) * 0.12;
+    s.set(x, y, n > 0.62 ? '#7fae4e' : n < 0.36 ? '#55894a' : '#699c4b');
+    if (isPath(x, y)) {
+      const edge = [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => !isPath(x + dx, y + dy));
+      s.set(x, y, edge ? '#a98453' : noise(x / 9, y / 7) > 0.6 ? '#dab884' : '#c9a26c');
+      if (!edge && hash(x + 5, y) > 0.985) { s.set(x, y, '#9b8a80'); s.set(x + 1, y, '#e7d6b8'); }
     }
   }
+
+  const r = random(7);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.floor(r() * (W - 8)), y = 3 + Math.floor(r() * (H - 6));
+    if ([0, 4, 8].some((dx) => cell(x + dx, y) !== 'g')) continue;
+    for (const [dx, dy] of [[0, 0], [2, -1], [4, 0]]) s.set(x + dx, y + dy, '#3f7446');
+    for (const [dx, dy] of [[1, -1], [2, -2], [3, -1]]) s.set(x + dx, y + dy, '#9cc45c');
+    if (i % 9 === 0) { s.set(x + 6, y - 2, '#fbf1dc'); s.set(x + 7, y - 2, '#f2cf5b'); }
+  }
+
+  rows.forEach((row, ty) => [...row].forEach((c, tx) => { if (c === 's') s.paste(soil(), tx * 16, ty * 16); }));
+
+  for (const { key, x, y } of map.objects) {
+    const [rx, ry, lift] = SHADOWS[key];
+    if (rx) s.shade(x * 16 + 3, y * 16 - lift, rx, ry);
+  }
+  for (const { x, y } of map.fences) s.shade(x * 16 + 9, y * 16 + 15, 7, 2);
+  for (const { x, y } of map.bushes) s.shade(x * 16 + 9, y * 16 + 14, 8, 3);
+
+  // fallen petals around each blossom tree
+  for (const { key, x, y } of map.objects) {
+    if (key !== 'blossom') continue;
+    for (let i = 0; i < 60; i++) {
+      const px = Math.floor(x * 16 - 44 + r() * 88), py = Math.floor(y * 16 - 14 + r() * 40);
+      s.set(px, py, '#f2a9bb');
+      if (i % 3 === 0) s.set(px + 1, py, '#fdd8dc');
+    }
+  }
+  return s;
+}
+
+// ---------- tiles drawn over the ground ----------
+
+function soil(palette = ['#7a5135', '#94684a', '#573727', '#3f2a22']) {
+  const [base, light, dark, edge] = palette;
+  const t = image(16, 16);
+  t.rect(0, 0, 16, 16, base);
+  for (const y of [2, 7, 12]) {
+    t.rect(1, y, 14, 2, light);
+    t.rect(1, y + 3, 14, 1, dark);
+  }
+  t.rect(0, 0, 16, 1, edge);
+  t.rect(0, 0, 1, 16, edge);
+  for (const [x, y] of [[4, 5], [11, 10], [7, 14]]) t.set(x, y, light);
   return t;
 }
+const wetSoil = () => soil(['#53372c', '#664538', '#3b2623', '#2c1d22']);
 
 function herb(stage) {
   const t = image(16, 16);
   const leaf = (cx, cy, rx, ry) => {
-    t.oval(cx, cy, rx, ry, C.leaf);
-    t.oval(cx - 0.5, cy - 0.5, rx / 2, ry / 2, C.leafLight);
+    t.oval(cx, cy, rx, ry, '#3f7d46');
+    t.oval(cx - 0.5, cy - 0.5, rx * 0.65, ry * 0.65, '#6fb04c');
+    t.set(cx - 1, cy - 1, '#b9dd6a');
   };
   if (stage === 1) {
-    leaf(6, 11, 2, 1.5);
-    leaf(10, 11, 2, 1.5);
+    leaf(6, 11, 2.2, 1.6);
+    leaf(10, 10, 2.2, 1.6);
   } else {
-    t.rect(7, stage === 2 ? 8 : 5, 2, stage === 2 ? 5 : 8, C.leafDark);
-    leaf(4.5, 11, 3.5, 2);
-    leaf(11.5, 11, 3.5, 2);
-    leaf(8, 7, 2.5, 2.5);
+    t.rect(7, stage === 2 ? 8 : 5, 2, stage === 2 ? 5 : 8, '#2c5a3a');
+    leaf(4.5, 11, 3.5, 2.2);
+    leaf(11.5, 11, 3.5, 2.2);
+    leaf(8, 7, 2.8, 2.6);
   }
   if (stage === 3) {
-    leaf(4.5, 7, 3, 2);
-    leaf(11.5, 7, 3, 2);
-    leaf(8, 3.5, 2.5, 2.5);
+    leaf(4.5, 7, 3, 2.2);
+    leaf(11.5, 7, 3, 2.2);
+    leaf(8, 3.5, 2.8, 2.6);
   }
-  t.outline();
+  t.outline(INK);
   return t;
 }
 
-/** `sides` names the neighbours the rails reach: l, r, u, d. */
+/** Bamboo fence. `sides` names the neighbours the rails reach: l, r, u, d. */
 function fence(sides) {
   const t = image(16, 16);
-  for (const [y, colour] of [[6, C.woodLight], [10, C.wood]]) {
-    if (sides.includes('l')) t.rect(0, y, 8, 2, colour);
-    if (sides.includes('r')) t.rect(8, y, 8, 2, colour);
+  for (const y of [6, 11]) {
+    for (const [side, x] of [['l', 0], ['r', 8]]) {
+      if (!sides.includes(side)) continue;
+      t.rect(x, y, 8, 2, '#c9a95c');
+      t.rect(x, y + 2, 8, 1, '#7d6238');
+    }
   }
-  if (sides.includes('u')) t.rect(7, 0, 2, 8, C.wood);
-  if (sides.includes('d')) t.rect(7, 8, 2, 8, C.wood);
-  t.rect(6, 3, 4, 11, C.wood);
-  t.rect(6, 3, 4, 2, C.woodLight);
-  t.rect(9, 5, 1, 9, C.woodDark);
-  return t;
-}
-
-function farmhouse() {
-  const t = image(80, 72);
-  t.rect(8, 36, 64, 34, C.wall);
-  t.rect(8, 36, 64, 4, C.wallDark);
-  for (const x of [8, 26, 52, 69]) t.rect(x, 36, 3, 34, C.woodDark);
-  t.rect(8, 66, 64, 4, C.stone);
-  speckle(t, 5, C.wallDark, 0);
-  // chimney, then the roof over it
-  t.rect(56, 4, 8, 16, C.stone);
-  t.rect(55, 3, 10, 3, C.stoneDark);
-  for (let y = 8; y < 38; y++) {
-    const inset = Math.max(0, Math.floor((26 - y) * 0.9));
-    const band = (y - 8) % 6;
-    t.rect(2 + inset, y, 76 - inset * 2, 1, band === 5 ? C.roofDark : band === 0 ? C.roofLight : C.roof);
+  for (const [side, y] of [['u', 0], ['d', 8]]) {
+    if (!sides.includes(side)) continue;
+    t.rect(7, y, 2, 8, '#c9a95c');
+    t.rect(9, y, 1, 8, '#7d6238');
   }
-  t.rect(2, 36, 76, 2, C.roofDark);
-  // door
-  t.rect(33, 48, 14, 22, C.wood);
-  t.rect(33, 48, 14, 2, C.woodDark);
-  t.rect(39, 50, 1, 20, C.woodDark);
-  t.rect(43, 59, 2, 2, C.gold);
-  // windows with flower boxes
-  for (const x of [14, 56]) {
-    t.rect(x, 46, 10, 10, C.woodDark);
-    t.rect(x + 1, 47, 8, 8, C.glass);
-    t.rect(x + 4, 47, 2, 8, C.woodDark);
-    t.rect(x + 1, 50, 8, 1, C.woodDark);
-    t.rect(x - 1, 57, 12, 3, C.wood);
-    for (let i = 0; i < 5; i++) t.set(x + i * 2, 56, i % 2 ? C.pink : C.leafLight);
-  }
-  t.outline();
-  return t;
-}
-
-function shed() {
-  const t = image(48, 44);
-  t.rect(4, 18, 40, 24, C.wood);
-  for (let x = 8; x < 44; x += 6) t.rect(x, 18, 1, 24, C.woodDark);
-  for (let y = 4; y < 21; y++) {
-    const inset = Math.max(0, 12 - y);
-    t.rect(1 + inset, y, 46 - inset * 2, 1, y % 4 === 3 ? C.woodDark : C.woodLight);
-  }
-  t.rect(16, 26, 16, 16, C.woodDark);
-  t.rect(23, 26, 1, 16, C.ink);
-  t.rect(19, 34, 2, 2, C.stoneLight);
-  t.rect(26, 34, 2, 2, C.stoneLight);
-  t.outline();
-  return t;
-}
-
-function well() {
-  const t = image(32, 40);
-  t.rect(6, 10, 3, 20, C.woodDark);
-  t.rect(23, 10, 3, 20, C.woodDark);
-  for (let y = 2; y < 13; y++) {
-    const inset = Math.max(0, 10 - y);
-    t.rect(2 + inset, y, 28 - inset * 2, 1, y % 4 === 0 ? C.roofDark : C.roof);
-  }
-  t.rect(15, 13, 1, 9, C.stoneDark);
-  t.rect(13, 20, 5, 4, C.wood);
-  t.oval(16, 27, 13, 6, C.stoneLight);
-  t.oval(16, 27, 9, 3.5, C.waterDark);
-  t.rect(3, 27, 26, 9, C.stone);
-  t.oval(16, 36, 13, 3, C.stone);
-  t.oval(16, 27, 9, 3.5, C.waterDark);
-  for (const [x, y] of [[7, 31], [15, 33], [22, 30], [11, 36], [20, 36]]) t.rect(x, y, 4, 1, C.stoneDark);
-  t.outline();
-  return t;
-}
-
-function pond() {
-  const t = image(96, 64);
-  t.oval(48, 32, 46, 30, C.stoneDark);
-  t.oval(48, 31, 44, 28, C.stone);
-  t.oval(48, 32, 39, 24, C.waterDark);
-  t.oval(48, 34, 37, 21, C.water);
-  for (const [x, y, w] of [[26, 24, 12], [52, 40, 16], [62, 27, 8], [32, 45, 9]]) t.rect(x, y, w, 1, C.waterLight);
-  for (const [x, y] of [[36, 36], [64, 45]]) {
-    t.oval(x, y, 6, 3.5, C.leaf);
-    t.rect(x, y - 3, 2, 3, C.water);
-  }
-  t.rect(34, 34, 3, 2, C.pink);
-  for (const x of [13, 17, 80]) {
-    t.rect(x, 20, 1, 16, C.leafDark);
-    t.rect(x - 1, 20, 3, 5, C.woodDark);
-  }
-  t.outline();
-  return t;
-}
-
-function tree() {
-  const t = image(40, 52);
-  t.rect(16, 34, 8, 15, C.wood);
-  t.rect(21, 34, 3, 15, C.woodDark);
-  t.rect(13, 47, 14, 3, C.wood);
-  for (const [x, y, r] of [[20, 14, 13], [11, 24, 10], [29, 24, 10], [20, 28, 12]]) t.oval(x, y, r, r, C.leafDark);
-  for (const [x, y, r] of [[19, 13, 11], [11, 22, 8], [28, 22, 8], [19, 26, 9]]) t.oval(x, y, r, r, C.leaf);
-  for (const [x, y, r] of [[16, 9, 5], [9, 20, 3.5], [24, 19, 4], [15, 26, 3]]) t.oval(x, y, r, r, C.leafLight);
-  t.outline();
+  t.rect(6, 3, 4, 12, '#d8bb6a');
+  t.rect(6, 3, 1, 12, '#f0d98f');
+  t.rect(9, 3, 1, 12, '#8c6f3e');
+  t.rect(6, 3, 4, 1, '#f6e6a8');
+  t.rect(6, 9, 4, 1, '#8c6f3e');
+  for (const y of [6, 11]) t.rect(6, y, 4, 1, '#4e3a2c');
   return t;
 }
 
 function bush() {
   const t = image(16, 16);
-  t.oval(8, 10, 7, 5, C.leafDark);
-  t.oval(7, 9, 5.5, 4, C.leaf);
-  t.oval(6, 8, 2.5, 2, C.leafLight);
-  t.set(10, 10, C.pink);
-  t.set(5, 11, C.pink);
-  t.outline();
+  t.oval(8, 10, 7.5, 5.5, '#2f5f46');
+  t.oval(6.5, 9, 5, 4, '#4a8448');
+  t.oval(11, 9, 3.5, 3, '#4a8448');
+  t.oval(5.5, 7.5, 2.8, 2, '#7fb04e');
+  for (const [x, y] of [[9, 7], [4, 11], [12, 11]]) { t.set(x, y, '#f2a9bb'); t.set(x + 1, y, '#fdd8dc'); }
+  t.outline(INK);
+  return t;
+}
+
+// ---------- buildings and scenery ----------
+
+/** Dark tiled roof, narrow at the ridge and flaring at the eaves. */
+function tiledRoof(t, top, bottom, ridge, eave) {
+  for (let y = top; y <= bottom; y++) {
+    const half = Math.round(ridge + (eave - ridge) * ((y - top) / (bottom - top)) ** 1.6);
+    for (let x = t.w / 2 - half; x < t.w / 2 + half; x++) {
+      const rib = (x + 1) % 6, row = (y - top) % 6;
+      let c = rib === 0 ? '#323a52' : rib < 3 ? '#6b7796' : '#4d5774';
+      if (x > t.w / 2 + half * 0.45 && rib !== 0) c = '#424b66';
+      t.set(x, y, row === 5 ? '#2c3248' : c);
+    }
+  }
+  const left = t.w / 2 - eave;
+  t.rect(left, bottom - 1, eave * 2, 2, '#2c3248');
+  for (let x = left + 1; x < left + eave * 2 - 3; x += 6) t.rect(x, bottom, 3, 2, '#8390ad');
+  t.rect(t.w / 2 - ridge - 3, top - 2, ridge * 2 + 6, 4, '#3a4260');
+  t.rect(t.w / 2 - ridge - 3, top - 2, ridge * 2 + 6, 1, '#8390ad');
+}
+
+function shed() {
+  const t = image(56, 48);
+  t.rect(8, 18, 40, 27, '#a9713f');
+  t.rect(36, 18, 12, 27, '#8d5c38');
+  for (let x = 13; x < 48; x += 6) t.rect(x, 18, 1, 27, '#6b4330');
+  t.rect(8, 18, 40, 6, '#5c3a2c');
+  t.rect(18, 27, 20, 18, '#4e2f28');
+  t.rect(19, 28, 8, 17, '#7a4c33');
+  t.rect(29, 28, 8, 17, '#6b4330');
+  t.rect(24, 36, 2, 2, '#c9a45a');
+  t.rect(30, 36, 2, 2, '#c9a45a');
+  t.rect(6, 45, 44, 3, '#8c8a98');
+  tiledRoof(t, 4, 21, 13, 27);
+  t.outline(INK);
+  return t;
+}
+
+function well() {
+  const t = image(36, 42);
+  t.rect(8, 10, 3, 22, '#6b4330');
+  t.rect(25, 10, 3, 22, '#4e2f28');
+  t.rect(10, 16, 16, 2, '#8d5c3c');
+  t.rect(17, 18, 1, 8, '#c9a95c');
+  t.rect(15, 23, 6, 5, '#a9713f');
+  t.rect(15, 23, 6, 1, '#dcab72');
+  t.rect(5, 29, 26, 10, '#8c8a98');
+  t.oval(18, 38, 13, 3.5, '#8c8a98');
+  t.oval(18, 29, 13, 5.5, '#b6b3bd');
+  t.oval(18, 29, 9.5, 3.5, '#2f5d80');
+  t.rect(13, 29, 5, 1, '#8cc4e4');
+  for (const [x, y] of [[8, 33], [17, 35], [25, 32], [12, 38], [22, 39]]) t.rect(x, y, 4, 1, '#6e6e7e');
+  tiledRoof(t, 4, 13, 7, 17);
+  t.outline(INK);
+  return t;
+}
+
+/** An irregular pond with a stony bank, lily pads and reeds. */
+function pond() {
+  const t = image(96, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 96; x++) {
+    const a = Math.atan2((y - 32) / 30, (x - 48) / 46);
+    const d = Math.hypot((x - 48) / 46, (y - 32) / 30) + (noise(a * 4 + 9, 2) - 0.5) * 0.22;
+    if (d > 0.98) continue;
+    const bank = d > 0.8;
+    const ripple = hash(Math.floor(x / 7), y) > 0.93;
+    t.set(x, y, bank ? (d > 0.9 ? '#6d7d4a' : '#8d7355') : d > 0.68 || y < 17 ? '#2f5d80' : ripple ? '#8cc4e4' : '#4f95c9');
+  }
+  const r = random(61);
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 15) * 6.283 + r() * 0.3;
+    const x = 48 + Math.cos(a) * 39, y = 32 + Math.sin(a) * 24, size = 2.5 + r() * 2.5;
+    t.oval(x, y, size, size * 0.7, '#7c7a8a');
+    t.oval(x - 0.8, y - 0.8, size * 0.6, size * 0.4, '#b6b3bd');
+  }
+  for (const [x, y] of [[36, 36], [62, 43], [57, 24]]) {
+    t.oval(x, y, 6, 3.2, '#3f7d46');
+    t.oval(x - 1, y - 1, 3.5, 1.8, '#6fb04c');
+    t.rect(x + 1, y - 3, 2, 3, '#4f95c9');
+  }
+  t.rect(34, 34, 4, 2, '#f2a9bb');
+  t.rect(35, 33, 2, 1, '#fdd8dc');
+  for (const [x, y] of [[12, 22], [16, 17], [20, 24], [78, 30], [82, 24]]) {
+    t.rect(x, y, 1, 16, '#3f7446');
+    t.rect(x + 2, y + 5, 1, 11, '#7fae4e');
+    t.rect(x - 1, y, 3, 6, '#6b4330');
+  }
+  t.outline(INK);
+  return t;
+}
+
+/** A tall pine, to set off the blossom. */
+function tree() {
+  const t = image(48, 66);
+  t.rect(20, 46, 8, 19, '#6e4438');
+  t.rect(20, 46, 2, 19, '#9a6a4c');
+  t.rect(25, 46, 3, 19, '#4c2e35');
+  t.rect(17, 63, 14, 3, '#6e4438');
+  const r = random(83);
+  // lowest tier first, so each one overlaps the tier below
+  for (const [cy, half] of [[46, 22], [34, 19], [23, 15], [12, 10]]) {
+    for (const [dy, inset, c, size] of [[2, 0, '#234a46', 3.5], [-1, 3, '#356b4a', 3], [-3, 6, '#57904c', 2.2]]) {
+      for (let x = -half + inset; x <= half - inset; x += 3) {
+        const droop = (Math.abs(x) / half) * 4;
+        t.oval(24 + x - (dy < 0 ? 2 : 0), cy + dy + droop - 3 + r() * 2, size, size, c);
+      }
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = Math.floor(6 + r() * 30), y = Math.floor(5 + r() * 40);
+    if (t.has(x, y)) t.set(x, y, '#8dbb55');
+  }
+  t.outline(INK);
+  return t;
+}
+
+function house() {
+  const t = image(120, 96);
+  // walls: plaster above, timber below, lit from the upper left
+  t.rect(16, 44, 88, 34, '#ead9b4');
+  t.rect(16, 44, 88, 7, '#b99f86'); // eave shadow
+  t.rect(88, 51, 16, 27, '#d3bd99');
+  for (const x of [16, 38, 76, 101]) { t.rect(x, 44, 3, 34, '#6b4330'); t.rect(x, 51, 1, 27, '#8d5c3c'); }
+  t.rect(16, 62, 88, 2, '#6b4330');
+  // paper screens
+  for (const x of [22, 82]) {
+    t.rect(x - 1, 52, 15, 24, '#4e2f28');
+    t.rect(x, 53, 13, 22, '#fbf1d6');
+    for (let i = x + 4; i < x + 13; i += 4) t.rect(i, 53, 1, 22, '#a87f57');
+    for (let j = 58; j < 75; j += 6) t.rect(x, j, 13, 1, '#a87f57');
+    t.rect(x, 53, 13, 2, '#d9c6a2');
+  }
+  // doorway with an indigo curtain
+  t.rect(46, 51, 26, 27, '#3a2630');
+  t.rect(48, 56, 10, 22, '#5a3a32'); t.rect(60, 56, 10, 22, '#4b302e');
+  for (const x of [46, 55, 64]) { t.rect(x, 52, 8, 12, '#3d5a8a'); t.rect(x, 52, 8, 2, '#2c3f6b'); t.rect(x + 1, 54, 2, 9, '#5478a8'); }
+  t.oval(59, 58, 3, 3, '#f1e4c6');
+  // veranda and stone step
+  t.rect(10, 78, 100, 4, '#b98555'); t.rect(10, 78, 100, 1, '#dcab72'); t.rect(10, 82, 100, 4, '#6b4330');
+  for (let x = 18; x < 110; x += 11) t.rect(x, 79, 1, 3, '#8d5c3c');
+  for (const x of [13, 36, 80, 104]) t.rect(x, 86, 3, 5, '#4e2f28');
+  t.oval(59, 89, 17, 5, '#8c8a98'); t.oval(58, 87.5, 15, 3.5, '#b6b3bd');
+  // tiled roof with upturned eaves
+  for (let y = 8; y <= 46; y++) {
+    const k = (y - 8) / 38;
+    const left = Math.round(32 - 29 * k ** 1.6), right = 119 - left;
+    for (let x = left; x <= right; x++) {
+      const rib = (x + 1) % 6, row = (y - 8) % 7;
+      let c = rib === 0 ? '#323a52' : rib === 1 || rib === 2 ? '#6b7796' : '#4d5774';
+      if (row === 6) c = '#2c3248';
+      if (x > 82 && rib !== 0) c = row === 6 ? '#272c40' : '#424b66';
+      t.set(x, y, c);
+    }
+  }
+  t.rect(3, 45, 114, 3, '#2c3248');
+  for (let x = 4; x < 117; x += 6) { t.rect(x, 46, 3, 3, '#8390ad'); }
+  for (const [x, dir] of [[3, -1], [116, 1]]) { t.rect(x + dir - 1, 43, 3, 3, '#4d5774'); t.rect(x + dir * 2, 41, 2, 3, '#6b7796'); }
+  t.rect(28, 5, 64, 5, '#3a4260'); t.rect(28, 5, 64, 1, '#8390ad');
+  for (const x of [25, 90]) { t.rect(x, 2, 6, 9, '#3a4260'); t.rect(x + 1, 2, 3, 2, '#c9a45a'); }
+  // paper lantern
+  t.rect(77, 49, 1, 5, INK); t.oval(77.5, 59, 4, 6, '#d5533f'); t.oval(76.5, 58, 2, 4, '#f08a52');
+  t.rect(75, 53, 6, 2, INK); t.rect(75, 64, 6, 2, INK);
+  t.outline(INK);
+  return t;
+}
+
+function blossom() {
+  const t = image(72, 77);
+  // leaning trunk and boughs
+  for (let y = 36; y < 76; y++) {
+    const x = 33 + Math.round(Math.sin((y - 36) / 13) * 4), w = y > 68 ? 9 + (y - 68) : 8;
+    t.rect(x - (y > 68 ? (y - 68) >> 1 : 0), y, w, 1, '#6e4438');
+    t.rect(x - (y > 68 ? (y - 68) >> 1 : 0), y, 2, 1, '#9a6a4c');
+    t.rect(x + 5, y, 3, 1, '#4c2e35');
+  }
+  for (let i = 0; i < 16; i++) { t.rect(34 - i, 44 - i, 4, 2, '#6e4438'); t.rect(38 + i, 40 - (i >> 1), 4, 2, '#4c2e35'); }
+  // clouds of blossom: shadow, body, then light on the upper left of each
+  const r = random(19);
+  const clusters = [[22, 30, 16], [50, 28, 16], [36, 18, 17], [14, 40, 10], [58, 40, 11], [36, 36, 13]];
+  const puff = (cx, cy, rad, c, n, size) => { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * rad; t.oval(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75, size, size, c); } };
+  for (const [x, y, s] of clusters) puff(x, y + 3, s - 2, '#a94f7c', 34, 3);
+  for (const [x, y, s] of clusters) { puff(x - 1, y, s - 4, '#dc7fa0', 30, 3); puff(x - 3, y - 3, s - 7, '#f2a9bb', 18, 2.5); puff(x - 5, y - 5, s - 10, '#fdd8dc', 8, 1.6); }
+  for (let i = 0; i < 70; i++) { const x = 8 + r() * 56, y = 8 + r() * 40; if (t.has(x | 0, y | 0)) t.set(x, y, r() > 0.5 ? '#fff0ee' : '#8d3d70'); }
+  t.outline(INK);
+  return t;
+}
+
+function lantern() {
+  const t = image(18, 30);
+  t.rect(7, 16, 4, 9, '#8c8a98'); t.oval(9, 26, 7, 3, '#8c8a98'); t.rect(4, 14, 10, 3, '#b6b3bd');
+  t.rect(5, 8, 8, 6, '#9e9ca9'); t.rect(7, 9, 4, 4, '#ffd66b'); t.rect(8, 10, 2, 2, '#fff3bd');
+  for (let y = 2; y < 8; y++) t.rect(9 - y, y, y * 2, 1, y > 5 ? '#6f6d7e' : '#a9a6b4');
+  t.rect(8, 0, 2, 2, '#b6b3bd');
+  t.outline(INK);
   return t;
 }
 
@@ -284,67 +388,66 @@ function farmer(facing, step) {
   const t = image(16, 24);
   const side = facing === 'left' || facing === 'right';
   const lift = (foot) => (step === foot ? 1 : 0);
-  // legs and boots
   const legs = side ? (step ? [4, 9] : [6, 7]) : [5, 9];
   legs.forEach((x, i) => {
-    t.rect(x, 18, 2, 4 - lift(i + 1), C.soilDark);
-    t.rect(x, 21 - lift(i + 1), 2, 2, C.ink);
+    t.rect(x, 18, 2, 4 - lift(i + 1), '#3d3552');
+    t.rect(x, 21 - lift(i + 1), 2, 2, '#4e2f28');
   });
-  // tunic, arms and belt
-  t.rect(4, 12, 8, 7, C.water);
-  t.rect(4, 17, 8, 1, C.woodDark);
+  // indigo work coat, lit from the left
+  t.rect(4, 12, 8, 7, '#3d5a8a');
+  t.rect(4, 12, 3, 5, '#5478a8');
+  t.rect(10, 12, 2, 7, '#2c3f6b');
+  t.rect(4, 16, 8, 2, '#c9a45a');
   if (side) {
-    t.rect(step === 1 ? 6 : step === 2 ? 8 : 7, 13, 2, 5, C.waterDark);
+    t.rect(step === 1 ? 6 : step === 2 ? 8 : 7, 13, 2, 4, '#2c3f6b');
   } else {
-    t.rect(3, 13, 1, 5 - lift(1), C.waterDark);
-    t.rect(12, 13, 1, 5 - lift(2), C.waterDark);
-    t.set(3, 18 - lift(1), C.wall);
-    t.set(12, 18 - lift(2), C.wall);
+    t.rect(3, 13, 1, 5 - lift(1), '#5478a8');
+    t.rect(12, 13, 1, 5 - lift(2), '#2c3f6b');
+    t.set(3, 18 - lift(1), '#f2c9a0');
+    t.set(12, 18 - lift(2), '#d9a883');
   }
-  // head
-  t.rect(4, 6, 8, 6, facing === 'up' ? C.woodDark : C.wall);
+  // head and hair
+  t.rect(4, 6, 8, 6, facing === 'up' ? '#5c3a2c' : '#f2c9a0');
   if (facing === 'down') {
-    t.rect(4, 6, 1, 4, C.woodDark);
-    t.rect(11, 6, 1, 4, C.woodDark);
-    t.rect(6, 8, 1, 2, C.ink);
-    t.rect(9, 8, 1, 2, C.ink);
+    t.rect(4, 6, 8, 1, '#d9a883');
+    t.rect(4, 7, 1, 3, '#5c3a2c');
+    t.rect(11, 7, 1, 3, '#5c3a2c');
+    t.rect(6, 8, 1, 2, INK);
+    t.rect(9, 8, 1, 2, INK);
+    t.set(5, 10, '#e58f86');
+    t.set(10, 10, '#e58f86');
   }
-  if (facing === 'left') {
-    t.rect(9, 6, 3, 5, C.woodDark);
-    t.rect(5, 8, 1, 2, C.ink);
-  }
-  if (facing === 'right') {
-    t.rect(4, 6, 3, 5, C.woodDark);
-    t.rect(10, 8, 1, 2, C.ink);
-  }
-  // straw hat
-  t.rect(4, 2, 8, 3, C.gold);
-  t.rect(2, 5, 12, 2, C.gold);
-  t.rect(4, 4, 8, 1, C.roof);
-  t.outline();
+  if (facing === 'left') { t.rect(9, 6, 3, 5, '#5c3a2c'); t.rect(5, 8, 1, 2, INK); }
+  if (facing === 'right') { t.rect(4, 6, 3, 5, '#5c3a2c'); t.rect(10, 8, 1, 2, INK); }
+  // red scarf and straw hat
+  t.rect(5, 11, 6, 2, '#d5533f');
+  t.rect(6, 1, 4, 1, '#f6e6a8');
+  t.rect(4, 2, 8, 2, '#e3c46a');
+  t.rect(4, 2, 4, 1, '#f6e6a8');
+  t.rect(3, 4, 10, 1, '#d5533f');
+  t.rect(1, 5, 14, 2, '#e3c46a');
+  t.rect(2, 5, 6, 1, '#f6e6a8');
+  t.rect(9, 6, 6, 1, '#a9843f');
+  t.outline(INK);
   return t;
 }
 
 // Frame order is mirrored in src/content/farmArt.ts.
-const tiles = [
-  grass(11), grass(23), grass(37), flowers(41, C.white), flowers(43, C.pink),
-  ground(C.path, C.pathDark, C.pathLight, 51), soil(),
-  fringe(0), fringe(1), fringe(2), fringe(3),
-  herb(1), herb(2), herb(3),
-  ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(), wetSoil(),
-];
+const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
 const sheet = image(tiles.length * 16, 16);
 tiles.forEach((tile, i) => sheet.paste(tile, i * 16, 0));
 
 const out = (path, img) => {
-  const file = fileURLToPath(new URL(`../../src/assets/${path}`, import.meta.url));
-  mkdirSync(new URL('.', `file://${file}`), { recursive: true });
-  writeFileSync(file, encodePng(img.w, img.h, img.data));
+  const url = new URL(`../../src/assets/${path}`, import.meta.url);
+  mkdirSync(new URL('.', url), { recursive: true });
+  writeFileSync(fileURLToPath(url), encodePng(img.w, img.h, img.d));
 };
 out('tilesets/farm-tiles.png', sheet);
+out('tilesets/farm-ground.png', ground());
 const player = image(3 * 16, 4 * 24);
 ['down', 'left', 'right', 'up'].forEach((facing, row) => {
   for (let step = 0; step < 3; step++) player.paste(farmer(facing, step), step * 16, row * 24);
 });
 out('sprites/farmer.png', player);
-for (const [name, make] of Object.entries({ farmhouse, shed, well, pond, tree })) out(`sprites/${name}.png`, make());
+const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern };
+for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());

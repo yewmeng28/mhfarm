@@ -28,7 +28,8 @@ export class FarmScene extends Phaser.Scene {
 
   create(): void {
     this.ui.reset();
-    for (const { frame, x, y, depth = 0 } of farmTiles()) {
+    this.add.image(0, 0, 'farm-ground').setOrigin(0);
+    for (const { frame, x, y, depth } of farmTiles()) {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
     for (const { id, x, y } of farmPlots) {
