@@ -10,6 +10,12 @@ export function nextMorning(minutes: number): number {
   return minutes < today ? today : today + MINUTES_PER_DAY;
 }
 
+/** How many times 06:00 is reached going from one moment to a later one. */
+export function morningsBetween(from: number, to: number): number {
+  const count = (minutes: number) => Math.floor((minutes - START_MINUTES) / MINUTES_PER_DAY);
+  return count(to) - count(from);
+}
+
 export function formatTime(minutes: number): string {
   const whole = Math.floor(minutes);
   const day = Math.floor(whole / MINUTES_PER_DAY) + 1;

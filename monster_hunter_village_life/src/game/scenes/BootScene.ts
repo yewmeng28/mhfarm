@@ -5,6 +5,10 @@ import cat from '../../assets/sprites/cat.png';
 import duck from '../../assets/sprites/duck.png';
 import hen from '../../assets/sprites/hen.png';
 import farmer from '../../assets/sprites/farmer.png';
+import compost from '../../assets/sprites/compost.png';
+import crate from '../../assets/sprites/crate.png';
+import egg from '../../assets/sprites/egg.png';
+import feeder from '../../assets/sprites/feeder.png';
 import blossom from '../../assets/sprites/blossom.png';
 import farmhouse from '../../assets/sprites/farmhouse.png';
 import lantern from '../../assets/sprites/lantern.png';
@@ -17,7 +21,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { blossom, farmhouse, lantern, pond, shed, tree, well };
+const sprites = { compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {

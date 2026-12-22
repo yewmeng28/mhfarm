@@ -1,0 +1,20 @@
+/** Tuning values for care and orders. Starting points, not final balance. */
+export const HEN_NAMES = ['Mochi', 'Kiku', 'Azuki', 'Momo'];
+export const START_HAPPINESS = 60;
+/** Unhappy hens stop laying until cared for. They are never lost. */
+export const LAYING_HAPPINESS = 30;
+export const MAX_NEST_EGGS = 8;
+
+export const START_MONEY = 90;
+export const START_FERTILISER = 2;
+export const FERTILISER_PRICE = 30;
+
+export const MAX_TRUST = 5;
+/** Trust earns better orders. `extra` adds to the quantity, `rate` multiplies the pay. */
+export const TRUST_TIERS = [
+  { name: 'Newcomer', from: 0, extra: 0, rate: 1 },
+  { name: 'Trusted', from: 2, extra: 1, rate: 1.25 },
+  { name: 'Favourite', from: 4, extra: 2, rate: 1.5 },
+];
+export const URGENT_MINUTES = 6 * 60;
+export const PRICES = { herb: 40, egg: 20 };

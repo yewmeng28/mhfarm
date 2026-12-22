@@ -36,9 +36,12 @@ describe('saving', () => {
     const { storage } = memory({ main: serialize(before.get(), 0) });
 
     const after = createGameStore();
-    await createSaveManager(after, storage, () => 150_000);
+    await createSaveManager(after, storage, () => 700_000);
     expect(after.get().plots['3,11']?.stage).toBe(2);
-    expect(after.get().minutes).toBe(before.get().minutes + 150);
+    expect(after.get().minutes).toBe(before.get().minutes + 700);
+    // Deadlines wait while the game is closed.
+    expect(after.get().order?.dueAt).toBe(before.get().order!.dueAt + 700);
+    expect(after.get().order).not.toBeNull();
 
     expect(awayMinutes(0, 1e12)).toBe(MAX_AWAY_MINUTES);
     expect(awayMinutes(5000, 0)).toBe(0);
@@ -78,6 +81,15 @@ describe('saving', () => {
 
     await expect(saves.importText('{}')).rejects.toThrow('not a save file');
     expect(target.get()).toEqual(source.get());
+  });
+
+  it('brings a version 1 save up to date, keeping its crops', () => {
+    const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
+    const save = parseSave(old);
+    expect(save).toMatchObject({ version: 2, seeds: 5, produce: 2, fertiliser: 2, trust: 0 });
+    expect(save.plots['3,11']?.stage).toBe(2);
+    expect(save.hens).toHaveLength(4);
+    expect(save.order!.dueAt).toBeGreaterThan(3000);
   });
 
   it('drops plots that are not on the map', () => {

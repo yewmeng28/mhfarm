@@ -6,6 +6,8 @@ export interface Prompt {
   label: string;
   act?: () => void;
   message?: string;
+  /** A second action, on the F key. */
+  alt?: { label: string; act: () => void };
 }
 
 export interface FarmUi {
@@ -13,9 +15,11 @@ export interface FarmUi {
   near: Prompt | null;
   /** What they are currently looking at; the player stands still meanwhile. */
   open: Prompt | null;
+  /** The sleep screen is showing. */
+  sleeping: boolean;
 }
 
-const EMPTY: FarmUi = { near: null, open: null };
+const EMPTY: FarmUi = { near: null, open: null, sleeping: false };
 
 /** Shared by the farm scene and the React HUD. */
 export function createFarmUiStore() {
@@ -36,13 +40,19 @@ export function createFarmUiStore() {
       };
     },
     setNear(near: Prompt | null): void {
-      if (near?.id !== state.near?.id || near?.label !== state.near?.label) update({ ...state, near });
+      if (near?.id !== state.near?.id || near?.label !== state.near?.label || !near?.alt !== !state.near?.alt) update({ ...state, near });
     },
     /** Does the nearby action or opens its message; closes a message that is open. */
     interact(): void {
       if (state.open) update({ ...state, open: null });
       else if (state.near?.act) state.near.act();
       else if (state.near?.message) update({ ...state, open: state.near });
+    },
+    interactAlt(): void {
+      if (!state.open) state.near?.alt?.act();
+    },
+    setSleeping(sleeping: boolean): void {
+      if (sleeping !== state.sleeping) update({ ...state, sleeping });
     },
     close(): void {
       if (state.open) update({ ...state, open: null });

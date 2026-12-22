@@ -1,14 +1,51 @@
+import { FERTILISER_PRICE, HEN_NAMES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
 import { HERB, STARTING_SEEDS } from '../content/crops';
-import { GAME_MINUTES_PER_SECOND, nextMorning, START_MINUTES } from '../sim/clock';
+import { GAME_MINUTES_PER_SECOND, morningsBetween, nextMorning, START_MINUTES } from '../sim/clock';
 import * as farming from '../sim/farming';
+import * as husbandry from '../sim/husbandry';
+import * as orders from '../sim/orders';
 
-export interface GameState extends farming.FarmState {
+export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business {
   minutes: number;
 }
 
-/** The game's authoritative state. Held in memory only until saving arrives. */
-const newGame = (): GameState => ({ minutes: START_MINUTES, plots: {}, seeds: STARTING_SEEDS, produce: 0 });
+export const newGame = (): GameState =>
+  orders.nextOrder<GameState>(
+    {
+      minutes: START_MINUTES,
+      plots: {},
+      seeds: STARTING_SEEDS,
+      produce: 0,
+      fertiliser: START_FERTILISER,
+      hens: HEN_NAMES.map((name) => ({ name, happiness: START_HAPPINESS, petted: false })),
+      fedToday: false,
+      penDirty: true,
+      nestEggs: 0,
+      eggs: 0,
+      money: START_MONEY,
+      order: null,
+      orderCount: 0,
+      trust: 0,
+    },
+    START_MINUTES,
+  );
 
+/**
+ * Moves the clock on. `away` is time with the game closed: crops still grow, but
+ * deadlines wait and the hens do not suffer.
+ */
+function pass(state: GameState, minutes: number, away: boolean): GameState {
+  const now = state.minutes + minutes;
+  let next: GameState = { ...state, ...farming.grow(state, minutes, HERB), minutes: now };
+  if (away && next.order) next = { ...next, order: { ...next.order, dueAt: next.order.dueAt + minutes } };
+  next = orders.expire(next, now);
+  const mornings = morningsBetween(state.minutes, now);
+  for (let i = 0; i < mornings; i++) next = husbandry.newDay(next, away);
+  // The next order arrives with the morning post.
+  return mornings > 0 ? orders.nextOrder(next, now) : next;
+}
+
+/** The game's authoritative state. The rules live in src/sim. */
 export function createGameStore() {
   let state = newGame();
   const listeners = new Set<() => void>();
@@ -18,13 +55,12 @@ export function createGameStore() {
     state = next;
     notify();
   };
-  const apply = (next: farming.FarmState) => update(next === state ? state : { ...state, ...next });
-
-  /** Time passing all at once: sleeping, or being away. */
-  const advance = (minutes: number) => {
-    if (minutes <= 0) return;
-    update({ ...state, ...farming.grow(state, minutes, HERB), minutes: state.minutes + minutes });
-  };
+  const act = (rule: (current: GameState) => GameState) => () => update(rule(state));
+  const onPlot = (rule: (current: GameState, plot: string) => farming.FarmState) => (plot: string) =>
+    act((current) => {
+      const next = rule(current, plot);
+      return next === current ? current : { ...current, ...next };
+    })();
 
   return {
     get: (): GameState => state,
@@ -35,19 +71,29 @@ export function createGameStore() {
       };
     },
     tick(seconds: number): void {
-      const minutes = seconds * GAME_MINUTES_PER_SECOND;
-      const before = Math.floor(state.minutes);
-      state = { ...state, ...farming.grow(state, minutes, HERB), minutes: state.minutes + minutes };
+      const before = state;
+      state = pass(state, seconds * GAME_MINUTES_PER_SECOND, false);
       // Called every frame, but the HUD only shows whole minutes.
-      if (Math.floor(state.minutes) !== before) notify();
+      if (Math.floor(state.minutes) !== Math.floor(before.minutes) || state.trust !== before.trust) notify();
     },
-    advance,
-    sleep: () => advance(nextMorning(state.minutes) - state.minutes),
+    advance(minutes: number): void {
+      if (minutes > 0) update(pass(state, minutes, true));
+    },
+    sleep: act((s) => pass(s, nextMorning(s.minutes) - s.minutes, false)),
     load: (saved: GameState) => update({ ...saved }),
     reset: () => update(newGame()),
-    plant: (plot: string) => apply(farming.plant(state, plot)),
-    water: (plot: string) => apply(farming.water(state, plot, HERB)),
-    harvest: (plot: string) => apply(farming.harvest(state, plot, HERB)),
+    plant: onPlot((s, plot) => farming.plant(s, plot)),
+    water: onPlot((s, plot) => farming.water(s, plot, HERB)),
+    fertilise: onPlot((s, plot) => farming.fertilise(s, plot, HERB)),
+    harvest: onPlot((s, plot) => farming.harvest(s, plot, HERB)),
+    pet: (index: number) => act((s) => husbandry.pet(s, index))(),
+    feed: act(husbandry.feed),
+    clean: act(husbandry.clean),
+    collectEgg: act(husbandry.collectEgg),
+    deliver: act(orders.deliver),
+    buyFertiliser: act((s) =>
+      s.money < FERTILISER_PRICE ? s : { ...s, money: s.money - FERTILISER_PRICE, fertiliser: s.fertiliser + 1 },
+    ),
   };
 }
 

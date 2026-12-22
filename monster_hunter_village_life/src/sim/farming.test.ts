@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HERB } from '../content/crops';
-import { grow, harvest, plant, water, type FarmState } from './farming';
+import { fertilise, grow, harvest, plant, water, type FarmState } from './farming';
 
-const empty: FarmState = { plots: {}, seeds: 2, produce: 0 };
+const empty: FarmState = { plots: {}, seeds: 2, produce: 0, fertiliser: 0 };
 const planted = plant(empty, 'a');
 const ripen = (state: FarmState) => grow(water(state, 'a', HERB), HERB.minutesPerStage, HERB);
 
@@ -27,12 +27,19 @@ describe('farming', () => {
     expect(grow(watered, 10_000, HERB).plots.a?.stage).toBe(2);
   });
 
+  it('advances a stage per fertiliser, only while there is some', () => {
+    expect(fertilise(planted, 'a', HERB)).toBe(planted);
+    const once = fertilise({ ...planted, fertiliser: 1 }, 'a', HERB);
+    expect(once.plots.a?.stage).toBe(2);
+    expect(once.fertiliser).toBe(0);
+  });
+
   it('harvests only a mature crop, returning produce and a seed', () => {
     const half = ripen(planted);
     expect(harvest(half, 'a', HERB)).toBe(half);
 
     const mature = ripen(half);
     expect(water(mature, 'a', HERB)).toBe(mature);
-    expect(harvest(mature, 'a', HERB)).toEqual({ plots: {}, seeds: 2, produce: 1 });
+    expect(harvest(mature, 'a', HERB)).toEqual({ plots: {}, seeds: 2, produce: 1, fertiliser: 0 });
   });
 });

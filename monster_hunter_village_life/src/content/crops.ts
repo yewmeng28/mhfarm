@@ -11,7 +11,8 @@ export interface CropDefinition {
 export const HERB: CropDefinition = {
   id: 'herb',
   name: 'Herb',
-  minutesPerStage: 120,
+  // Two waterings and two nights from seed to harvest, so rush orders need fertiliser.
+  minutesPerStage: 600,
   stages: 3,
   // A seed comes back, so the player cannot run out before there is a shop.
   yield: { produce: 1, seeds: 1 },

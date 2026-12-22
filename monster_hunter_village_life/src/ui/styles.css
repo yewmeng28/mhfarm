@@ -110,7 +110,7 @@ button {
 
 .hud header p {
   margin: 0;
-  padding: 8px 12px;
+  padding: 3px 12px;
   background: #1f2d1f;
 }
 
@@ -119,11 +119,18 @@ button {
   padding: 0 16px;
 }
 
-.prompt,
+.actions,
 .message {
   position: absolute;
   right: 16px;
   bottom: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .status {
@@ -179,12 +186,98 @@ button {
     display: block;
   }
 
-  .prompt {
+  .actions {
     bottom: 64px;
     max-width: calc(100% - 184px);
   }
 
-  .prompt kbd {
+  .actions kbd {
     display: none;
+  }
+}
+
+.hud header .urgent {
+  background: #8a2f2a;
+}
+
+/* Specific enough to win over the ordinary HUD button styles. */
+.hud button.sleep {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  color: #f4e3b2;
+  background: #100c18;
+  border: 0;
+  animation: fade-in 400ms ease-out;
+}
+
+.sleep-art {
+  width: 256px;
+  height: 160px;
+  background-size: 512px 160px;
+  image-rendering: pixelated;
+  animation: breathe 1.6s steps(2) infinite;
+}
+
+.zzz i {
+  display: inline-block;
+  margin: 0 3px;
+  animation: drift 1.6s ease-in-out infinite;
+}
+
+.zzz i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.zzz i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.sleep strong {
+  font-size: 28px;
+}
+
+.tip {
+  max-width: 420px;
+  color: #fff;
+  line-height: 1.5;
+}
+
+.loading {
+  width: 256px;
+  height: 6px;
+  background: #e3c46a;
+  transform-origin: left;
+  animation: fill linear forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  to {
+    background-position: -512px 0;
+  }
+}
+
+@keyframes drift {
+  50% {
+    transform: translateY(-8px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
   }
 }

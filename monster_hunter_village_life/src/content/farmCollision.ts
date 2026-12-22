@@ -11,6 +11,9 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
   tree: [[12, 7]],
   blossom: [[12, 8]],
   lantern: [[12, 7]],
+  feeder: [[20, 7]],
+  compost: [[16, 8]],
+  crate: [[16, 10]],
 };
 
 /** A fence blocks its post and the rails it draws, not its whole tile. */

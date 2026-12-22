@@ -60,6 +60,7 @@ function noise(x, y) {
 const SHADOWS = {
   farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
+  feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
 };
 
 function ground() {
@@ -509,6 +510,84 @@ function strip(make, frames, variants) {
   return s;
 }
 
+// ---------- care and orders ----------
+
+function feeder() {
+  const t = image(24, 12);
+  t.rect(3, 8, 2, 3, '#6b4330');
+  t.rect(19, 8, 2, 3, '#6b4330');
+  t.rect(1, 4, 22, 5, '#a9713f');
+  t.rect(1, 4, 22, 1, '#dcab72');
+  t.rect(3, 2, 18, 3, '#4e2f28');
+  for (let x = 4; x < 20; x += 2) t.rect(x, 2 + (x % 4 ? 1 : 0), 2, 2, '#e3c46a');
+  t.outline(INK);
+  return t;
+}
+
+function compost() {
+  const t = image(18, 18);
+  t.rect(2, 6, 14, 11, '#8d5c38');
+  for (let x = 5; x < 16; x += 4) t.rect(x, 6, 1, 11, '#5c3a2c');
+  t.rect(1, 9, 16, 1, '#4e3a2c');
+  t.oval(9, 6, 7, 3.5, '#5c3a2a');
+  for (const [x, y] of [[6, 5], [10, 4], [12, 6]]) t.rect(x, y, 2, 1, '#7fae4e');
+  t.outline(INK);
+  return t;
+}
+
+function crate() {
+  const t = image(18, 18);
+  t.rect(2, 5, 14, 12, '#b98555');
+  t.rect(2, 5, 14, 2, '#dcab72');
+  for (const y of [9, 13]) t.rect(2, y, 14, 1, '#6b4330');
+  t.rect(2, 5, 2, 12, '#8d5c3c');
+  t.rect(14, 5, 2, 12, '#8d5c3c');
+  t.rect(6, 1, 6, 5, '#fbf1d6');
+  t.rect(7, 2, 4, 1, '#a87f57');
+  t.rect(7, 4, 3, 1, '#a87f57');
+  t.outline(INK);
+  return t;
+}
+
+function egg() {
+  const t = image(8, 9);
+  t.oval(4, 4.8, 2.6, 3.4, '#f6ecd4');
+  t.oval(3.4, 3.8, 1, 1.4, '#fffaf0');
+  t.outline(INK);
+  return t;
+}
+
+/** The sleep screen picture, two frames: the blanket and the cat rise as they breathe. */
+function sleeper(breath) {
+  const t = image(64, 40);
+  t.oval(52, 8, 5, 5, '#f6e6a8');
+  t.oval(54.5, 6.5, 4.5, 4.5, '#100c18');
+  for (const [x, y] of [[6, 6], [18, 3], [33, 9], [44, 2], [60, 17]]) t.set(x, y, '#fbf1dc');
+  // futon and pillow
+  t.rect(4, 31, 56, 5, '#d9c6a2');
+  t.rect(4, 36, 56, 2, '#8d7355');
+  t.oval(13, 28, 8, 4, '#fbf6e6');
+  // the farmer's head
+  t.oval(15, 24, 5.5, 5, '#f2c9a0');
+  t.oval(14, 21, 5.5, 3, '#5c3a2c');
+  t.rect(16, 24, 3, 1, INK);
+  t.set(18, 27, '#e58f86');
+  // blanket
+  const top = 25 - breath;
+  t.oval(34, top + 7, 18, 7, '#3d5a8a');
+  t.rect(19, 29, 37, 5, '#3d5a8a');
+  t.oval(30, top + 4, 11, 3, '#5478a8');
+  t.rect(19, 29, 4, 5, '#d5533f');
+  // the cat asleep on top
+  t.oval(43, top, 7, 4 + breath * 0.5, '#e09a52');
+  t.oval(38, top + 1, 3.8, 3.4, '#e8a865');
+  t.rect(35, top - 3, 2, 3, '#e8a865');
+  t.rect(39, top - 3, 2, 3, '#e8a865');
+  t.rect(36, top + 1, 2, 1, INK);
+  t.rect(47, top + 1, 4, 2, '#b86f3c');
+  return t;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
 const sheet = image(tiles.length * 16, 16);
@@ -530,5 +609,8 @@ out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b971
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern };
+const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
+const night = image(128, 40);
+[0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
+out('sprites/sleep.png', night);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());

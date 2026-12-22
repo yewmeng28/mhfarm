@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFarmUiStore } from '../../app/farmUiStore';
 import { createGameStore } from '../../app/gameStore';
-import { plotPrompt } from '../../app/plotPrompt';
+import { placePrompt, plotPrompt } from '../../app/prompts';
 import { createSaveManager, type SaveManager } from '../../persistence/saveManager';
 import { createScreenStore } from '../../app/screenStore';
 import { DISCLAIMER } from '../../content/branding';
@@ -86,7 +86,7 @@ describe('main menu', () => {
     act(() => farm.setNear(plotPrompt(game, '3,11')));
 
     click('Plant Herb seed E');
-    expect(container.textContent).toContain('Herb seeds 7');
+    expect(container.textContent).toContain('Seeds 7');
     act(() => farm.setNear(plotPrompt(game, '3,11')));
     press('e');
     expect(game.get().plots['3,11']?.watered).toBe(true);
@@ -103,5 +103,48 @@ describe('main menu', () => {
     expect(game.get().seeds).toBe(7);
     await act(async () => click('Replace progress'));
     expect(game.get().seeds).toBe(8);
+  });
+
+  it('fertilises with the second action', () => {
+    click('Start');
+    game.plant('3,11');
+    act(() => farm.setNear(plotPrompt(game, '3,11')));
+    press('f');
+    expect(game.get().plots['3,11']?.stage).toBe(2);
+    expect(container.textContent).toContain('Fertiliser 1');
+  });
+
+  it('delivers an order at the crate for money', () => {
+    click('Start');
+    expect(container.textContent).toContain('Order: 2 Herb for the village cook');
+    game.load({ ...game.get(), produce: 2 });
+    act(() => farm.setNear(placePrompt(game, 'crate')));
+    click('Deliver 2 Herb E');
+    expect(game.get().money).toBe(170);
+    expect(container.textContent).toContain('No order until morning');
+  });
+
+  it('shows the sleep screen until clicked', () => {
+    click('Start');
+    act(() => {
+      game.sleep();
+      farm.setSleeping(true);
+    });
+    const screen = container.querySelector<HTMLButtonElement>('.sleep')!;
+    expect(screen.textContent).toContain('Day 2');
+    act(() => screen.click());
+    expect(container.querySelector('.sleep')).toBeNull();
+  });
+
+  it('keeps the game going after missed orders', () => {
+    click('Start');
+    act(() => {
+      for (let i = 0; i < 40; i++) game.sleep();
+    });
+    expect(game.get().trust).toBe(0);
+    expect(game.get().orderCount).toBeGreaterThan(3);
+    expect(container.textContent).toContain('Newcomer');
+    act(() => void game.plant('3,11'));
+    expect(game.get().seeds).toBe(7);
   });
 });

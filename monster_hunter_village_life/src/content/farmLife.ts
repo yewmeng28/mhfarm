@@ -9,18 +9,22 @@ export interface Animal {
   speed: number;
   /** Row of its sprite sheet, for colour variants. */
   variant: number;
-  /** Runs from the player. */
-  shy: boolean;
+  /** Stands still for the player. */
+  tame: boolean;
 }
 
-const pen: Rect = { x: 18 * TILE + 2, y: 12 * TILE + 8, width: 7 * TILE - 4, height: 4 * TILE - 8 };
+// Below the feeder and compost bin, above the eggs.
+const pen: Rect = { x: 18 * TILE + 4, y: 13 * TILE + 10, width: 7 * TILE - 8, height: 2 * TILE };
+
+/** Where laid eggs appear, in map pixels. */
+export const EGG_SPOTS = Array.from({ length: 8 }, (_, i) => ({ x: 18 * TILE + 8 + i * 14, y: 16 * TILE - 3 - (i % 2) * 3 }));
 const pondWater: Rect = { x: 234, y: 58, width: 44, height: 20 };
 const meadow = (x: number, y: number): Rect => ({ x: x * TILE, y: y * TILE, width: 5 * TILE, height: 3 * TILE });
 
-const hen = (variant: number): Animal => ({ texture: 'hen', area: pen, speed: 14, variant, shy: true });
-const duck: Animal = { texture: 'duck', area: pondWater, speed: 7, variant: 0, shy: false };
+const hen = (variant: number): Animal => ({ texture: 'hen', area: pen, speed: 14, variant, tame: true });
+const duck: Animal = { texture: 'duck', area: pondWater, speed: 7, variant: 0, tame: false };
 const butterfly = (variant: number, x: number, y: number): Animal => ({
-  texture: 'butterfly', area: meadow(x, y), speed: 18, variant, shy: false,
+  texture: 'butterfly', area: meadow(x, y), speed: 18, variant, tame: false,
 });
 
 export const farmAnimals: Animal[] = [

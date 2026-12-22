@@ -363,6 +363,20 @@ Players can sell crops, creature products, gathered materials and crafted goods.
 - Ensure basic gameplay remains viable without grinding.
 - Give players multiple ways to earn money.
 
+### 12.4 Orders and business trust
+
+*Added 2026-12-22 at the project owner's request.*
+
+The village sends orders for herbs or eggs, due by a stated date. Delivering pays money and raises trust. **A missed order is simply lost and costs one point of trust.** Nothing else is taken, and the game can never be lost.
+
+Trust runs from 0 to 5 hearts and earns better orders: Newcomer (0–1), Trusted (2–3, larger and better paid) and Favourite (4–5, larger again). Deadlines do not run while the game is closed, and rush orders are only offered when the player can meet them.
+
+### 12.5 Fertiliser and hen care
+
+Fertiliser finishes a crop's current growth stage at once. It comes from cleaning the hen pen or is bought at the shed, and rush orders depend on it.
+
+Ordinary hens stand in for the creature care loop until original creature art exists. Fed hens lay eggs; unhappy hens stop laying; none are ever lost.
+
 ## 13. Progression
 
 ### Early game

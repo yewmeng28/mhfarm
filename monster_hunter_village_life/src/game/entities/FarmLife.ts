@@ -26,6 +26,19 @@ export class FarmLife {
     this.cat = scene.add.sprite(CAT.x, CAT.y, 'cat', 0).setOrigin(0.5, 1).setDepth(CAT.depth);
   }
 
+  /** The hen within reach, by its place in the game's list of hens. */
+  henNear(player: Point): number | null {
+    let found: number | null = null;
+    let closest = 18;
+    this.animals
+      .filter(({ kind }) => kind.texture === 'hen')
+      .forEach(({ state }, index) => {
+        const distance = Math.hypot(state.x - player.x, state.y - player.y);
+        if (distance < closest) [found, closest] = [index, distance];
+      });
+    return found;
+  }
+
   update(seconds: number, player: Point): void {
     this.time += seconds;
     this.cat.setFrame(this.time % 4 < 0.6 ? 1 : 0);
@@ -33,7 +46,7 @@ export class FarmLife {
     this.animals.forEach((animal, index) => {
       const { kind, sprite } = animal;
       const before = animal.state;
-      const next = wander(before, seconds, kind.area, kind.speed, Math.random, kind.shy ? player : undefined);
+      const next = wander(before, seconds, kind.area, kind.speed, Math.random, kind.tame ? player : undefined);
       animal.state = next;
       const first = kind.variant * ANIMAL_SHEETS[kind.texture].columns;
       const moving = next.x !== before.x || next.y !== before.y;

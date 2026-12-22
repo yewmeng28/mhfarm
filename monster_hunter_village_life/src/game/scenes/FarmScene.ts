@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import type { FarmUiStore } from '../../app/farmUiStore';
+import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { plotPrompt } from '../../app/plotPrompt';
+import { henPrompt, placePrompt, plotPrompt } from '../../app/prompts';
 import { farmMap, farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
 import { farmInteractables } from '../../content/farmInteractables';
 import { nearby } from '../../sim/interaction';
+import { EGG_SPOTS } from '../../content/farmLife';
 import { FarmLife } from '../entities/FarmLife';
 import { Player } from '../entities/Player';
 
@@ -20,6 +21,7 @@ export class FarmScene extends Phaser.Scene {
   private plots = new Map<string, { wet: Phaser.GameObjects.Image; crop: Phaser.GameObjects.Image }>();
   private cursor!: Phaser.GameObjects.Rectangle;
   private drawn?: GameState['plots'];
+  private eggs: Phaser.GameObjects.Image[] = [];
 
   constructor(
     private readonly ui: FarmUiStore,
@@ -47,6 +49,7 @@ export class FarmScene extends Phaser.Scene {
       this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, 1).setDepth(y * TILE);
     }
 
+    this.eggs = EGG_SPOTS.map(({ x, y }) => this.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
     this.life = new FarmLife(this);
     this.player = new Player(this, farmSpawn, farmSolids(), farmBounds);
     // No key capture, so arrow keys still behave normally on the menus.
@@ -69,7 +72,7 @@ export class FarmScene extends Phaser.Scene {
     const dx = Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown);
     const dy = Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown);
     const pad = this.ui.getPad();
-    const still = this.ui.get().open !== null;
+    const still = this.ui.get().open !== null || this.ui.get().sleeping;
     this.player.update(still ? 0 : dx || pad.x, still ? 0 : dy || pad.y, delta / 1000);
 
     // A long stall (a background tab) counts as one second; offline growth comes with saving.
@@ -77,22 +80,35 @@ export class FarmScene extends Phaser.Scene {
     this.drawPlots();
     this.life.update(Math.min(delta / 1000, 0.1), this.player.position);
 
-    const { x, y } = this.player.position;
-    const tile = { x: Math.floor(x / TILE), y: Math.floor((y - 3) / TILE) };
+    const { nestEggs } = this.gameStore.get();
+    this.eggs.forEach((egg, i) => egg.setVisible(i < nestEggs));
+    this.ui.setNear(this.promptHere());
+  }
+
+  /** Plots first, then fixed places, then eggs, then hens. */
+  private promptHere(): Prompt | null {
+    const position = this.player.position;
+    const tile = { x: Math.floor(position.x / TILE), y: Math.floor((position.y - 3) / TILE) };
     const plot = plotId(tile.x, tile.y);
     const onPlot = this.plots.has(plot);
     this.cursor.setPosition(tile.x * TILE, tile.y * TILE).setVisible(onPlot);
-    if (onPlot) {
-      this.ui.setNear(plotPrompt(this.gameStore, plot));
-      return;
+    if (onPlot) return plotPrompt(this.gameStore, plot);
+
+    const item = nearby(position, farmInteractables);
+    if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.sleep() };
+    if (item) return placePrompt(this.gameStore, item.id) ?? item;
+
+    const laid = EGG_SPOTS.slice(0, this.gameStore.get().nestEggs);
+    if (laid.some((egg) => Math.hypot(egg.x - position.x, egg.y - position.y) < 10)) {
+      return placePrompt(this.gameStore, 'egg');
     }
-    const item = nearby(this.player.position, farmInteractables);
-    this.ui.setNear(item?.id === 'farmhouse' ? { id: item.id, label: item.label, act: () => this.sleep() } : item);
+    const hen = this.life.henNear(position);
+    return hen === null ? null : henPrompt(this.gameStore, hen);
   }
 
   private sleep(): void {
     this.gameStore.sleep();
-    this.cameras.main.fadeIn(900);
+    this.ui.setSleeping(true);
   }
 
   private drawPlots(): void {

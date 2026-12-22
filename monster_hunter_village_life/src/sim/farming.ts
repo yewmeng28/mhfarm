@@ -15,6 +15,7 @@ export interface FarmState {
   plots: Readonly<Record<string, Crop>>;
   seeds: number;
   produce: number;
+  fertiliser: number;
 }
 
 export function plant(state: FarmState, plot: string): FarmState {
@@ -27,6 +28,14 @@ export function water(state: FarmState, plot: string, crop: CropDefinition): Far
   const planted = state.plots[plot];
   if (!planted || planted.watered || planted.stage >= crop.stages) return state;
   return { ...state, plots: { ...state.plots, [plot]: { ...planted, watered: true } } };
+}
+
+/** Uses one fertiliser to finish the current stage at once, watered or not. */
+export function fertilise(state: FarmState, plot: string, crop: CropDefinition): FarmState {
+  const planted = state.plots[plot];
+  if (!planted || planted.stage >= crop.stages || state.fertiliser < 1) return state;
+  const next: Crop = { stage: planted.stage + 1, watered: false, progress: 0 };
+  return { ...state, fertiliser: state.fertiliser - 1, plots: { ...state.plots, [plot]: next } };
 }
 
 export function grow(state: FarmState, minutes: number, crop: CropDefinition): FarmState {
@@ -50,5 +59,5 @@ export function harvest(state: FarmState, plot: string, crop: CropDefinition): F
   const planted = state.plots[plot];
   if (!planted || planted.stage < crop.stages) return state;
   const { [plot]: _harvested, ...plots } = state.plots;
-  return { plots, seeds: state.seeds + crop.yield.seeds, produce: state.produce + crop.yield.produce };
+  return { ...state, plots, seeds: state.seeds + crop.yield.seeds, produce: state.produce + crop.yield.produce };
 }
