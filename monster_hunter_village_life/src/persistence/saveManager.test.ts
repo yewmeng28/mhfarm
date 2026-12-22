@@ -1,0 +1,87 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { createGameStore } from '../app/gameStore';
+import { parseSave, serialize } from './saveData';
+import { awayMinutes, createSaveManager, MAX_AWAY_MINUTES } from './saveManager';
+import { openIndexedDb, type Storage } from './storage';
+
+const memory = (initial: Record<string, string> = {}) => {
+  const data = new Map(Object.entries(initial));
+  const storage: Storage = {
+    read: async (key) => data.get(key),
+    write: async (key, value) => void data.set(key, value),
+  };
+  return { data, storage };
+};
+const now = () => 1_000_000;
+
+describe('saving', () => {
+  it('survives a reload through IndexedDB', async () => {
+    const storage = await openIndexedDb('test');
+    const first = createGameStore();
+    const saves = await createSaveManager(first, storage, now);
+    first.plant('3,11');
+    first.water('3,11');
+    await saves.save();
+
+    const second = createGameStore();
+    await createSaveManager(second, await openIndexedDb('test'), now);
+    expect(second.get()).toEqual(first.get());
+  });
+
+  it('counts time away, within limits', async () => {
+    const before = createGameStore();
+    before.plant('3,11');
+    before.water('3,11');
+    const { storage } = memory({ main: serialize(before.get(), 0) });
+
+    const after = createGameStore();
+    await createSaveManager(after, storage, () => 150_000);
+    expect(after.get().plots['3,11']?.stage).toBe(2);
+    expect(after.get().minutes).toBe(before.get().minutes + 150);
+
+    expect(awayMinutes(0, 1e12)).toBe(MAX_AWAY_MINUTES);
+    expect(awayMinutes(5000, 0)).toBe(0);
+    expect(awayMinutes(Number.NaN, 0)).toBe(0);
+  });
+
+  it.each(['not json', '[]', '{"version":1}', '{"version":1,"savedAt":0,"minutes":-1,"seeds":1,"produce":0,"plots":{}}'])(
+    'keeps a copy of a damaged save and starts again: %s',
+    async (bad) => {
+      const { data, storage } = memory({ main: bad });
+      const game = createGameStore();
+      const saves = await createSaveManager(game, storage, now);
+      expect(saves.notice()).toContain('damaged');
+      expect(data.get('backup')).toBe(bad);
+      expect(game.get().seeds).toBe(8);
+    },
+  );
+
+  it('does not overwrite a save from a newer version', async () => {
+    const newer = '{"version":99}';
+    const { data, storage } = memory({ main: newer });
+    const game = createGameStore();
+    await createSaveManager(game, storage, now);
+    game.plant('3,11');
+    expect(data.get('main')).toBe(newer);
+  });
+
+  it('exports and imports, and rejects a bad file without changing anything', async () => {
+    const source = createGameStore();
+    source.plant('3,11');
+    const exported = (await createSaveManager(source, null, now)).exportText();
+
+    const target = createGameStore();
+    const saves = await createSaveManager(target, memory().storage, now);
+    await saves.importText(exported);
+    expect(target.get()).toEqual(source.get());
+
+    await expect(saves.importText('{}')).rejects.toThrow('not a save file');
+    expect(target.get()).toEqual(source.get());
+  });
+
+  it('drops plots that are not on the map', () => {
+    const text = '{"version":1,"savedAt":0,"minutes":0,"seeds":1,"produce":0,"plots":{"99,99":{},"__proto__":{}}}';
+    expect(parseSave(text).plots).toEqual({});
+  });
+});

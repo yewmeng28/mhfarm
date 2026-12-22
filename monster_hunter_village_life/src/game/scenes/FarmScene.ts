@@ -6,6 +6,7 @@ import { farmMap, farmPlots, farmTiles, FRAME, plotId, TILE } from '../../conten
 import { farmBounds, farmSolids, farmSpawn } from '../../content/farmCollision';
 import { farmInteractables } from '../../content/farmInteractables';
 import { nearby } from '../../sim/interaction';
+import { FarmLife } from '../entities/FarmLife';
 import { Player } from '../entities/Player';
 
 type Direction = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd';
@@ -13,6 +14,7 @@ type Direction = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd';
 /** The farm, drawn from the map data, with the player walking on it. */
 export class FarmScene extends Phaser.Scene {
   private player!: Player;
+  private life!: FarmLife;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key>;
 
   private plots = new Map<string, { wet: Phaser.GameObjects.Image; crop: Phaser.GameObjects.Image }>();
@@ -45,6 +47,7 @@ export class FarmScene extends Phaser.Scene {
       this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, 1).setDepth(y * TILE);
     }
 
+    this.life = new FarmLife(this);
     this.player = new Player(this, farmSpawn, farmSolids(), farmBounds);
     // No key capture, so arrow keys still behave normally on the menus.
     this.keys = this.input.keyboard!.addKeys(
@@ -72,13 +75,24 @@ export class FarmScene extends Phaser.Scene {
     // A long stall (a background tab) counts as one second; offline growth comes with saving.
     this.gameStore.tick(Math.min(delta / 1000, 1));
     this.drawPlots();
+    this.life.update(Math.min(delta / 1000, 0.1), this.player.position);
 
     const { x, y } = this.player.position;
     const tile = { x: Math.floor(x / TILE), y: Math.floor((y - 3) / TILE) };
     const plot = plotId(tile.x, tile.y);
     const onPlot = this.plots.has(plot);
     this.cursor.setPosition(tile.x * TILE, tile.y * TILE).setVisible(onPlot);
-    this.ui.setNear(onPlot ? plotPrompt(this.gameStore, plot) : nearby(this.player.position, farmInteractables));
+    if (onPlot) {
+      this.ui.setNear(plotPrompt(this.gameStore, plot));
+      return;
+    }
+    const item = nearby(this.player.position, farmInteractables);
+    this.ui.setNear(item?.id === 'farmhouse' ? { id: item.id, label: item.label, act: () => this.sleep() } : item);
+  }
+
+  private sleep(): void {
+    this.gameStore.sleep();
+    this.cameras.main.fadeIn(900);
   }
 
   private drawPlots(): void {

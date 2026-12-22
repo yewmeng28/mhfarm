@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { createFarmUiStore } from './app/farmUiStore';
 import { createGameStore } from './app/gameStore';
 import { createScreenStore } from './app/screenStore';
+import { createSaveManager } from './persistence/saveManager';
+import { openIndexedDb } from './persistence/storage';
 import { BootScene } from './game/scenes/BootScene';
 import { FarmScene } from './game/scenes/FarmScene';
 import { MainMenuScene } from './game/scenes/MainMenuScene';
@@ -14,17 +16,30 @@ const store = createScreenStore();
 const farm = createFarmUiStore();
 const gameStore = createGameStore();
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  backgroundColor: '#1f2d1f',
-  pixelArt: true,
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-  scene: [new BootScene(store), MainMenuScene, new FarmScene(farm, gameStore)],
-});
+// The save is loaded before anything can change the game, so it is never overwritten by accident.
+async function start() {
+  const storage = await openIndexedDb().catch(() => null);
+  const saves = await createSaveManager(gameStore, storage);
+  // Records when the player left, for progress while away.
+  window.addEventListener('pagehide', () => void saves.save());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void saves.save();
+  });
 
-createRoot(document.getElementById('ui')!).render(
-  <StrictMode>
-    <App store={store} farm={farm} game={gameStore} />
-  </StrictMode>,
-);
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    backgroundColor: '#1f2d1f',
+    pixelArt: true,
+    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    scene: [new BootScene(store), MainMenuScene, new FarmScene(farm, gameStore)],
+  });
+
+  createRoot(document.getElementById('ui')!).render(
+    <StrictMode>
+      <App store={store} farm={farm} game={gameStore} saves={saves} />
+    </StrictMode>,
+  );
+}
+
+void start();

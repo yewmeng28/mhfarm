@@ -3,17 +3,20 @@ import type { FarmUiStore } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
 import type { ScreenStore } from '../../app/screenStore';
 import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
+import type { SaveManager } from '../../persistence/saveManager';
 import { Hud } from '../hud/Hud';
+import { SavePanel } from './SavePanel';
 
 interface Props {
   store: ScreenStore;
   farm: FarmUiStore;
   game: GameStore;
+  saves: SaveManager;
 }
 
-export function App({ store, farm, game }: Props) {
+export function App({ store, farm, game, saves }: Props) {
   const screen = useSyncExternalStore(store.subscribe, store.get);
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const [panel, setPanel] = useState<'about' | 'saves' | null>(null);
 
   if (screen === 'farm') {
     return <Hud farm={farm} game={game} onMenu={() => store.set('menu')} />;
@@ -22,11 +25,13 @@ export function App({ store, farm, game }: Props) {
   return (
     <main className="menu">
       <h1>{WORKING_TITLE}</h1>
-      {aboutOpen ? (
+      {panel === 'saves' ? (
+        <SavePanel saves={saves} onBack={() => setPanel(null)} />
+      ) : panel === 'about' ? (
         <section aria-labelledby="about-heading">
           <h2 id="about-heading">About / Credits</h2>
           <p>{DISCLAIMER}</p>
-          <button type="button" onClick={() => setAboutOpen(false)}>
+          <button type="button" onClick={() => setPanel(null)}>
             Back
           </button>
         </section>
@@ -36,10 +41,14 @@ export function App({ store, farm, game }: Props) {
             <button type="button" onClick={() => store.set('farm')}>
               Start
             </button>
-            <button type="button" onClick={() => setAboutOpen(true)}>
+            <button type="button" onClick={() => setPanel('saves')}>
+              Save data
+            </button>
+            <button type="button" onClick={() => setPanel('about')}>
               About / Credits
             </button>
           </nav>
+          {saves.notice() && <p role="alert">{saves.notice()}</p>}
           <footer>{DISCLAIMER}</footer>
         </>
       )}

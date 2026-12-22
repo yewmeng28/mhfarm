@@ -43,6 +43,37 @@ body {
   color: #f4e3b2;
 }
 
+.menu section button,
+.menu .file {
+  display: block;
+  margin: 8px auto;
+}
+
+.menu .file {
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 200px;
+  min-height: 44px;
+  line-height: 38px;
+  font-size: 16px;
+  color: #1f2d1f;
+  background: #f4e3b2;
+  border: 3px solid #8a5a2b;
+  cursor: pointer;
+}
+
+/* Hidden but still reachable by keyboard. */
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file:focus-within {
+  outline: 2px solid #fff;
+}
+
 .menu nav {
   display: flex;
   flex-direction: column;

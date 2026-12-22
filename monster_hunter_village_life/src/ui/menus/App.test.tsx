@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFarmUiStore } from '../../app/farmUiStore';
 import { createGameStore } from '../../app/gameStore';
 import { plotPrompt } from '../../app/plotPrompt';
+import { createSaveManager, type SaveManager } from '../../persistence/saveManager';
 import { createScreenStore } from '../../app/screenStore';
 import { DISCLAIMER } from '../../content/branding';
 import { farmInteractables } from '../../content/farmInteractables';
@@ -18,6 +19,7 @@ describe('main menu', () => {
   const store = createScreenStore();
   const farm = createFarmUiStore();
   let game = createGameStore();
+  let saves: SaveManager;
   const well = farmInteractables.find((item) => item.id === 'well')!;
   const press = (key: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
 
@@ -27,13 +29,14 @@ describe('main menu', () => {
     act(() => button.click());
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     store.set('menu');
     farm.reset();
     game = createGameStore();
+    saves = await createSaveManager(game, null);
     container = document.createElement('div');
     root = createRoot(container);
-    act(() => root.render(<App store={store} farm={farm} game={game} />));
+    act(() => root.render(<App store={store} farm={farm} game={game} saves={saves} />));
   });
 
   afterEach(() => act(() => root.unmount()));
@@ -91,5 +94,14 @@ describe('main menu', () => {
     expect(container.textContent).toContain('Herb is growing');
     act(() => game.tick(60));
     expect(container.textContent).toContain('Day 1 07:00');
+  });
+
+  it('asks before starting a new game', async () => {
+    game.plant('3,11');
+    click('Save data');
+    click('New game');
+    expect(game.get().seeds).toBe(7);
+    await act(async () => click('Replace progress'));
+    expect(game.get().seeds).toBe(8);
   });
 });

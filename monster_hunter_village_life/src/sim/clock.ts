@@ -4,6 +4,12 @@ export const MINUTES_PER_DAY = 24 * 60;
 export const GAME_MINUTES_PER_SECOND = 1;
 export const START_MINUTES = 6 * 60;
 
+/** 06:00 today if it is earlier than that, otherwise 06:00 tomorrow. */
+export function nextMorning(minutes: number): number {
+  const today = Math.floor(minutes / MINUTES_PER_DAY) * MINUTES_PER_DAY + START_MINUTES;
+  return minutes < today ? today : today + MINUTES_PER_DAY;
+}
+
 export function formatTime(minutes: number): string {
   const whole = Math.floor(minutes);
   const day = Math.floor(whole / MINUTES_PER_DAY) + 1;

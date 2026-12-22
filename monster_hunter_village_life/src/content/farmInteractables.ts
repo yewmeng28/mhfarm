@@ -25,9 +25,15 @@ function around(key: string, width: number, height: number): Rect {
 
 export const farmInteractables: Interactable[] = [
   {
+    id: 'cat',
+    label: 'Pet the cat',
+    message: 'The cat purrs without opening its eyes.',
+    zones: [{ x: 122, y: 99, width: 18, height: 10 }],
+  },
+  {
     id: 'farmhouse',
-    label: 'Look at the door',
-    message: 'Your new home. There is nothing to do inside yet.',
+    label: 'Sleep until morning',
+    message: 'Your new home.',
     zones: [doorstep('farmhouse')],
   },
   {

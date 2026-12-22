@@ -432,6 +432,83 @@ function farmer(facing, step) {
   return t;
 }
 
+// ---------- farm life (ordinary animals; facing right) ----------
+
+/** Frames: stand, step, peck. */
+function hen(frame, [body, shade, wing]) {
+  const t = image(16, 16);
+  const peck = frame === 2 ? 4 : 0;
+  t.rect(6 + (frame === 1 ? -1 : 0), 12, 1, 3, '#d9913f');
+  t.rect(9 + (frame === 1 ? 1 : 0), 12, 1, 3, '#d9913f');
+  t.oval(7.5, 9.5, 5, 3.8, body);
+  t.oval(8, 11, 4, 2.2, shade);
+  t.rect(1, 6, 3, 3, shade);
+  t.oval(11, 5.5 + peck, 2.6, 2.6, body);
+  t.oval(6.5, 9.5, 2.8, 2, wing);
+  t.rect(10, 2 + peck, 2, 1, '#d5533f');
+  t.set(11, 5 + peck, INK);
+  t.rect(13, 6 + peck, 2, 1, '#e8a94a');
+  t.set(12, 8 + peck, '#d5533f');
+  t.outline(INK);
+  return t;
+}
+
+/** Frames: two bobbing positions with a ripple. */
+function duck(frame) {
+  const t = image(16, 14);
+  const y = frame;
+  t.oval(7, 8 + y, 5, 3, '#f1e4c6');
+  t.oval(6, 7 + y, 3, 1.8, '#fbf6e6');
+  t.rect(1, 6 + y, 2, 2, '#f1e4c6');
+  t.oval(11, 4.5 + y, 2.6, 2.6, '#3f7d46');
+  t.set(11, 4 + y, INK);
+  t.rect(13, 5 + y, 2, 1, '#e8a94a');
+  t.outline(INK);
+  t.rect(frame ? 0 : 2, 12, 4, 1, '#8cc4e4');
+  t.rect(frame ? 11 : 10, 12, 4, 1, '#8cc4e4');
+  return t;
+}
+
+/** Frames: wings open, wings folded. */
+function butterfly(frame, [wing, light]) {
+  const t = image(10, 8);
+  const w = frame ? 1.5 : 3;
+  t.oval(5 - w, 3, w, 2.5, wing);
+  t.oval(5 + w, 3, w, 2.5, wing);
+  t.set(5 - Math.ceil(w), 2, light);
+  t.set(4 + Math.ceil(w), 2, light);
+  t.rect(4, 2, 2, 5, INK);
+  return t;
+}
+
+/** A dozing farm cat. Frames: tail down, tail up. */
+function cat(frame) {
+  const t = image(18, 14);
+  t.oval(8, 9, 6, 4, '#e09a52');
+  t.oval(12.5, 7, 3.8, 3.5, '#e8a865');
+  t.rect(10, 2, 2, 3, '#e8a865');
+  t.rect(14, 2, 2, 3, '#e8a865');
+  t.rect(11, 7, 2, 1, INK);
+  t.rect(14, 7, 1, 1, INK);
+  t.set(13, 9, '#e58f86');
+  for (const x of [5, 8]) t.rect(x, 6, 1, 3, '#b86f3c');
+  t.rect(1, frame ? 7 : 10, 3, 2, '#b86f3c');
+  t.rect(1, frame ? 8 : 10, 2, 3, '#b86f3c');
+  t.oval(12, 12, 3, 1.5, '#f6e6c8');
+  t.outline(INK);
+  return t;
+}
+
+/** One row per colour variant, one column per frame. */
+function strip(make, frames, variants) {
+  const first = make(0, variants[0]);
+  const s = image(first.w * frames, first.h * variants.length);
+  variants.forEach((v, row) => {
+    for (let f = 0; f < frames; f++) s.paste(make(f, v), f * first.w, row * first.h);
+  });
+  return s;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
 const sheet = image(tiles.length * 16, 16);
@@ -449,5 +526,9 @@ const player = image(3 * 16, 4 * 24);
   for (let step = 0; step < 3; step++) player.paste(farmer(facing, step), step * 16, row * 24);
 });
 out('sprites/farmer.png', player);
+out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b9713f', '#8d4f30', '#d08f52']]));
+out('sprites/duck.png', strip(duck, 2, [null]));
+out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
+out('sprites/cat.png', strip(cat, 2, [null]));
 const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern };
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());
