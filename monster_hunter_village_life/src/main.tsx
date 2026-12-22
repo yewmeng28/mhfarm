@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createFarmUiStore } from './app/farmUiStore';
 import { createGameStore } from './app/gameStore';
+import { onViewportSettled } from './app/refit';
 import { createScreenStore } from './app/screenStore';
 import { createSaveManager } from './persistence/saveManager';
 import { openIndexedDb } from './persistence/storage';
@@ -27,13 +28,20 @@ async function start() {
     if (document.visibilityState === 'hidden') void saves.save();
   });
 
-  new Phaser.Game({
+  const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#1f2d1f',
     pixelArt: true,
     scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
     scene: [new BootScene(store), MainMenuScene, new FarmScene(farm, gameStore)],
+  });
+
+  onViewportSettled(() => {
+    // Undo any scroll the browser applied while the old, wider page was showing.
+    window.scrollTo(0, 0);
+    phaser.scale.getParentBounds();
+    phaser.scale.refresh();
   });
 
   createRoot(document.getElementById('ui')!).render(

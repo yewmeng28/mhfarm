@@ -18,6 +18,25 @@ body {
 #ui {
   position: fixed;
   inset: 0;
+  overflow: hidden;
+}
+
+/* Nothing may stick out of the screen: phones zoom out to fit it, leaving a gap at the side. */
+html,
+body {
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+#game canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 /* The overlay lets input through to the game except on its own controls. */
