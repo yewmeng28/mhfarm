@@ -1,9 +1,10 @@
 /** What the player can do at each place, worked out from the game state. No Phaser imports. */
-import { CARP_PRICE, LAYING_HAPPINESS } from '../content/balance';
+import { LAYING_HAPPINESS, ORE_HITS } from '../content/balance';
+import { ORES, ROCKS, type OreId } from '../content/mine';
 import { CROP_IDS, CROPS } from '../content/crops';
 import { HONEY, type HoneyId } from '../content/honey';
 import { BAITS, EXPANSIONS, type ExpansionId } from '../content/shop';
-import type { Fishing } from '../sim/fishing';
+import { SALE_PRICES, type Fishing } from '../sim/fishing';
 import { readyOrders, type Item } from '../sim/orders';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameStore } from './gameStore';
@@ -13,7 +14,9 @@ export const itemName = (item: Item, quantity: number) =>
     ? quantity === 1 ? 'egg' : 'eggs'
     : item === 'fish'
       ? item
-      : item in HONEY
+      : item in ORES
+        ? ORES[item as OreId].name
+        : item in HONEY
         ? HONEY[item as HoneyId].name
         : CROPS[item as keyof typeof CROPS].name;
 
@@ -33,15 +36,21 @@ export function fishingPrompt(game: GameStore, fishing: Fishing, start: () => vo
       return { id, label: 'Reel it in!', act: pull };
     case 'missed':
       return { id, label: 'It got away' };
-    case 'caught':
-      return {
-        id,
-        label:
-          fishing.fish === 'Golden Carp'
-            ? `A Golden Carp! Sold for ${CARP_PRICE}c`
-            : `Caught a ${fishing.fish}`,
-      };
+    case 'caught': {
+      const price = SALE_PRICES[fishing.fish];
+      return { id, label: price ? `${fishing.fish}! Sold for ${price}c` : `Caught a ${fishing.fish}` };
+    }
   }
+}
+
+export function orePrompt(game: GameStore, index: number): Prompt {
+  const { rocks, mineDepth } = game.get();
+  const { ore, depth } = ROCKS[index]!;
+  const { hits, wait } = rocks[index]!;
+  const id = `rock-${index}`;
+  if (depth > mineDepth) return { id, label: 'Rockfall: dig deeper at the shed' };
+  if (wait > 0) return { id, label: 'Mined out for now' };
+  return { id, label: `Mine ${ORES[ore].name} (${hits}/${ORE_HITS})`, act: () => game.strike(index) };
 }
 
 /** Shown at the edge of the farm where an expansion has not been bought. */

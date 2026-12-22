@@ -5,6 +5,7 @@ import { isCompact } from '../../app/stage';
 import { MAX_TRUST } from '../../content/balance';
 import { CROP_IDS, CROPS } from '../../content/crops';
 import { HONEY, HONEY_IDS } from '../../content/honey';
+import { ORE_IDS, ORES } from '../../content/mine';
 import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
 import { readyOrders, stockOf, tierFor } from '../../sim/orders';
 import { Icon } from './Icon';
@@ -49,6 +50,11 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
       value: state.honey[id],
     })),
     ...(state.areas.includes('stream') ? [{ icon: 'fish' as const, label: 'Fish', value: state.fish }] : []),
+    ...ORE_IDS.filter((id) => (id === 'tin' ? state.areas.includes('mine') : state.ore[id] > 0)).map((id) => ({
+      icon: id,
+      label: ORES[id].name,
+      value: state.ore[id],
+    })),
     { icon: 'seed' as const, label: 'Seeds', value: CROP_IDS.reduce((sum, id) => sum + state.seeds[id], 0) },
     { icon: 'fertiliser' as const, label: 'Fertiliser', value: state.fertiliser },
   ];

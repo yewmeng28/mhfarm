@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nearby } from '../sim/interaction';
 import { blocked, move, type Point } from '../sim/movement';
-import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, type Edge } from './areas';
+import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, fishingSpot, HIVE_SPOTS, pierCells, type Edge } from './areas';
 import { TILE } from './farmArt';
 import { farmBounds, solidsFor } from './farmCollision';
 
@@ -64,5 +64,23 @@ describe.each(Object.values(AREAS))('$name', (area) => {
     for (const to of Object.values(area.exits)) {
       expect(Object.values(AREAS[to].exits)).toContain(area.id);
     }
+  });
+});
+
+describe('the pier', () => {
+  it.each([1, 2, 3])('can be fished from at length %i', (level) => {
+    const open = new Set(pierCells(level).map(({ x, y }) => `${x},${y}`));
+    const solids = solidsFor(AREAS.stream.map, open);
+    const spots = walkable(AREAS.stream.entries.west!, solids);
+    expect(spots.some((p) => nearby(p, [fishingSpot(level)]))).toBe(true);
+    // A longer pier cannot be fished from a shorter one.
+    if (level < 3) expect(spots.some((p) => nearby(p, [fishingSpot(level + 1)]))).toBe(false);
+  });
+});
+
+describe('hive stands', () => {
+  it('can all be reached', () => {
+    const spots = walkable(AREAS.grove.entries.north!, solidsFor(AREAS.grove.map));
+    for (const { x, y } of HIVE_SPOTS) expect(spots.some((p) => Math.abs(p.x - x) < 8 && Math.abs(p.y - y - 8) < 8)).toBe(true);
   });
 });

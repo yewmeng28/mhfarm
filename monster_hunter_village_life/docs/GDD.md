@@ -397,6 +397,16 @@ Progression: the game starts with crops and eggs. The **honey grove** (200c) is 
 
 **Honey:** flowers planted beside a hive decide its honey and double the harvest: none gives wild honey, and jasmine, hibiscus and torch ginger each give their own.
 
+### 12.8 Upgrades and the old mine
+
+*Added 2026-12-23 at the project owner's request.*
+
+- **Hives:** the grove starts with 2 and can reach 6.
+- **Pier:** three lengths. Longer ones reach Giant Gourami, then Marble Goby, which sell on the spot.
+- **Old mine:** west of the farm, bought after the lake (700c). Rocks break in three blows and recover in 12 game hours. Tin first; silver and sapphire after digging deeper.
+
+Proposed, not yet agreed: more livestock, including milk animals such as goats and water buffalo.
+
 ## 13. Progression
 
 ### Early game

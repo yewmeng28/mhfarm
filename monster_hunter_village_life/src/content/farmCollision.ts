@@ -44,13 +44,14 @@ export const farmSpawn: Point = { x: 6 * TILE, y: 7.25 * TILE };
 
 export const farmSolids = (): Rect[] => solidsFor(farmMap);
 
-export function solidsFor(map: AreaMap): Rect[] {
+/** `open` lists cells, as "x,y", that have been built over and can be walked on. */
+export function solidsFor(map: AreaMap, open: ReadonlySet<string> = new Set()): Rect[] {
   const solids: Rect[] = [];
 
-  // Water, except where the dock ('d') crosses it.
+  // Water and cliff face, except where the pier crosses.
   map.ground.forEach((row, y) => {
     [...row].forEach((cell, x) => {
-      if (cell === 'w') solids.push({ x: x * TILE, y: y * TILE, width: TILE, height: TILE });
+      if ((cell === 'w' || cell === 'c') && !open.has(`${x},${y}`)) solids.push({ x: x * TILE, y: y * TILE, width: TILE, height: TILE });
     });
   });
 

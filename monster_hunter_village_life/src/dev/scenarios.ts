@@ -20,7 +20,10 @@ const stocked = (): GameState => ({
   ...newGame(),
   money: 500,
   fertiliser: 10,
-  areas: ['grove', 'stream'],
+  areas: ['grove', 'stream', 'mine'],
+  pier: 2,
+  mineDepth: 2,
+  ore: { tin: 6, silver: 6, sapphire: 2 },
   discovered: [...CROP_IDS],
   seeds: perCrop(() => 6),
   produce: perCrop(() => 6),
@@ -44,7 +47,7 @@ const ripe = (): GameState => ({
 
 const fullHives = (): GameState => ({
   ...stocked(),
-  hives: newGame().hives.map((hive, i) => {
+  hives: [...newGame().hives, ...newGame().hives].map((hive, i) => {
     const comb = HONEY_IDS[i % HONEY_IDS.length]!;
     const flower = comb === 'wild' ? null : comb;
     return { ...hive, comb, flower, honey: flower ? 2 : 1, flowers: flower ? 2000 : 0 };
@@ -59,6 +62,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'harvest', title: 'Crops at every stage and eggs to collect', area: 'farm', state: ripe },
   { id: 'honey', title: 'Hives full of honey', area: 'grove', state: fullHives },
   { id: 'fishing', title: 'The fishing dock', area: 'stream', state: stocked },
+  { id: 'mine', title: 'The old mine', area: 'mine', state: stocked },
   { id: 'shop', title: 'Money to spend at the shed', area: 'farm', state: () => ({ ...newGame(), money: 2000 }) },
   { id: 'fresh', title: 'A brand new game', area: 'farm', state: newGame },
 ];

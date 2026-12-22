@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { perCrop } from '../content/crops';
 import { perHoney } from '../content/honey';
+import { perOre } from '../content/mine';
 import { clean, collectEgg, feed, newDay, pet, type CoopState } from './husbandry';
 import { deliver, expire, fillOrders, readyOrders, type Business } from './orders';
 
@@ -15,7 +16,7 @@ const coop: CoopState = {
 const none = perCrop(() => 0);
 const shop: Business = {
   orders: [], orderCount: 0, trust: 0, money: 0, produce: none, seeds: { ...none, herb: 8 },
-  eggs: 0, fish: 0, honey: perHoney(() => 0), flowersTried: [], fertiliser: 0, areas: [], discovered: ['herb'],
+  eggs: 0, fish: 0, honey: perHoney(() => 0), flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
 };
 
 describe('hen care', () => {
@@ -88,6 +89,20 @@ describe('orders', () => {
     const rushed = fillOrders({ ...fourth, fertiliser: 2 }, 360).orders;
     expect(rushed[0]).toMatchObject({ urgent: true, dueAt: 720, reward: 80 });
     expect(rushed.filter((o) => o.urgent)).toHaveLength(1);
+  });
+
+  it('asks for ore only as deep as the mine goes', () => {
+    const ores = (mineDepth: number) => {
+      let next: Business = { ...shop, areas: ['mine'], mineDepth };
+      const seen = new Set<string>();
+      for (let i = 0; i < 30; i++) {
+        next = fillOrders({ ...next, orders: [] }, 360);
+        next.orders.forEach((order) => seen.add(order.item));
+      }
+      return ['tin', 'silver', 'sapphire'].filter((ore) => seen.has(ore));
+    };
+    expect(ores(1)).toEqual(['tin']);
+    expect(ores(3)).toEqual(['tin', 'silver', 'sapphire']);
   });
 
   it('asks for new goods only once they can be made', () => {

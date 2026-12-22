@@ -1,15 +1,19 @@
-import { FERTILISER_PRICE, CARP_PRICE, HIVE_COUNT, HEN_NAMES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
+import { DIG_PRICES, FERTILISER_PRICE, HEN_NAMES, HIVE_PRICES, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../content/crops';
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import * as apiary from '../sim/apiary';
 import * as farming from '../sim/farming';
-import type { Bait, Fish } from '../sim/fishing';
+import { SALE_PRICES, type Bait, type Fish } from '../sim/fishing';
+import * as mining from '../sim/mining';
+import { perOre, ROCKS } from '../content/mine';
 import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary {
+export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary, mining.Mine {
+  /** How far the pier reaches, 1 to 3. */
+  pier: number;
   minutes: number;
   /** What the next planting and cast will use. */
   seedChoice: CropId;
@@ -38,7 +42,11 @@ export const newGame = (): GameState =>
       fish: 0,
       honey: perHoney(() => 0),
       flowersTried: [],
-      hives: Array.from({ length: HIVE_COUNT }, () => apiary.emptyHive),
+      hives: Array.from({ length: START_HIVES }, () => apiary.emptyHive),
+      pier: 1,
+      mineDepth: 1,
+      rocks: ROCKS.map(() => mining.freshRock),
+      ore: perOre(() => 0),
       money: START_MONEY,
       orders: [],
       orderCount: 0,
@@ -56,7 +64,7 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
   let next: GameState = { ...farming.grow(state, minutes), minutes: now };
   if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
   if (next.areas.includes('grove')) next = apiary.growHives(next, minutes);
-  next = orders.expire(next, now);
+  next = orders.expire(mining.settle(next, minutes), now);
   const mornings = morningsBetween(state.minutes, now);
   for (let i = 0; i < mornings; i++) next = husbandry.newDay(next, away);
   return next;
@@ -143,7 +151,12 @@ export function createGameStore() {
       return bait;
     },
     catchFish: (fish: Fish) =>
-      act((s) => (fish === 'Golden Carp' ? { ...s, money: s.money + CARP_PRICE } : { ...s, fish: s.fish + 1 })),
+      act((s) => {
+        const price = SALE_PRICES[fish];
+        return price ? { ...s, money: s.money + price } : { ...s, fish: s.fish + 1 };
+      }),
+
+    strike: (index: number) => act((s) => mining.strike(s, index)),
 
     deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes)),
 
@@ -159,6 +172,20 @@ export function createGameStore() {
     buyBait: (id: BaitId) =>
       act((s) => spend(s, BAITS[id].price, (paid) => ({ ...paid, bait: { ...paid.bait, [id]: paid.bait[id] + 1 }, baitChoice: id }))),
     buyFertiliser: () => act((s) => spend(s, FERTILISER_PRICE, (paid) => ({ ...paid, fertiliser: paid.fertiliser + 1 }))),
+    buyHive: () =>
+      act((s) => {
+        const price = HIVE_PRICES[s.hives.length - START_HIVES];
+        if (!s.areas.includes('grove') || s.hives.length >= MAX_HIVES || price === undefined) return s;
+        return spend(s, price, (paid) => ({ ...paid, hives: [...paid.hives, apiary.emptyHive] }));
+      }),
+    extendPier: () =>
+      act((s) =>
+        !s.areas.includes('stream') || s.pier >= MAX_LEVEL ? s : spend(s, PIER_PRICES[s.pier - 1]!, (paid) => ({ ...paid, pier: paid.pier + 1 })),
+      ),
+    digDeeper: () =>
+      act((s) =>
+        !s.areas.includes('mine') || s.mineDepth >= MAX_LEVEL ? s : spend(s, DIG_PRICES[s.mineDepth - 1]!, (paid) => ({ ...paid, mineDepth: paid.mineDepth + 1 })),
+      ),
     buyExpansion: (id: ExpansionId) =>
       act((s) => {
         const { price, requires } = EXPANSIONS[id];

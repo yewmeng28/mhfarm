@@ -1,7 +1,7 @@
 import type { GameState, GameStore } from '../../app/gameStore';
-import { FERTILISER_PRICE } from '../../content/balance';
+import { DIG_PRICES, FERTILISER_PRICE, HIVE_PRICES, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES } from '../../content/balance';
 import { CROP_IDS, CROPS } from '../../content/crops';
-import { BAIT_IDS, BAITS, COMING_LATER, EXPANSION_IDS, EXPANSIONS } from '../../content/shop';
+import { BAIT_IDS, BAITS, COMING_LATER, EXPANSION_IDS, EXPANSIONS, type ExpansionId } from '../../content/shop';
 import { Icon, type IconName } from './Icon';
 
 interface Item {
@@ -12,6 +12,12 @@ interface Item {
   /** Set instead of a buy button. */
   note?: string;
   buy?: () => void;
+}
+
+/** A step up for an area already owned; `price` is missing once there is nothing left to buy. */
+function upgrade(state: GameState, area: ExpansionId, name: string, detail: string, price: number | undefined, buy: () => void): Item {
+  if (!state.areas.includes(area)) return { name, detail, note: `Needs the ${EXPANSIONS[area].name.toLowerCase()}` };
+  return price === undefined ? { name, detail: 'As far as it goes', note: 'Done' } : { name, detail, price, buy };
 }
 
 function sections(state: GameState, game: GameStore): { title: string; items: Item[] }[] {
@@ -45,6 +51,14 @@ function sections(state: GameState, game: GameStore): { title: string; items: It
             ? { price: BAITS[id].price, buy: () => game.buyBait(id) }
             : { note: 'Needs the lake' }),
         })),
+      ],
+    },
+    {
+      title: 'Upgrades',
+      items: [
+        upgrade(state, 'grove', `Another hive (${state.hives.length} of ${MAX_HIVES})`, 'More honey each day', HIVE_PRICES[state.hives.length - START_HIVES], () => game.buyHive()),
+        upgrade(state, 'stream', `Longer pier (${state.pier} of ${MAX_LEVEL})`, state.pier === 1 ? 'Reaches Giant Gourami' : 'Reaches Marble Goby', PIER_PRICES[state.pier - 1], () => game.extendPier()),
+        upgrade(state, 'mine', `Dig deeper (${state.mineDepth} of ${MAX_LEVEL})`, state.mineDepth === 1 ? 'Opens silver' : 'Opens sapphire', DIG_PRICES[state.mineDepth - 1], () => game.digDeeper()),
       ],
     },
     {
@@ -90,7 +104,7 @@ export function ShopPanel({ state, game, onClose }: { state: GameState; game: Ga
                   <small>{detail}</small>
                 </span>
                 {buy ? (
-                  <button type="button" aria-label={`Buy ${name}`} disabled={state.money < price!} onClick={buy}>
+                  <button type="button" aria-label={`Buy ${name.replace(/ \(.*\)$/, '')}`} disabled={state.money < price!} onClick={buy}>
                     {price}c
                   </button>
                 ) : (

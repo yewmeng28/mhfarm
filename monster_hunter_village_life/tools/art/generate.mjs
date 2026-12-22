@@ -119,14 +119,20 @@ function ground(map) {
     const ripple = hash(Math.floor((x + y) / 9), y) > 0.94;
     s.set(x, y, shallow ? '#2f5d80' : ripple ? '#8cc4e4' : noise(x / 14, y / 30) > 0.6 ? '#5aa3d4' : '#4f95c9');
   }
-  rows.forEach((row, ty) => [...row].forEach((c, tx) => {
-    if (c !== 'd') return;
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const edge = (rows[ty - 1]?.[tx] !== 'd' && y < 2) || (rows[ty + 1]?.[tx] !== 'd' && y > 12);
-      s.set(tx * 16 + x, ty * 16 + y, edge ? '#6b4330' : x % 5 === 0 ? '#7c4f2c' : y % 7 === 0 ? '#c99258' : '#a9713f');
+  // mine floor and the cliff around it
+  for (let y = -M; y < H + M; y++) for (let x = -M; x < W + M; x++) {
+    const here = cell(x + (noise(x / 8, y / 8 + 3) - 0.5) * 8, y + (noise(x / 8 + 9, y / 8) - 0.5) * 8);
+    if (here === 'r') {
+      const n = noise(x / 13, y / 11);
+      s.set(x, y, hash(x, y) > 0.96 ? '#b9ac9c' : n > 0.6 ? '#9a8d80' : n < 0.35 ? '#766a63' : '#887c72');
     }
-    if (rows[ty + 1]?.[tx] !== 'd') s.shade(tx * 16 + 8, ty * 16 + 19, 10, 4);
-  }));
+    if (here === 'c') {
+      // stacked ledges, lit on top
+      const ledge = (y + Math.floor(noise(x / 17, y / 29) * 14) + 1600) % 16;
+      const block = noise(x / 9 + Math.floor((y + 1600) / 16) * 7, 2);
+      s.set(x, y, ledge < 2 ? '#8a7a72' : ledge > 13 ? '#2f2630' : block > 0.55 ? '#5c4d55' : '#4b3f49');
+    }
+  }
 
   rows.forEach((row, ty) => [...row].forEach((c, tx) => { if (c === 's') s.paste(soil(), tx * 16, ty * 16); }));
 
@@ -153,7 +159,7 @@ function ground(map) {
     for (let x = -M - 40 + (row % 2) * 19; x < W + M; x += 38) {
       const px = Math.floor(x + r() * 12), py = Math.floor(y + r() * 10);
       const overFarm = px + pine.w > 2 && px < W - 2 && py + pine.h > 2 && py < H - 2;
-      const onPath = [2, 14, 26, 38, 46].some((dx) => 'pwd'.includes(cell(px + dx, py + pine.h - 4)));
+      const onPath = [2, 14, 26, 38, 46].some((dx) => 'pwdrc'.includes(cell(px + dx, py + pine.h - 4)));
       if (overFarm || onPath) continue;
       s.shade(px + 27, py + pine.h - 3, 20, 6);
       s.paste(pine, px, py);
@@ -690,6 +696,9 @@ const icons = [
   icon((t) => { t.rect(3, 4, 6, 7, '#d9d2a8'); t.rect(3, 4, 2, 7, '#fbf6e6'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#b3263a'); t.rect(3, 4, 2, 7, '#e5535f'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#d24f7c'); t.rect(3, 4, 2, 7, '#f7a1ba'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
+  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#c9b9a0'); t.set(5, 6, '#fbf3e0'); }),
+  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#d6e2ee'); t.set(5, 6, '#ffffff'); }),
+  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#3f62d8'); t.set(5, 6, '#9fc0ff'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
 icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));
@@ -814,6 +823,62 @@ function barrierSide() {
   return t;
 }
 
+// ---------- hive stands, pier and mine ----------
+
+function stand() {
+  const t = image(24, 30);
+  t.rect(5, 24, 2, 5, '#6b4330');
+  t.rect(17, 24, 2, 5, '#6b4330');
+  t.rect(3, 22, 18, 3, '#a9713f');
+  t.outline(INK);
+  return t;
+}
+
+/** A length of pier; the near edge shows its posts and a shadow on the water. */
+function plank(near) {
+  const t = image(16, 20);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const edge = near ? y > 12 : y < 2;
+    t.set(x, y, edge ? '#6b4330' : x % 5 === 0 ? '#7c4f2c' : y % 7 === 0 ? '#c99258' : '#a9713f');
+  }
+  if (near) {
+    t.rect(1, 16, 3, 4, '#4e2f28');
+    t.rect(4, 16, 12, 2, '#2f5d80');
+  }
+  return t;
+}
+
+/** Frames: tin, silver, sapphire, worked out, rockfall. */
+function oreRock(kind) {
+  const t = image(24, 22);
+  if (kind === 4) {
+    for (const [x, y, r] of [[7, 15, 6], [16, 14, 7], [12, 8, 5], [19, 18, 4], [5, 19, 3]]) {
+      const stone = image(24, 22);
+      stone.oval(x, y, r, r * 0.8, '#6e626c');
+      stone.oval(x - 1, y - 1, r * 0.6, r * 0.45, '#8f838c');
+      stone.outline(INK);
+      t.paste(stone, 0, 0);
+    }
+    return t;
+  }
+  if (kind === 3) {
+    t.oval(12, 17, 10, 4, '#6e626c');
+    for (const [x, y] of [[7, 15], [13, 17], [17, 15]]) t.rect(x, y, 3, 2, '#8f838c');
+    t.outline(INK);
+    return t;
+  }
+  t.oval(12, 14, 10.5, 7, '#6e626c');
+  t.oval(11, 12, 8, 5, '#8f838c');
+  t.oval(9, 10, 4, 2.5, '#b0a5ad');
+  const [main, shine] = [['#c9b9a0', '#fbf3e0'], ['#d6e2ee', '#ffffff'], ['#3f62d8', '#9fc0ff']][kind];
+  for (const [x, y, s] of [[6, 13, 3], [14, 9, 4], [15, 16, 3]]) {
+    for (let i = 0; i < s; i++) t.rect(x + i, y - Math.min(i, s - 1 - i) - 1, 1, Math.min(i, s - 1 - i) * 2 + 2, main);
+    t.set(x + 1, y - 1, shine);
+  }
+  t.outline(INK);
+  return t;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(), ...['clearleaf', 'emberleaf'].flatMap((kind) => [1, 2, 3].map((stage) => herb(stage, kind)))];
 const sheet = image(tiles.length * 16, 16);
@@ -825,9 +890,11 @@ const out = (path, img) => {
   writeFileSync(fileURLToPath(url), encodePng(img.w, img.h, img.d));
 };
 out('tilesets/farm-tiles.png', sheet);
-for (const name of ['farm', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
+for (const name of ['farm', 'stream', 'grove', 'mine']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
-out('sprites/hive.png', strip((f) => hive(f === 1), 2, [null]));
+out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
+out('sprites/ore.png', strip((f) => oreRock(f), 5, [null]));
+out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 const player = image(3 * 16, 4 * 24);

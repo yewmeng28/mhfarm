@@ -1,6 +1,12 @@
 /** Cast, wait, one well-timed pull. Pure; randomness is passed in. */
 import type { BaitId } from '../content/shop';
-export type Fish = 'Snakehead' | 'Catfish' | 'Golden Carp';
+export type Fish = 'Snakehead' | 'Catfish' | 'Giant Gourami' | 'Marble Goby' | 'Golden Carp';
+
+/** These are bought on the spot by a passing angler; the others are kept for orders. */
+export const SALE_PRICES: Partial<Record<Fish, number>> = { 'Giant Gourami': 35, 'Marble Goby': 80, 'Golden Carp': 60 };
+
+/** Chances of the bigger fish by pier length: [Giant Gourami, Marble Goby]. */
+const DEEP: Record<number, [number, number]> = { 1: [0, 0], 2: [0.4, 0], 3: [0.3, 0.3] };
 
 export type Bait = 'none' | BaitId;
 
@@ -35,10 +41,18 @@ export function step(fishing: Fishing, seconds: number): Fishing {
   return IDLE;
 }
 
-export function reel(fishing: Fishing, random: () => number): Fishing {
+export function reel(fishing: Fishing, random: () => number, pier = 1): Fishing {
   if (fishing.phase !== 'bite') return fishing;
   const roll = random();
   const { golden } = EFFECTS[fishing.bait];
-  const fish: Fish = roll < golden ? 'Golden Carp' : roll < golden + (1 - golden) / 2 ? 'Snakehead' : 'Catfish';
+  // Golden Carp first, then whatever the deeper water adds, then the everyday two.
+  const [gourami, goby] = DEEP[pier]!;
+  const rest = (roll - golden) / (1 - golden);
+  const fish: Fish =
+    roll < golden ? 'Golden Carp'
+    : rest < goby ? 'Marble Goby'
+    : rest < goby + gourami ? 'Giant Gourami'
+    : rest < (1 + goby + gourami) / 2 ? 'Snakehead'
+    : 'Catfish';
   return { phase: 'caught', left: RESULT_SECONDS, fish };
 }

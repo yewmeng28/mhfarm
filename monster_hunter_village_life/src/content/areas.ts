@@ -5,9 +5,11 @@ import { farmMap, TILE } from './farmArt';
 import { farmInteractables } from './farmInteractables';
 import { farmAnimals, type Animal } from './farmLife';
 import groveMap from './groveMap.json';
+import mineMap from './mineMap.json';
+import { ROCKS } from './mine';
 import streamMap from './streamMap.json';
 
-export type AreaId = 'farm' | 'stream' | 'grove';
+export type AreaId = 'farm' | 'stream' | 'grove' | 'mine';
 export type Edge = 'north' | 'south' | 'east' | 'west';
 
 export interface AreaMap {
@@ -36,9 +38,24 @@ export interface Area {
 export const AREA_WIDTH = farmMap.ground[0]!.length * TILE;
 export const AREA_HEIGHT = farmMap.ground.length * TILE;
 
-export const HIVE_SPOTS: Point[] = [6.5, 10.5, 18, 22].map((x) => ({ x: x * TILE, y: 10.8 * TILE }));
-/** Where the float lands, off the end of the dock. */
-export const BOBBER: Point = { x: 20.5 * TILE, y: 9 * TILE };
+/** Hive stands in the order hives are bought: nearest the path first. */
+export const HIVE_SPOTS: Point[] = [10.5, 18, 7, 21.5, 3.8, 24.7].map((x) => ({ x: x * TILE, y: 10.8 * TILE }));
+export const ROCK_SPOTS: Point[] = ROCKS.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
+
+/** The pier starts here and reaches to the column before its end, by level. */
+const PIER_START = 15;
+const PIER_END: Record<number, number> = { 1: 18, 2: 21, 3: 25 };
+
+export const pierCells = (level: number) =>
+  Array.from({ length: PIER_END[level]! - PIER_START }, (_, i) => PIER_START + i).flatMap((x) => [{ x, y: 8 }, { x, y: 9 }]);
+export const fishingSpot = (level: number): Interactable => ({
+  id: 'fishing',
+  label: 'Fishing spot',
+  message: '',
+  zones: [{ x: (PIER_END[level]! - 2) * TILE, y: 8 * TILE, width: 2 * TILE, height: 2 * TILE }],
+});
+/** Where the float lands, off the end of the pier. */
+export const bobberAt = (level: number): Point => ({ x: (PIER_END[level]! + 0.5) * TILE, y: 9 * TILE });
 
 const around = ({ x, y }: Point): Rect => ({ x: x - 16, y: y - 16, width: 32, height: 28 });
 const roam = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
@@ -53,10 +70,11 @@ export const AREAS: Record<AreaId, Area> = {
     name: 'Farm',
     map: farmMap,
     ground: 'farm-ground',
-    exits: { east: 'stream', south: 'grove' },
+    exits: { east: 'stream', south: 'grove', west: 'mine' },
     entries: {
       east: { x: AREA_WIDTH - 14, y: 10 * TILE - 6 },
       south: { x: 14 * TILE, y: AREA_HEIGHT - 12 },
+      west: { x: 14, y: 10 * TILE - 6 },
     },
     interactables: farmInteractables,
     animals: farmAnimals,
@@ -68,9 +86,8 @@ export const AREAS: Record<AreaId, Area> = {
     ground: 'stream-ground',
     exits: { west: 'farm' },
     entries: { west: { x: 14, y: 10 * TILE - 6 } },
-    interactables: [
-      { id: 'fishing', label: 'Fishing spot', message: '', zones: [{ x: 18 * TILE, y: 8 * TILE, width: 2 * TILE, height: 2 * TILE }] },
-    ],
+    // The fishing spot moves with the pier: see fishingSpot().
+    interactables: [],
     animals: [
       // One at each end of the lake, leaving the middle for bigger swimmers.
       duck(roam(18 * TILE, 1.5 * TILE, 8 * TILE, 2 * TILE)),
@@ -89,15 +106,25 @@ export const AREAS: Record<AreaId, Area> = {
     interactables: HIVE_SPOTS.map((spot, i) => ({
       id: `hive-${i}`, label: 'Hive', message: '', zones: [around(spot)],
     })),
-    animals: [
-      ...HIVE_SPOTS.flatMap(({ x, y }) => [
-        flier('bee', roam(x - 22, y - 8, 44, 24)),
-        flier('bee', roam(x - 16, y + 10, 32, 30)),
-      ]),
-      flier('butterfly', roam(5 * TILE, 13 * TILE, 6 * TILE, 3 * TILE)),
-    ],
+    // Bees join their hives as they are bought: see AreaScene.
+    animals: [flier('butterfly', roam(5 * TILE, 13 * TILE, 6 * TILE, 3 * TILE))],
+  },
+  mine: {
+    id: 'mine',
+    name: 'Old mine',
+    map: mineMap,
+    ground: 'mine-ground',
+    exits: { east: 'farm' },
+    entries: { east: { x: AREA_WIDTH - 14, y: 10 * TILE - 6 } },
+    interactables: ROCK_SPOTS.map((spot, i) => ({ id: `rock-${i}`, label: 'Rock', message: '', zones: [around(spot)] })),
+    animals: [],
   },
 };
+
+export const beesFor = ({ x, y }: Point): Animal[] => [
+  flier('bee', roam(x - 22, y - 8, 44, 24)),
+  flier('bee', roam(x - 16, y + 10, 32, 30)),
+];
 
 const OPPOSITE: Record<Edge, Edge> = { north: 'south', south: 'north', east: 'west', west: 'east' };
 

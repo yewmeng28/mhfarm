@@ -179,6 +179,10 @@ describe('main menu', () => {
     buy('Fishing lake');
     expect(game.get().areas).toEqual(['grove', 'stream']);
     expect(game.get().money).toBe(300);
+    buy('Another hive');
+    expect(game.get().hives).toHaveLength(3);
+    expect(game.get().money).toBe(150);
+    expect(container.textContent).toContain('Needs the old mine');
     buy('Worm bait');
     expect(game.get().bait.worm).toBe(1);
     expect(game.get().baitChoice).toBe('worm');

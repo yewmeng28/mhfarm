@@ -1,16 +1,18 @@
 /** The save file format, and the only place that reads untrusted save data. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HEN_NAMES, HIVE_COUNT, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST } from '../content/balance';
+import { HEN_NAMES, MAX_HIVES, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, type CropId } from '../content/crops';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
+import { ORE_IDS, perOre, ROCKS } from '../content/mine';
 import { BAIT_IDS, EXPANSION_IDS } from '../content/shop';
 import { farmPlots } from '../content/farmArt';
 import type { Hive } from '../sim/apiary';
 import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
+import type { Rock } from '../sim/mining';
 import type { Order } from '../sim/orders';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -80,7 +82,7 @@ function readHens(value: unknown): Hen[] {
 }
 
 function readHives(value: unknown): Hive[] {
-  if (!Array.isArray(value) || value.length !== HIVE_COUNT) throw new SaveError('The save has damaged hives.');
+  if (!Array.isArray(value) || value.length < START_HIVES || value.length > MAX_HIVES) throw new SaveError('The save has damaged hives.');
   return value.map((hive: unknown) => {
     if (!isRecord(hive) || !isAmount(hive.progress) || !isCount(hive.honey) || hive.honey > 2 || !isAmount(hive.flowers)) {
       throw new SaveError('The save has damaged hives.');
@@ -92,6 +94,18 @@ function readHives(value: unknown): Hive[] {
   });
 }
 
+function readRocks(value: unknown): Rock[] {
+  if (!Array.isArray(value) || value.length !== ROCKS.length) throw new SaveError('The save has a damaged mine.');
+  return value.map((rock: unknown) => {
+    if (!isRecord(rock) || !isCount(rock.hits) || rock.hits >= ORE_HITS || !isAmount(rock.wait)) {
+      throw new SaveError('The save has a damaged mine.');
+    }
+    return { hits: rock.hits, wait: rock.wait };
+  });
+}
+
+const isLevel = (value: unknown): value is number => isCount(value) && value >= 1 && value <= MAX_LEVEL;
+
 function readOrders(value: unknown): Order[] {
   if (!Array.isArray(value) || value.length > MAX_ORDERS) throw new SaveError('The save has damaged orders.');
   return value.map(readOrder);
@@ -101,7 +115,7 @@ function readOrder(value: unknown): Order {
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
-    !oneOf([...CROP_IDS, ...HONEY_IDS, 'egg', 'fish'] as const, value.item) ||
+    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'fish'] as const, value.item) ||
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
@@ -147,7 +161,7 @@ function toVersion5(raw: Record<string, unknown>): Record<string, unknown> {
       ? Object.fromEntries(Object.entries(plots).map(([id, crop]) => [id, isRecord(crop) ? { ...crop, kind: 'herb' } : crop]))
       : plots,
     // Players who already had the grove and lake keep them.
-    areas: old === 3 || old === 4 ? [...EXPANSION_IDS] : [],
+    areas: old === 3 || old === 4 ? ['grove', 'stream'] : [],
     discovered: ['herb'],
     seedChoice: 'herb',
     bait: { worm: 0, glow: 0 },
@@ -157,7 +171,7 @@ function toVersion5(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 6 gave each flower its own honey. Anything older is wild honey, its flowers jasmine. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion6(raw: Record<string, unknown>): Record<string, unknown> {
   if (![1, 2, 3, 4, 5].includes(raw.version as number)) return raw;
   const next = toVersion5(raw);
   const { honey, hives, orders } = next;
@@ -172,6 +186,20 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
       ? orders.map((order: unknown) => (isRecord(order) && order.item === 'honey' ? { ...order, item: 'wild' } : order))
       : orders,
     flowersTried: Array.isArray(hives) && hives.some(flowering) ? ['jasmine'] : [],
+    version: 6,
+  };
+}
+
+/** Version 7 added the pier lengths and the mine. An old pier was already the middle length. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion6(raw);
+  if (next.version !== 6) return next;
+  return {
+    ...next,
+    pier: Array.isArray(next.areas) && next.areas.includes('stream') ? 2 : 1,
+    mineDepth: 1,
+    rocks: ROCKS.map(() => ({ hits: 0, wait: 0 })),
+    ore: perOre(() => 0),
     version: SAVE_VERSION,
   };
 }
@@ -197,6 +225,7 @@ export function parseSave(text: string): SaveData {
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     typeof fedToday !== 'boolean' || typeof penDirty !== 'boolean' ||
+    !isLevel(raw.pier) || !isLevel(raw.mineDepth) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
   ) {
     throw new SaveError('The save is damaged.');
@@ -230,5 +259,9 @@ export function parseSave(text: string): SaveData {
     honey: readCounts(HONEY_IDS, honey),
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
     hives: readHives(raw.hives),
+    pier: raw.pier,
+    mineDepth: raw.mineDepth,
+    rocks: readRocks(raw.rocks),
+    ore: readCounts(ORE_IDS, raw.ore),
   };
 }

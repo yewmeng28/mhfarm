@@ -190,7 +190,7 @@ button:focus-visible {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  background-size: 432px 24px;
+  background-size: 504px 24px;
   image-rendering: pixelated;
 }
 

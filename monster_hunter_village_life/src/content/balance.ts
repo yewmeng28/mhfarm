@@ -21,8 +21,17 @@ export const TRUST_TIERS = [
 export const URGENT_MINUTES = 6 * 60;
 export const PRICES = { egg: 20, fish: 30 };
 
-export const HIVE_COUNT = 4;
+export const START_HIVES = 2;
+export const MAX_HIVES = 6;
+/** Price of the third hive, the fourth, and so on. */
+export const HIVE_PRICES = [150, 220, 300, 400];
+/** Price of the second and third pier lengths, and of the second and third mine depths. */
+export const PIER_PRICES = [300, 600];
+export const DIG_PRICES = [300, 600];
+export const MAX_LEVEL = 3;
+/** Blows to break a rock, and game minutes before it can be mined again. */
+export const ORE_HITS = 3;
+export const ORE_REGROW_MINUTES = 12 * 60;
 export const HIVE_MINUTES = 12 * 60;
 export const FLOWER_MINUTES = 3 * 24 * 60;
-/** A Golden Carp is bought on the spot by a passing angler. */
-export const CARP_PRICE = 60;
+

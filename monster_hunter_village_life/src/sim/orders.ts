@@ -5,14 +5,17 @@
 import { FERTILISER_PRICE, MAX_ORDERS, MAX_TRUST, PRICES, TRUST_TIERS, URGENT_MINUTES } from '../content/balance';
 import { CROPS, CROP_IDS, type CropId } from '../content/crops';
 import { HONEY, HONEY_IDS, type FlowerId, type HoneyId } from '../content/honey';
+import { ORE_IDS, ORES, type OreId } from '../content/mine';
 import type { ExpansionId } from '../content/shop';
 import { MINUTES_PER_DAY } from './clock';
 
-export type Item = CropId | 'egg' | 'fish' | HoneyId;
+export type Item = CropId | 'egg' | 'fish' | HoneyId | OreId;
 
 const isCrop = (item: Item): item is CropId => (CROP_IDS as readonly string[]).includes(item);
 const isHoney = (item: Item): item is HoneyId => (HONEY_IDS as readonly string[]).includes(item);
-const priceOf = (item: Item) => (isCrop(item) ? CROPS[item].orderPrice : isHoney(item) ? HONEY[item].orderPrice : PRICES[item]);
+const isOre = (item: Item): item is OreId => (ORE_IDS as readonly string[]).includes(item);
+const priceOf = (item: Item) =>
+  isCrop(item) ? CROPS[item].orderPrice : isHoney(item) ? HONEY[item].orderPrice : isOre(item) ? ORES[item].orderPrice : PRICES[item];
 
 export interface Order {
   client: string;
@@ -39,6 +42,8 @@ export interface Business {
   fertiliser: number;
   /** Expansions bought. */
   areas: readonly ExpansionId[];
+  ore: Readonly<Record<OreId, number>>;
+  mineDepth: number;
   /** Crops the player has ever had seeds for. */
   discovered: readonly CropId[];
 }
@@ -68,9 +73,13 @@ const ROTATION: Template[] = [
   { client: 'the healer', item: 'hibiscus', quantity: 2, days: 4 },
   { client: 'the innkeeper', item: 'torch', quantity: 2, days: 5 },
   { client: 'the village cook', item: 'herb', quantity: 4, days: 3 },
+  { client: 'the smith', item: 'tin', quantity: 3, days: 3 },
+  { client: 'the smith', item: 'silver', quantity: 2, days: 4 },
+  { client: 'the jeweller', item: 'sapphire', quantity: 1, days: 5 },
 ];
 
 export function canProduce(state: Business, item: Item): boolean {
+  if (isOre(item)) return state.areas.includes('mine') && ORES[item].depth <= state.mineDepth;
   if (item === 'fish') return state.areas.includes('stream');
   if (isHoney(item)) return state.areas.includes('grove') && (item === 'wild' || state.flowersTried.includes(item));
   return item === 'egg' || item === 'herb' || state.discovered.includes(item);
@@ -123,7 +132,11 @@ export function fillOrders<S extends Business>(state: S, now: number): S {
 }
 
 export const stockOf = (state: Business, item: Item) =>
-  isCrop(item) ? state.produce[item] : isHoney(item) ? state.honey[item] : item === 'egg' ? state.eggs : state.fish;
+  isCrop(item) ? state.produce[item]
+  : isHoney(item) ? state.honey[item]
+  : isOre(item) ? state.ore[item]
+  : item === 'egg' ? state.eggs
+  : state.fish;
 
 export const canDeliver = (state: Business, order: Order) => stockOf(state, order.item) >= order.quantity;
 
@@ -143,6 +156,8 @@ export function deliver<S extends Business>(state: S, index: number, now: number
     ? { produce: { ...state.produce, [order.item]: left } }
     : isHoney(order.item)
       ? { honey: { ...state.honey, [order.item]: left } }
+      : isOre(order.item)
+      ? { ore: { ...state.ore, [order.item]: left } }
       : order.item === 'egg'
         ? { eggs: left }
         : { fish: left };

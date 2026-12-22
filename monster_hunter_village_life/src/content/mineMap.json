@@ -1,0 +1,38 @@
+{
+  "margin": 256,
+  "ground": [
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrppppppppp",
+    "cccrrrrrrrrrrrrrrrrppppppppp",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccrrrrrrrrrrrrrrrrrrggggggg",
+    "cccccccccccccccccccccggggggg",
+    "cccccccccccccccccccccggggggg"
+  ],
+  "fences": [],
+  "bushes": [
+    {"x": 23, "y": 5},
+    {"x": 25, "y": 12},
+    {"x": 22, "y": 14}
+  ],
+  "objects": [
+    {"key": "signpost", "x": 24.5, "y": 7.8},
+    {"key": "tree", "x": 22.5, "y": 4.5},
+    {"key": "tree", "x": 26, "y": 4},
+    {"key": "tree", "x": 26.5, "y": 15},
+    {"key": "lantern", "x": 20.5, "y": 7.6},
+    {"key": "lantern", "x": 14, "y": 8.2},
+    {"key": "lantern", "x": 7.5, "y": 8.2}
+  ]
+}
