@@ -2,7 +2,7 @@
 import { FERTILISER_PRICE, FLOWER_PRICE, GOLDENFISH_PRICE, LAYING_HAPPINESS } from '../content/balance';
 import { HERB } from '../content/crops';
 import type { Fishing } from '../sim/fishing';
-import { stockOf, type Item } from '../sim/orders';
+import { readyOrders, type Item } from '../sim/orders';
 import type { Prompt } from './farmUiStore';
 import type { GameStore } from './gameStore';
 
@@ -89,13 +89,17 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
         ? { id: place, label: `Buy fertiliser (${FERTILISER_PRICE}z)`, act: () => game.buyFertiliser() }
         : { id: place, label: `Fertiliser costs ${FERTILISER_PRICE}z` };
     case 'crate': {
-      const { order } = state;
-      if (!order) return { id: place, label: 'The next order comes in the morning' };
-      const have = stockOf(state, order.item);
-      const wanted = `${order.quantity} ${itemName(order.item, order.quantity)}`;
-      return have >= order.quantity
-        ? { id: place, label: `Deliver ${wanted}`, act: () => game.deliver() }
-        : { id: place, label: `Order needs ${wanted} (you have ${have})` };
+      const offer = (index: number) => {
+        const order = state.orders[index]!;
+        return {
+          label: `Deliver ${order.quantity} ${itemName(order.item, order.quantity)} (${order.reward}z)`,
+          act: () => game.deliver(index),
+        };
+      };
+      // The soonest due first, with the next one on the second button.
+      const [first, second] = readyOrders(state);
+      if (first === undefined) return { id: place, label: 'No order is ready to deliver' };
+      return { id: place, ...offer(first), alt: second === undefined ? undefined : offer(second) };
     }
     default:
       return null;

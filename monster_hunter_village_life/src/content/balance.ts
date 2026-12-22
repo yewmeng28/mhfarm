@@ -9,6 +9,8 @@ export const START_MONEY = 90;
 export const START_FERTILISER = 2;
 export const FERTILISER_PRICE = 30;
 
+/** Orders open at once. A delivered or missed one is replaced straight away. */
+export const MAX_ORDERS = 3;
 export const MAX_TRUST = 5;
 /** Trust earns better orders. `extra` adds to the quantity, `rate` multiplies the pay. */
 export const TRUST_TIERS = [

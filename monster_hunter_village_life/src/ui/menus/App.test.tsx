@@ -108,7 +108,7 @@ describe('main menu', () => {
     act(() => summary().click());
     expect(summary().getAttribute('aria-expanded')).toBe('false');
     expect(container.textContent).not.toContain('Newcomer');
-    expect(container.textContent).toContain('Order 0/2');
+    expect(container.textContent).toContain('Orders 0/3 ready');
     act(() => summary().click());
     expect(container.textContent).toContain('Newcomer');
   });
@@ -136,9 +136,10 @@ describe('main menu', () => {
     expect(container.textContent).toContain('Order: 2 Herb for the village cook');
     game.load({ ...game.get(), produce: 2 });
     act(() => farm.setNear(placePrompt(game, 'crate')));
-    click('Deliver 2 Herb E');
+    click('Deliver 2 Herb (80z) E');
     expect(game.get().money).toBe(170);
-    expect(container.textContent).toContain('No order until morning');
+    // A new order takes its place at once.
+    expect(game.get().orders).toHaveLength(3);
   });
 
   it('shows the sleep screen until clicked', () => {

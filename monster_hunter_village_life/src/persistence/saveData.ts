@@ -1,6 +1,6 @@
 /** The save file format, and the only place that reads untrusted save data. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HEN_NAMES, HIVE_COUNT, MAX_NEST_EGGS, MAX_TRUST } from '../content/balance';
+import { HEN_NAMES, HIVE_COUNT, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST } from '../content/balance';
 import { HERB } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import type { Hive } from '../sim/apiary';
@@ -8,7 +8,7 @@ import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
 import type { Order } from '../sim/orders';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -67,8 +67,12 @@ function readHives(value: unknown): Hive[] {
   });
 }
 
-function readOrder(value: unknown): Order | null {
-  if (value === null) return null;
+function readOrders(value: unknown): Order[] {
+  if (!Array.isArray(value) || value.length > MAX_ORDERS) throw new SaveError('The save has damaged orders.');
+  return value.map(readOrder);
+}
+
+function readOrder(value: unknown): Order {
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
@@ -86,14 +90,21 @@ function readOrder(value: unknown): Order | null {
 
 /** Brings an older save up to date, keeping everything it already had. */
 function migrate(raw: Record<string, unknown>): Record<string, unknown> {
-  if (raw.version !== 1 && raw.version !== 2) return raw;
+  const { version, minutes } = raw;
+  if (version !== 1 && version !== 2 && version !== 3) return raw;
   const fresh = newGame();
-  // Version 2 had no fishing or bees.
-  if (raw.version === 2) return { ...raw, fish: 0, honey: 0, hives: fresh.hives, version: 3 };
-  // Version 1 had no hens or orders either. The first order counts from the saved day.
-  const { minutes } = raw;
-  const order = isAmount(minutes) && fresh.order ? { ...fresh.order, dueAt: fresh.order.dueAt + minutes } : fresh.order;
-  return { ...fresh, ...raw, order, version: 3 };
+
+  // Version 3 held a single order, or none.
+  let next = raw;
+  if (version === 1) {
+    // No hens, orders, fishing or bees yet. Orders count from the saved day, not day 1.
+    const orders = isAmount(minutes) ? fresh.orders.map((o) => ({ ...o, dueAt: o.dueAt + minutes })) : fresh.orders;
+    return { ...fresh, ...raw, orders, version: SAVE_VERSION };
+  }
+  if (version === 2) next = { ...raw, fish: 0, honey: 0, hives: fresh.hives };
+  const { order, ...rest } = next;
+  // Any free places are filled once the game is running.
+  return { ...rest, orders: order ? [order] : [], version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -137,7 +148,7 @@ export function parseSave(text: string): SaveData {
     nestEggs,
     eggs,
     money,
-    order: readOrder(raw.order),
+    orders: readOrders(raw.orders),
     orderCount,
     trust,
     fish,

@@ -40,8 +40,8 @@ describe('saving', () => {
     expect(after.get().plots['3,11']?.stage).toBe(2);
     expect(after.get().minutes).toBe(before.get().minutes + 700);
     // Deadlines wait while the game is closed.
-    expect(after.get().order?.dueAt).toBe(before.get().order!.dueAt + 700);
-    expect(after.get().order).not.toBeNull();
+    expect(after.get().orders[0]?.dueAt).toBe(before.get().orders[0]!.dueAt + 700);
+    expect(after.get().orders).toHaveLength(3);
 
     expect(awayMinutes(0, 1e12)).toBe(MAX_AWAY_MINUTES);
     expect(awayMinutes(5000, 0)).toBe(0);
@@ -86,10 +86,10 @@ describe('saving', () => {
   it('brings a version 1 save up to date, keeping its crops', () => {
     const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
     const save = parseSave(old);
-    expect(save).toMatchObject({ version: 3, seeds: 5, produce: 2, fertiliser: 2, trust: 0 });
+    expect(save).toMatchObject({ version: 4, seeds: 5, produce: 2, fertiliser: 2, trust: 0 });
     expect(save.plots['3,11']?.stage).toBe(2);
     expect(save.hens).toHaveLength(4);
-    expect(save.order!.dueAt).toBeGreaterThan(3000);
+    expect(save.orders[0]!.dueAt).toBeGreaterThan(3000);
   });
 
   it('reloads a save stamped with the real clock', async () => {
@@ -107,10 +107,20 @@ describe('saving', () => {
   });
 
   it('brings a version 2 save up to date, keeping its progress', () => {
-    const { fish: _fish, honey: _honey, hives: _hives, ...old } = createGameStore().get();
+    const { fish: _fish, honey: _honey, hives: _hives, orders: _orders, ...old } = createGameStore().get();
     const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
-    expect(save).toMatchObject({ version: 3, money: 777, fish: 0, honey: 0 });
+    expect(save).toMatchObject({ version: 4, money: 777, fish: 0, honey: 0 });
     expect(save.hives).toHaveLength(4);
+  });
+
+  it('keeps the single order from a version 3 save and fills the rest', () => {
+    const { orders, ...old } = createGameStore().get();
+    const save = parseSave(JSON.stringify({ ...old, order: { ...orders[0]!, reward: 999 }, version: 3, savedAt: 0 }));
+    expect(save.orders).toHaveLength(1);
+    const game = createGameStore();
+    game.load(save);
+    expect(game.get().orders).toHaveLength(3);
+    expect(game.get().orders[0]?.reward).toBe(999);
   });
 
   it('drops plots that are not on the map', () => {

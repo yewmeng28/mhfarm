@@ -12,7 +12,7 @@ export interface GameState extends farming.FarmState, husbandry.CoopState, order
 }
 
 export const newGame = (): GameState =>
-  orders.nextOrder<GameState>(
+  orders.fillOrders<GameState>(
     {
       minutes: START_MINUTES,
       plots: {},
@@ -28,7 +28,7 @@ export const newGame = (): GameState =>
       honey: 0,
       hives: Array.from({ length: HIVE_COUNT }, () => apiary.emptyHive),
       money: START_MONEY,
-      order: null,
+      orders: [],
       orderCount: 0,
       trust: 0,
     },
@@ -42,12 +42,11 @@ export const newGame = (): GameState =>
 function pass(state: GameState, minutes: number, away: boolean): GameState {
   const now = state.minutes + minutes;
   let next: GameState = { ...state, ...farming.grow(state, minutes, HERB), minutes: now };
-  if (away && next.order) next = { ...next, order: { ...next.order, dueAt: next.order.dueAt + minutes } };
+  if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
   next = orders.expire(apiary.growHives(next, minutes), now);
   const mornings = morningsBetween(state.minutes, now);
   for (let i = 0; i < mornings; i++) next = husbandry.newDay(next, away);
-  // The next order arrives with the morning post.
-  return mornings > 0 ? orders.nextOrder(next, now) : next;
+  return next;
 }
 
 /** The game's authoritative state. The rules live in src/sim. */
@@ -85,7 +84,8 @@ export function createGameStore() {
       if (minutes > 0) update(pass(state, minutes, true));
     },
     sleep: act((s) => pass(s, nextMorning(s.minutes) - s.minutes, false)),
-    load: (saved: GameState) => update({ ...saved }),
+    // Older saves may have free places for orders.
+    load: (saved: GameState) => update(orders.fillOrders({ ...saved }, saved.minutes)),
     reset: () => update(newGame()),
     plant: onPlot((s, plot) => farming.plant(s, plot)),
     water: onPlot((s, plot) => farming.water(s, plot, HERB)),
@@ -99,7 +99,7 @@ export function createGameStore() {
     plantFlowers: (index: number) => act((s) => apiary.plantFlowers(s, index))(),
     catchFish: (fish: Fish) =>
       act((s) => (fish === 'Goldenfish' ? { ...s, money: s.money + GOLDENFISH_PRICE } : { ...s, fish: s.fish + 1 }))(),
-    deliver: act(orders.deliver),
+    deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes))(),
     buyFertiliser: act((s) =>
       s.money < FERTILISER_PRICE ? s : { ...s, money: s.money - FERTILISER_PRICE, fertiliser: s.fertiliser + 1 },
     ),
