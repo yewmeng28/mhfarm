@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "art": "node tools/art/generate.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0",

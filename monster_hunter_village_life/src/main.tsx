@@ -14,6 +14,7 @@ new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#1f2d1f',
+  pixelArt: true,
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   scene: [new BootScene(store), MainMenuScene, FarmScene],
 });
