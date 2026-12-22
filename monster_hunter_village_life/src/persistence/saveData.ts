@@ -29,6 +29,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isAmount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
+// Milliseconds since 1970 are far larger than any amount in the game.
+const isTimestamp = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const isCount = (value: unknown): value is number => isAmount(value) && Number.isInteger(value);
 
 function readCrop(value: unknown): Crop {
@@ -96,7 +99,7 @@ export function parseSave(text: string): SaveData {
   const { savedAt, minutes, seeds, produce, plots, fertiliser, fedToday, penDirty, nestEggs, eggs, money, orderCount, trust } = raw;
   if (
     raw.version !== SAVE_VERSION ||
-    !isAmount(savedAt) || !isAmount(minutes) || !isCount(seeds) || !isCount(produce) || !isRecord(plots) ||
+    !isTimestamp(savedAt) || !isAmount(minutes) || !isCount(seeds) || !isCount(produce) || !isRecord(plots) ||
     !isCount(fertiliser) || !isCount(eggs) || !isCount(money) || !isCount(orderCount) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||

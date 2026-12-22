@@ -92,6 +92,20 @@ describe('saving', () => {
     expect(save.order!.dueAt).toBeGreaterThan(3000);
   });
 
+  it('reloads a save stamped with the real clock', async () => {
+    const { data, storage } = memory();
+    const first = createGameStore();
+    const saves = await createSaveManager(first, storage);
+    first.plant('3,11');
+    await saves.save();
+
+    const second = createGameStore();
+    const reloaded = await createSaveManager(second, storage);
+    expect(reloaded.notice()).toBe('');
+    expect(second.get().plots['3,11']).toBeDefined();
+    expect(data.has('backup')).toBe(false);
+  });
+
   it('drops plots that are not on the map', () => {
     const text = '{"version":1,"savedAt":0,"minutes":0,"seeds":1,"produce":0,"plots":{"99,99":{},"__proto__":{}}}';
     expect(parseSave(text).plots).toEqual({});
