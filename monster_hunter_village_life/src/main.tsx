@@ -10,6 +10,7 @@ import { BootScene } from './game/scenes/BootScene';
 import { FarmScene } from './game/scenes/FarmScene';
 import { MainMenuScene } from './game/scenes/MainMenuScene';
 import { App } from './ui/menus/App';
+import { RotateNotice } from './ui/RotateNotice';
 import './ui/styles.css';
 
 const store = createScreenStore();
@@ -38,6 +39,7 @@ async function start() {
   createRoot(document.getElementById('ui')!).render(
     <StrictMode>
       <App store={store} farm={farm} game={gameStore} saves={saves} />
+      <RotateNotice />
     </StrictMode>,
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
+import { lockLandscape } from '../../app/orientation';
 import type { GameStore } from '../../app/gameStore';
 import type { ScreenStore } from '../../app/screenStore';
 import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
@@ -38,7 +39,10 @@ export function App({ store, farm, game, saves }: Props) {
       ) : (
         <>
           <nav>
-            <button type="button" onClick={() => store.set('farm')}>
+            <button type="button" onClick={() => {
+                void lockLandscape();
+                store.set('farm');
+              }}>
               Start
             </button>
             <button type="button" onClick={() => setPanel('saves')}>
