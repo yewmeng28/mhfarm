@@ -31,6 +31,9 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | flowerbed | `src/assets/sprites/flowerbed.png` | Environment | Flower bed, 2 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
 | bee | `src/assets/sprites/bee.png` | Creature | Honey bee | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
 | bobber | `src/assets/sprites/bobber.png` | Item | Fishing float | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| tengguli | `src/assets/monsters/tengguli.png` | Monster | Pangolin beast, calm and alert | AI-generated: drawing code written by Claude | `tools/art/monsters.mjs` | Written brief: original monsters drawing on Southeast Asian lore | None | Pending | Project original |
+| nawabulan-land | `src/assets/monsters/nawabulan-land.png` | Monster | Moon serpent on land | AI-generated: drawing code written by Claude | `tools/art/monsters.mjs` | Written brief: original monsters drawing on Southeast Asian lore | None | Pending | Project original |
+| nawabulan-swim | `src/assets/monsters/nawabulan-swim.png` | Monster | Moon serpent half submerged, 3-frame bob | AI-generated: drawing code written by Claude | `tools/art/monsters.mjs` | Written brief: original monsters drawing on Southeast Asian lore | None | Pending | Project original |
 | tree | `src/assets/sprites/tree.png` | Environment | Tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 
 ## Conventions

@@ -23,8 +23,18 @@ const gameStore = createGameStore();
 
 // The save is loaded before anything can change the game, so it is never overwritten by accident.
 async function start() {
-  const storage = await openIndexedDb().catch(() => null);
+  // Development previews: ?dev lists them. The published site has none of this.
+  const asked = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('dev') : null;
+  let preview: Awaited<ReturnType<typeof import('./dev/preview').openPreview>> = null;
+  if (import.meta.env.DEV && asked !== null) {
+    preview = (await import('./dev/preview')).openPreview(asked);
+    if (!preview) return;
+  }
+
+  // A preview never reads or writes the real save.
+  const storage = preview ? null : await openIndexedDb().catch(() => null);
   const saves = await createSaveManager(gameStore, storage);
+  if (preview) gameStore.load(preview.scenario.state());
   // Records when the player left, for progress while away.
   window.addEventListener('pagehide', () => void saves.save());
   document.addEventListener('visibilitychange', () => {
@@ -43,7 +53,7 @@ async function start() {
     pixelArt: true,
     // Sized by hand below: Phaser cannot measure a turned stage.
     scale: { mode: Phaser.Scale.NONE, width: first.width, height: first.height },
-    scene: [new BootScene(store), MainMenuScene, new AreaScene(farm, gameStore)],
+    scene: [new BootScene(store), MainMenuScene, new AreaScene(farm, gameStore, preview?.hooks)],
   });
 
   const layout = () => {
@@ -57,7 +67,9 @@ async function start() {
   onViewportSettled(layout);
 
   const config = cloudConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
-  const cloud = config && createSupabaseCloud(config);
+  // No cloud in a preview, so made-up progress can never be uploaded.
+  const cloud = preview ? null : config && createSupabaseCloud(config);
+  if (preview) store.set('farm');
 
   createRoot(document.getElementById('ui')!).render(
     <StrictMode>

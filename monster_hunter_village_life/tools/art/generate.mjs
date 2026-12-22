@@ -2,6 +2,7 @@
 // Run `npm run art` after editing this file or farmMap.json; output is deterministic.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { monsterSheets } from './monsters.mjs';
 import { encodePng } from './png.mjs';
 
 const loadMap = (name) => JSON.parse(readFileSync(new URL(`../../src/content/${name}Map.json`, import.meta.url)));
@@ -99,7 +100,16 @@ function ground(map) {
   }
 
   // water with a sandy, ragged bank, then the dock planks over it
-  const isWater = (x, y) => 'wd'.includes(cell(x + (noise(x / 9, y / 9 + 7) - 0.5) * 7, y));
+  // Blending between tile centres rounds off the shore; noise keeps it natural.
+  const wet = (x, y) => ('wd'.includes(cell(x, y)) ? 1 : 0);
+  const isWater = (x, y) => {
+    const gx = Math.floor((x - 8) / 16) * 16 + 8, gy = Math.floor((y - 8) / 16) * 16 + 8;
+    const fx = (x - gx) / 16, fy = (y - gy) / 16;
+    const blend =
+      wet(gx, gy) * (1 - fx) * (1 - fy) + wet(gx + 16, gy) * fx * (1 - fy) +
+      wet(gx, gy + 16) * (1 - fx) * fy + wet(gx + 16, gy + 16) * fx * fy;
+    return blend + (noise(x / 11, y / 11 + 7) - 0.5) * 0.3 > 0.5;
+  };
   for (let y = -M; y < H + M; y++) for (let x = -M; x < W + M; x++) {
     if (!isWater(x, y)) {
       if ([3, -3].some((d) => isWater(x + d, y)) && !isPath(x, y)) s.set(x, y, hash(x, y) > 0.8 ? '#c2a878' : '#a98f66');
@@ -778,4 +788,5 @@ const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);
 out('sprites/icons.png', iconSheet);
+for (const [name, sheet] of Object.entries(monsterSheets())) out(`monsters/${name}.png`, sheet);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());

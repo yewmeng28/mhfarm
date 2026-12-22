@@ -381,9 +381,11 @@ Ordinary hens stand in for the creature care loop until original creature art ex
 
 *Agreed 2026-12-22.*
 
-The farm connects to walk-to areas, each with its own activity: a **stream** for fishing (cast, wait, one timed pull) and a **honey grove** (hives fill over time; flowers double the harvest). Mushroom growing and bug catching are to follow. This adds to the single forest map planned in §17.
+The farm connects to walk-to areas, each with its own activity: a **lake** for fishing (cast, wait, one timed pull) and a **honey grove** (hives fill over time; flowers double the harvest). Mushroom growing and bug catching are to follow. This adds to the single forest map planned in §17.
 
 Monsters are calmed, not defeated, using farm produce, and may become friendly visitors with a perk. Designs are original creatures in the spirit of Monster Hunter, with their own names; they do not copy Capcom's monsters.
+
+The first two draw on Southeast Asian lore: **Tengguli** (Sunda pangolin, honey grove) and **Nawabulan** (a shy moon serpent after naga and Bakunawa tales, lake). Tengguli comes from *tenggiling*, Malay for pangolin, and is also a word for palm syrup; Nawabulan joins the *nawa* of Bakunawa to *bulan*, moon. Pangolins are critically endangered, so Tengguli never drops or trades scales. Nawabulan is inspired by sacred stories and is always treated with respect.
 
 ## 13. Progression
 

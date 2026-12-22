@@ -38,7 +38,7 @@ export const AREA_HEIGHT = farmMap.ground.length * TILE;
 
 export const HIVE_SPOTS: Point[] = [6.5, 10.5, 18, 22].map((x) => ({ x: x * TILE, y: 10.8 * TILE }));
 /** Where the float lands, off the end of the dock. */
-export const BOBBER: Point = { x: 21.4 * TILE, y: 9 * TILE };
+export const BOBBER: Point = { x: 20.5 * TILE, y: 9 * TILE };
 
 const around = ({ x, y }: Point): Rect => ({ x: x - 16, y: y - 16, width: 32, height: 28 });
 const roam = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
@@ -63,17 +63,18 @@ export const AREAS: Record<AreaId, Area> = {
   },
   stream: {
     id: 'stream',
-    name: 'Stream',
+    name: 'Lake',
     map: streamMap,
     ground: 'stream-ground',
     exits: { west: 'farm' },
     entries: { west: { x: 14, y: 10 * TILE - 6 } },
     interactables: [
-      { id: 'fishing', label: 'Fishing spot', message: '', zones: [{ x: 19 * TILE, y: 8 * TILE, width: 2 * TILE, height: 2 * TILE }] },
+      { id: 'fishing', label: 'Fishing spot', message: '', zones: [{ x: 18 * TILE, y: 8 * TILE, width: 2 * TILE, height: 2 * TILE }] },
     ],
     animals: [
-      duck(roam(19 * TILE, 2 * TILE, 4 * TILE, 4 * TILE)),
-      duck(roam(19 * TILE, 12 * TILE, 4 * TILE, 4 * TILE)),
+      // One at each end of the lake, leaving the middle for bigger swimmers.
+      duck(roam(18 * TILE, 1.5 * TILE, 8 * TILE, 2 * TILE)),
+      duck(roam(18 * TILE, 14 * TILE, 8 * TILE, 3 * TILE)),
       flier('butterfly', roam(4 * TILE, 10 * TILE, 6 * TILE, 3 * TILE), 1),
       flier('butterfly', roam(9 * TILE, 4 * TILE, 5 * TILE, 3 * TILE)),
     ],

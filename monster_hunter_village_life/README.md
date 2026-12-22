@@ -22,6 +22,10 @@ npm run build
 
 Use only the anon (publishable) key. It is visible to anyone who opens the site; row level security is what protects saves.
 
+### Dev previews
+
+With `npm run dev`, add `?dev` to the address for a list of test situations, for example `http://localhost:5173/mhfarm/?dev=serpent`. They never touch your save and are not part of the published site.
+
 ## Repository documentation
 
 Start with these documents:

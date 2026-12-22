@@ -10,6 +10,7 @@ import { cameraFor } from '../../sim/camera';
 import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
+import type { DevHooks } from '../devHooks';
 import { AreaLife } from '../entities/AreaLife';
 import { Player } from '../entities/Player';
 
@@ -34,17 +35,23 @@ export class AreaScene extends Phaser.Scene {
   // Stream
   private fishing: Fishing = IDLE;
   private bobber?: Image;
+  private preview?: (seconds: number, player: Point) => void;
 
   constructor(
     private readonly ui: FarmUiStore,
     private readonly gameStore: GameStore,
+    private readonly dev?: DevHooks,
   ) {
     super('farm');
   }
 
   init(data: { area?: AreaId; entry?: Edge }): void {
-    this.area = AREAS[data.area ?? 'farm'];
+    this.area = AREAS[data.area ?? this.dev?.area ?? 'farm'];
     this.entry = data.entry;
+  }
+
+  preload(): void {
+    this.dev?.preload(this);
   }
 
   create(): void {
@@ -73,7 +80,10 @@ export class AreaScene extends Phaser.Scene {
     }
 
     this.life = new AreaLife(this, this.area.animals, id === 'farm');
-    const spawn = (this.entry && this.area.entries[this.entry]) || farmSpawn;
+    // Without an arrival edge: the farmhouse door, or elsewhere the way in.
+    const spawn =
+      (this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : Object.values(this.area.entries)[0]!);
+    this.preview = (this.area.id === this.dev?.area && this.dev.create(this)) || undefined;
     this.player = new Player(this, spawn, [...solidsFor(map), ...this.extraSolids()], farmBounds);
 
     // No key capture, so arrow keys still behave normally on the menus.
@@ -111,6 +121,7 @@ export class AreaScene extends Phaser.Scene {
     const seconds = Math.min(delta / 1000, 1);
     this.gameStore.tick(seconds);
     this.life.update(Math.min(delta / 1000, 0.1), this.player.position);
+    this.preview?.(Math.min(delta / 1000, 0.1), this.player.position);
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.redraw();

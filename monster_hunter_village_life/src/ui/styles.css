@@ -659,3 +659,31 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
+
+/* Development previews only. */
+.dev-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 4px;
+  z-index: 20;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #2b1f33;
+  background: #ffd66b;
+  border-radius: 6px;
+}
+
+.dev-index {
+  pointer-events: auto;
+}
+
+.dev-index a {
+  color: var(--cream);
+}
+
+.dev-index li {
+  margin: 8px 0;
+  text-align: left;
+}
