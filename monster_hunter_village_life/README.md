@@ -1,0 +1,46 @@
+# Monster Hunter: Village Life
+
+An unofficial, non-commercial, single-player Monster Hunter fan game focused on farming, creature care, ecology, exploration and village life.
+
+## Running it
+
+From this folder, with Node 24 or later:
+
+```sh
+npm install
+npm run dev     # http://localhost:5173/mhfarm/
+npm test
+npm run build
+```
+
+## Repository documentation
+
+Start with these documents:
+
+| File | Purpose |
+|---|---|
+| `docs/GDD.md` | Master game design document and agreed MVP scope |
+| `docs/IP_COMPLIANCE.md` | Mandatory fan-content, asset, branding and distribution rules |
+| `docs/CREATURE_ROSTER.md` | Species roster, anatomy requirements and research checklist |
+| `docs/ART_BIBLE.md` | Visual direction and production-art requirements |
+| `docs/TECHNICAL_ARCHITECTURE.md` | Proposed browser architecture and technical constraints |
+| `docs/IMPLEMENTATION_PLAN.md` | Small, sequential implementation tasks for Claude Code |
+
+## Non-negotiable project constraints
+
+1. Core gameplay must run entirely in the browser and must not require a backend.
+2. The game must be deployable as a static site on GitHub Pages.
+3. Local saves are primary; cloud backup is optional.
+4. The game is single-player and non-commercial.
+5. All artwork and audio must be original or appropriately licensed. Never extract, trace, pixelate or reuse official Capcom assets.
+6. Use Monster Hunter names and terminology where appropriate, while clearly acknowledging Capcom ownership and following applicable guidelines.
+7. Verify species anatomy and distinguishing characteristics against reliable Monster Hunter references before producing final creature art.
+8. Build in small, testable increments. Do not implement the entire roadmap in one large change.
+
+## Working title
+
+**Monster Hunter: Village Life** is a working title only. Review naming and presentation against current applicable fan-content guidelines before public release.
+
+## Development workflow
+
+Before implementing a feature, read the relevant sections of the GDD and supporting documents. When a requirement is ambiguous, record the uncertainty and ask rather than silently inventing a fact. Keep this documentation updated when an approved design decision changes.
