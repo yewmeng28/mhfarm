@@ -377,6 +377,14 @@ Fertiliser finishes a crop's current growth stage at once. It comes from cleanin
 
 Ordinary hens stand in for the creature care loop until original creature art exists. Fed hens lay eggs; unhappy hens stop laying; none are ever lost.
 
+### 12.6 Activity areas and monster visits
+
+*Agreed 2026-12-22.*
+
+The farm connects to walk-to areas, each with its own activity: a **stream** for fishing (cast, wait, one timed pull) and a **honey grove** (hives fill over time; flowers double the harvest). Mushroom growing and bug catching are to follow. This adds to the single forest map planned in §17.
+
+Monsters are calmed, not defeated, using farm produce, and may become friendly visitors with a perk. Designs are original creatures in the spirit of Monster Hunter, with their own names; they do not copy Capcom's monsters.
+
 ## 13. Progression
 
 ### Early game

@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { nearby } from '../sim/interaction';
+import { blocked, move, type Point } from '../sim/movement';
+import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, type Edge } from './areas';
+import { TILE } from './farmArt';
+import { farmBounds, solidsFor } from './farmCollision';
+
+/** Every spot reachable on foot from a starting point. */
+function walkable(start: Point, solids: ReturnType<typeof solidsFor>): Point[] {
+  const seen = new Set([`${start.x},${start.y}`]);
+  const found = [start];
+  for (let i = 0; i < found.length; i++) {
+    for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+      const next = { x: found[i]!.x + dx!, y: found[i]!.y + dy! };
+      const id = `${next.x},${next.y}`;
+      if (!seen.has(id) && !blocked(next, solids, farmBounds)) {
+        seen.add(id);
+        found.push(next);
+      }
+    }
+  }
+  return found;
+}
+
+describe.each(Object.values(AREAS))('$name', (area) => {
+  const solids = solidsFor(area.map);
+
+  it('has a ground image covering it and its surroundings', () => {
+    const png = readFileSync(new URL(`../assets/tilesets/${area.ground}.png`, import.meta.url));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+      area.map.ground[0]!.length * TILE + area.map.margin * 2,
+      area.map.ground.length * TILE + area.map.margin * 2,
+    ]);
+    expect([area.map.ground[0]!.length * TILE, area.map.ground.length * TILE]).toEqual([AREA_WIDTH, AREA_HEIGHT]);
+  });
+
+  it.each(Object.entries(area.entries))('arriving from the %s reaches every exit and activity', (edge, start) => {
+    expect(blocked(start, solids, farmBounds)).toBe(false);
+    // Arriving must not send the player straight back.
+    expect(exitAt(area, start)).toBeNull();
+
+    const spots = walkable(start, solids);
+    for (const exit of Object.keys(area.exits) as Edge[]) {
+      expect(spots.some((p) => exitAt(area, p)?.to === area.exits[exit]), `${edge} to ${exit}`).toBe(true);
+    }
+    for (const item of area.interactables) {
+      expect(spots.some((p) => nearby(p, [item])), item.id).toBe(true);
+    }
+  });
+
+  it('can be left by really walking to each edge', () => {
+    // Movement stops a little short of the edge, by up to one step.
+    const limits = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] } as const;
+    for (const edge of Object.keys(area.exits) as Edge[]) {
+      const [dx, dy] = limits[edge];
+      let position = walkable(Object.values(area.entries)[0]!, solids).find((p) => exitAt(area, p)?.to === area.exits[edge])!;
+      for (let i = 0; i < 30; i++) position = move(position, dx, dy, 1 / 60, solids, farmBounds);
+      expect(exitAt(area, position)?.to, edge).toBe(area.exits[edge]);
+    }
+  });
+
+  it('leads back from each area it leads to', () => {
+    for (const to of Object.values(area.exits)) {
+      expect(Object.values(AREAS[to].exits)).toContain(area.id);
+    }
+  });
+});

@@ -5,7 +5,10 @@
 import { FERTILISER_PRICE, MAX_TRUST, PRICES, TRUST_TIERS, URGENT_MINUTES } from '../content/balance';
 import { MINUTES_PER_DAY } from './clock';
 
-export type Item = 'herb' | 'egg';
+export type Item = 'herb' | 'egg' | 'fish' | 'honey';
+
+/** Where each item is kept. */
+const STOCK = { herb: 'produce', egg: 'eggs', fish: 'fish', honey: 'honey' } as const;
 
 export interface Order {
   client: string;
@@ -25,6 +28,8 @@ export interface Business {
   money: number;
   produce: number;
   eggs: number;
+  fish: number;
+  honey: number;
   seeds: number;
   fertiliser: number;
 }
@@ -41,9 +46,13 @@ const ROTATION: Template[] = [
   { client: 'the village cook', item: 'herb', quantity: 2, days: 3 },
   { client: 'the innkeeper', item: 'egg', quantity: 3, days: 2 },
   { client: 'the healer', item: 'herb', quantity: 1, days: null },
+  { client: 'the village cook', item: 'fish', quantity: 2, days: 2 },
+  { client: 'the sweet seller', item: 'honey', quantity: 2, days: 3 },
   { client: 'the healer', item: 'herb', quantity: 4, days: 3 },
   { client: 'the innkeeper', item: 'egg', quantity: 5, days: 2 },
   { client: 'the village cook', item: 'herb', quantity: 2, days: null },
+  { client: 'the innkeeper', item: 'fish', quantity: 3, days: 2 },
+  { client: 'the sweet seller', item: 'honey', quantity: 3, days: 3 },
 ];
 
 /** Stages a herb needs from seed, and so the fertiliser to rush one. */
@@ -78,12 +87,12 @@ export function nextOrder<S extends Business>(state: S, now: number): S {
   return { ...state, order, orderCount: state.orderCount + 1 };
 }
 
-export const stockOf = (state: Business, item: Item) => (item === 'herb' ? state.produce : state.eggs);
+export const stockOf = (state: Business, item: Item) => state[STOCK[item]];
 
 export function deliver<S extends Business>(state: S): S {
   const { order } = state;
   if (!order || stockOf(state, order.item) < order.quantity) return state;
-  const stock = order.item === 'herb' ? { produce: state.produce - order.quantity } : { eggs: state.eggs - order.quantity };
+  const stock = { [STOCK[order.item]]: stockOf(state, order.item) - order.quantity };
   return { ...state, ...stock, order: null, money: state.money + order.reward, trust: Math.min(MAX_TRUST, state.trust + 1) };
 }
 

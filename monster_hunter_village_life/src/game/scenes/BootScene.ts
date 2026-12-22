@@ -9,6 +9,14 @@ import compost from '../../assets/sprites/compost.png';
 import crate from '../../assets/sprites/crate.png';
 import egg from '../../assets/sprites/egg.png';
 import feeder from '../../assets/sprites/feeder.png';
+import bee from '../../assets/sprites/bee.png';
+import bobber from '../../assets/sprites/bobber.png';
+import flowerbed from '../../assets/sprites/flowerbed.png';
+import hive from '../../assets/sprites/hive.png';
+import rock from '../../assets/sprites/rock.png';
+import signpost from '../../assets/sprites/signpost.png';
+import groveGround from '../../assets/tilesets/grove-ground.png';
+import streamGround from '../../assets/tilesets/stream-ground.png';
 import blossom from '../../assets/sprites/blossom.png';
 import farmhouse from '../../assets/sprites/farmhouse.png';
 import lantern from '../../assets/sprites/lantern.png';
@@ -21,7 +29,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
+const sprites = { rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -30,10 +38,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ butterfly, cat, duck, hen })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);
+    this.load.image('stream-ground', streamGround);
+    this.load.image('grove-ground', groveGround);
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
     this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     for (const [key, url] of Object.entries(sprites)) this.load.image(key, url);

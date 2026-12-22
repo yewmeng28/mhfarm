@@ -86,7 +86,7 @@ describe('saving', () => {
   it('brings a version 1 save up to date, keeping its crops', () => {
     const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
     const save = parseSave(old);
-    expect(save).toMatchObject({ version: 2, seeds: 5, produce: 2, fertiliser: 2, trust: 0 });
+    expect(save).toMatchObject({ version: 3, seeds: 5, produce: 2, fertiliser: 2, trust: 0 });
     expect(save.plots['3,11']?.stage).toBe(2);
     expect(save.hens).toHaveLength(4);
     expect(save.order!.dueAt).toBeGreaterThan(3000);
@@ -104,6 +104,13 @@ describe('saving', () => {
     expect(reloaded.notice()).toBe('');
     expect(second.get().plots['3,11']).toBeDefined();
     expect(data.has('backup')).toBe(false);
+  });
+
+  it('brings a version 2 save up to date, keeping its progress', () => {
+    const { fish: _fish, honey: _honey, hives: _hives, ...old } = createGameStore().get();
+    const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
+    expect(save).toMatchObject({ version: 3, money: 777, fish: 0, honey: 0 });
+    expect(save.hives).toHaveLength(4);
   });
 
   it('drops plots that are not on the map', () => {

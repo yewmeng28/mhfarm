@@ -1,12 +1,48 @@
 /** What the player can do at each place, worked out from the game state. No Phaser imports. */
-import { FERTILISER_PRICE, LAYING_HAPPINESS } from '../content/balance';
+import { FERTILISER_PRICE, FLOWER_PRICE, GOLDENFISH_PRICE, LAYING_HAPPINESS } from '../content/balance';
 import { HERB } from '../content/crops';
-import { stockOf } from '../sim/orders';
+import type { Fishing } from '../sim/fishing';
+import { stockOf, type Item } from '../sim/orders';
 import type { Prompt } from './farmUiStore';
 import type { GameStore } from './gameStore';
 
-export const itemName = (item: 'herb' | 'egg', quantity: number) =>
-  item === 'herb' ? HERB.name : quantity === 1 ? 'egg' : 'eggs';
+export const itemName = (item: Item, quantity: number) =>
+  item === 'herb' ? HERB.name : item === 'egg' ? (quantity === 1 ? 'egg' : 'eggs') : item;
+
+export function fishingPrompt(fishing: Fishing, start: () => void, pull: () => void): Prompt {
+  const id = 'fishing';
+  switch (fishing.phase) {
+    case 'idle':
+      return { id, label: 'Cast your line', act: start };
+    case 'waiting':
+      return { id, label: 'Waiting for a bite…' };
+    case 'bite':
+      return { id, label: 'Reel it in!', act: pull };
+    case 'missed':
+      return { id, label: 'It got away' };
+    case 'caught':
+      return {
+        id,
+        label:
+          fishing.fish === 'Goldenfish'
+            ? `A Goldenfish! Sold for ${GOLDENFISH_PRICE}z`
+            : `Caught a ${fishing.fish}`,
+      };
+  }
+}
+
+export function hivePrompt(game: GameStore, index: number): Prompt {
+  const { hives, money } = game.get();
+  const hive = hives[index]!;
+  const id = `hive-${index}`;
+  const alt =
+    hive.flowers <= 0 && money >= FLOWER_PRICE
+      ? { label: `Plant flowers (${FLOWER_PRICE}z)`, act: () => game.plantFlowers(index) }
+      : undefined;
+  return hive.honey > 0
+    ? { id, label: `Collect honey (${hive.honey})`, act: () => game.collectHoney(index), alt }
+    : { id, label: hive.flowers > 0 ? 'Busy bees, among the flowers' : 'The bees are at work', alt };
+}
 
 /** What the player can do with the plot they are standing on. */
 export function plotPrompt(game: GameStore, plot: string): Prompt {

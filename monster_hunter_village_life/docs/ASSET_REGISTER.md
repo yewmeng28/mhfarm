@@ -23,6 +23,14 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | egg | `src/assets/sprites/egg.png` | Item | Egg | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: hen care, orders and a sleep animation | None | Pending | Project original |
 | sleep | `src/assets/sprites/sleep.png` | UI | Sleep screen picture, 2 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: hen care, orders and a sleep animation | None | Pending | Project original |
 | icons | `src/assets/sprites/icons.png` | UI | Coin, resources, day and night, trust hearts | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: a nicer, collapsible HUD | None | Pending | Project original |
+| stream-ground | `src/assets/tilesets/stream-ground.png` | Environment | Stream, bank and dock | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| grove-ground | `src/assets/tilesets/grove-ground.png` | Environment | Honey grove ground | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| signpost | `src/assets/sprites/signpost.png` | Environment | Signpost | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| rock | `src/assets/sprites/rock.png` | Environment | Rock | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| hive | `src/assets/sprites/hive.png` | Environment | Beehive, 2 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| flowerbed | `src/assets/sprites/flowerbed.png` | Environment | Flower bed, 2 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| bee | `src/assets/sprites/bee.png` | Creature | Honey bee | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
+| bobber | `src/assets/sprites/bobber.png` | Item | Fishing float | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: fishing and honey areas | None | Pending | Project original |
 | tree | `src/assets/sprites/tree.png` | Environment | Tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 
 ## Conventions

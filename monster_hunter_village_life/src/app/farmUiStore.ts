@@ -17,9 +17,11 @@ export interface FarmUi {
   open: Prompt | null;
   /** The sleep screen is showing. */
   sleeping: boolean;
+  /** Name of the area the player is in. */
+  area: string;
 }
 
-const EMPTY: FarmUi = { near: null, open: null, sleeping: false };
+const EMPTY: FarmUi = { near: null, open: null, sleeping: false, area: 'Farm' };
 
 /** Shared by the farm scene and the React HUD. */
 export function createFarmUiStore() {
@@ -62,9 +64,9 @@ export function createFarmUiStore() {
     setPad(next: Point): void {
       pad = next;
     },
-    reset(): void {
+    reset(area = EMPTY.area): void {
       pad = { x: 0, y: 0 };
-      update(EMPTY);
+      update({ ...EMPTY, area });
     },
   };
 }

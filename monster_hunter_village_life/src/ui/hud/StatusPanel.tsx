@@ -29,7 +29,7 @@ function remember(collapsed: boolean) {
   }
 }
 
-export function StatusPanel({ state }: { state: GameState }) {
+export function StatusPanel({ state, area }: { state: GameState; area: string }) {
   const [collapsed, setCollapsed] = useState(startsCollapsed);
   const { minutes, money, order, trust } = state;
   const clock = formatTime(minutes);
@@ -45,6 +45,8 @@ export function StatusPanel({ state }: { state: GameState }) {
     { icon: 'egg', label: 'Eggs', value: state.eggs },
     { icon: 'seed', label: 'Seeds', value: state.seeds },
     { icon: 'fertiliser', label: 'Fertiliser', value: state.fertiliser },
+    { icon: 'fish', label: 'Fish', value: state.fish },
+    { icon: 'honey', label: 'Honey', value: state.honey },
   ] as const;
 
   const toggle = () => {
@@ -55,6 +57,7 @@ export function StatusPanel({ state }: { state: GameState }) {
   return (
     <div className={`status-panel${collapsed ? ' collapsed' : ''}`}>
       <button type="button" className="summary" aria-expanded={!collapsed} onClick={toggle}>
+        <span>{area}</span>
         <span>
           <Icon name={hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
           {clock}

@@ -10,7 +10,7 @@ const coop: CoopState = {
   eggs: 0,
   fertiliser: 0,
 };
-const shop: Business = { order: null, orderCount: 0, trust: 0, money: 0, produce: 0, eggs: 0, seeds: 8, fertiliser: 0 };
+const shop: Business = { order: null, orderCount: 0, trust: 0, money: 0, produce: 0, eggs: 0, fish: 0, honey: 0, seeds: 8, fertiliser: 0 };
 
 describe('hen care', () => {
   it('lays eggs only when fed, and only from hens that are happy enough', () => {

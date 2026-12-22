@@ -31,13 +31,13 @@ export interface Placement {
 }
 
 /** The fences and bushes drawn over the ground image. Coordinates are in tiles. */
-export function farmTiles(): Placement[] {
-  const fences = farmMap.fences.map(({ x, y, kind }) => ({
+export function farmTiles(map: Pick<typeof farmMap, 'fences' | 'bushes'> = farmMap): Placement[] {
+  const fences = map.fences.map(({ x, y, kind }) => ({
     frame: FRAME.fence[kind as keyof typeof FRAME.fence],
     x,
     y,
     depth: y * TILE + 14,
   }));
-  const bushes = farmMap.bushes.map(({ x, y }) => ({ frame: FRAME.bush, x, y, depth: y * TILE + 15 }));
+  const bushes = map.bushes.map(({ x, y }) => ({ frame: FRAME.bush, x, y, depth: y * TILE + 15 }));
   return [...fences, ...bushes];
 }

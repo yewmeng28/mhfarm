@@ -1,4 +1,5 @@
 import type { Point, Rect } from '../sim/movement';
+import type { AreaMap } from './areas';
 import { farmMap, TILE } from './farmArt';
 
 /** Ground footprint of each sprite, centred on its anchor: [width, height above the base]. */
@@ -14,6 +15,8 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
   feeder: [[20, 7]],
   compost: [[16, 8]],
   crate: [[16, 10]],
+  signpost: [[6, 5]],
+  rock: [[18, 8]],
 };
 
 /** A fence blocks its post and the rails it draws, not its whole tile. */
@@ -39,10 +42,19 @@ export const farmBounds: Rect = {
 /** Just below the farmhouse door. */
 export const farmSpawn: Point = { x: 6 * TILE, y: 7.25 * TILE };
 
-export function farmSolids(): Rect[] {
+export const farmSolids = (): Rect[] => solidsFor(farmMap);
+
+export function solidsFor(map: AreaMap): Rect[] {
   const solids: Rect[] = [];
 
-  for (const { key, x, y } of farmMap.objects) {
+  // Water, except where the dock ('d') crosses it.
+  map.ground.forEach((row, y) => {
+    [...row].forEach((cell, x) => {
+      if (cell === 'w') solids.push({ x: x * TILE, y: y * TILE, width: TILE, height: TILE });
+    });
+  });
+
+  for (const { key, x, y } of map.objects) {
     const boxes = FOOTPRINTS[key] ?? [];
     const tallest = Math.max(0, ...boxes.map(([, height]) => height));
     for (const [width, height] of boxes) {
@@ -52,13 +64,13 @@ export function farmSolids(): Rect[] {
     }
   }
 
-  for (const { x, y, kind } of farmMap.fences) {
+  for (const { x, y, kind } of map.fences) {
     for (const part of [POST, ...[...FENCE_SIDES[kind]!].map((side) => RAILS[side]!)]) {
       solids.push({ ...part, x: x * TILE + part.x, y: y * TILE + part.y });
     }
   }
 
-  for (const { x, y } of farmMap.bushes) {
+  for (const { x, y } of map.bushes) {
     solids.push({ x: x * TILE + 2, y: y * TILE + 7, width: 12, height: 8 });
   }
   return solids;

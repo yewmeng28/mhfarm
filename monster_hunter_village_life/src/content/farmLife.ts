@@ -1,9 +1,9 @@
 /** Ambient animals. They are scenery: the creature care system comes in Phase 5. */
 import type { Rect } from '../sim/movement';
-import { TILE } from './farmArt';
+import { farmMap, TILE } from './farmArt';
 
 export interface Animal {
-  texture: 'hen' | 'duck' | 'butterfly';
+  texture: 'hen' | 'duck' | 'butterfly' | 'bee';
   /** Where it may roam, in map pixels. */
   area: Rect;
   speed: number;
@@ -11,6 +11,8 @@ export interface Animal {
   variant: number;
   /** Stands still for the player. */
   tame: boolean;
+  /** Fixed drawing layer, for swimmers that must sit above a sprite. */
+  depth?: number;
 }
 
 // Below the feeder and compost bin, above the eggs.
@@ -22,7 +24,8 @@ const pondWater: Rect = { x: 234, y: 58, width: 44, height: 20 };
 const meadow = (x: number, y: number): Rect => ({ x: x * TILE, y: y * TILE, width: 5 * TILE, height: 3 * TILE });
 
 const hen = (variant: number): Animal => ({ texture: 'hen', area: pen, speed: 14, variant, tame: true });
-const duck: Animal = { texture: 'duck', area: pondWater, speed: 7, variant: 0, tame: false };
+const POND_DEPTH = farmMap.objects.find((o) => o.key === 'pond')!.y * TILE;
+const duck: Animal = { texture: 'duck', area: pondWater, speed: 7, variant: 0, tame: false, depth: POND_DEPTH };
 const butterfly = (variant: number, x: number, y: number): Animal => ({
   texture: 'butterfly', area: meadow(x, y), speed: 18, variant, tame: false,
 });

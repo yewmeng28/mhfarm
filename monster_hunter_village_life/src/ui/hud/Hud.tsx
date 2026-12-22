@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function Hud({ farm, game, onMenu }: Props) {
-  const { near, open, sleeping } = useSyncExternalStore(farm.subscribe, farm.get);
+  const { near, open, sleeping, area } = useSyncExternalStore(farm.subscribe, farm.get);
   const state = useSyncExternalStore(game.subscribe, game.get);
   const { minutes } = state;
   const wake = useCallback(() => farm.setSleeping(false), [farm]);
@@ -40,7 +40,7 @@ export function Hud({ farm, game, onMenu }: Props) {
   return (
     <div className="hud">
       <header>
-        <StatusPanel state={state} />
+        <StatusPanel state={state} area={area} />
         <button type="button" className="menu-button" title="Main menu" onClick={onMenu}>
           <span className="sr">Main menu</span>
         </button>

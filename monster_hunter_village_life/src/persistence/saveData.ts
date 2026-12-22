@@ -1,13 +1,14 @@
 /** The save file format, and the only place that reads untrusted save data. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HEN_NAMES, MAX_NEST_EGGS, MAX_TRUST } from '../content/balance';
+import { HEN_NAMES, HIVE_COUNT, MAX_NEST_EGGS, MAX_TRUST } from '../content/balance';
 import { HERB } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
+import type { Hive } from '../sim/apiary';
 import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
 import type { Order } from '../sim/orders';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -56,12 +57,22 @@ function readHens(value: unknown): Hen[] {
   });
 }
 
+function readHives(value: unknown): Hive[] {
+  if (!Array.isArray(value) || value.length !== HIVE_COUNT) throw new SaveError('The save has damaged hives.');
+  return value.map((hive: unknown) => {
+    if (!isRecord(hive) || !isAmount(hive.progress) || !isCount(hive.honey) || hive.honey > 2 || !isAmount(hive.flowers)) {
+      throw new SaveError('The save has damaged hives.');
+    }
+    return { progress: hive.progress, honey: hive.honey, flowers: hive.flowers };
+  });
+}
+
 function readOrder(value: unknown): Order | null {
   if (value === null) return null;
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
-    (value.item !== 'herb' && value.item !== 'egg') ||
+    (value.item !== 'herb' && value.item !== 'egg' && value.item !== 'fish' && value.item !== 'honey') ||
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
@@ -73,14 +84,16 @@ function readOrder(value: unknown): Order | null {
   return { client, item, quantity, dueAt, reward, urgent };
 }
 
-/** Version 1 had no hens or orders: keep the crops and start those fresh. */
+/** Brings an older save up to date, keeping everything it already had. */
 function migrate(raw: Record<string, unknown>): Record<string, unknown> {
-  if (raw.version !== 1) return raw;
+  if (raw.version !== 1 && raw.version !== 2) return raw;
   const fresh = newGame();
+  // Version 2 had no fishing or bees.
+  if (raw.version === 2) return { ...raw, fish: 0, honey: 0, hives: fresh.hives, version: 3 };
+  // Version 1 had no hens or orders either. The first order counts from the saved day.
   const { minutes } = raw;
-  // The first order counts from the saved day, not day 1.
   const order = isAmount(minutes) && fresh.order ? { ...fresh.order, dueAt: fresh.order.dueAt + minutes } : fresh.order;
-  return { ...fresh, ...raw, order, version: 2 };
+  return { ...fresh, ...raw, order, version: 3 };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -96,11 +109,11 @@ export function parseSave(text: string): SaveData {
   if (!isRecord(parsed) || !isCount(parsed.version)) throw new SaveError('That is not a save file.');
   if (parsed.version > SAVE_VERSION) throw new SaveError('This save is from a newer version of the game.', true);
   const raw = migrate(parsed);
-  const { savedAt, minutes, seeds, produce, plots, fertiliser, fedToday, penDirty, nestEggs, eggs, money, orderCount, trust } = raw;
+  const { savedAt, minutes, seeds, produce, plots, fertiliser, fedToday, penDirty, nestEggs, eggs, money, orderCount, trust, fish, honey } = raw;
   if (
     raw.version !== SAVE_VERSION ||
     !isTimestamp(savedAt) || !isAmount(minutes) || !isCount(seeds) || !isCount(produce) || !isRecord(plots) ||
-    !isCount(fertiliser) || !isCount(eggs) || !isCount(money) || !isCount(orderCount) ||
+    !isCount(fertiliser) || !isCount(eggs) || !isCount(money) || !isCount(orderCount) || !isCount(fish) || !isCount(honey) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     typeof fedToday !== 'boolean' || typeof penDirty !== 'boolean'
@@ -127,5 +140,8 @@ export function parseSave(text: string): SaveData {
     order: readOrder(raw.order),
     orderCount,
     trust,
+    fish,
+    honey,
+    hives: readHives(raw.hives),
   };
 }

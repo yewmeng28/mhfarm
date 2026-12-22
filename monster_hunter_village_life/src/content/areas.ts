@@ -1,0 +1,109 @@
+/** The places the player can walk between. */
+import type { Interactable } from '../sim/interaction';
+import type { Point, Rect } from '../sim/movement';
+import { farmMap, TILE } from './farmArt';
+import { farmInteractables } from './farmInteractables';
+import { farmAnimals, type Animal } from './farmLife';
+import groveMap from './groveMap.json';
+import streamMap from './streamMap.json';
+
+export type AreaId = 'farm' | 'stream' | 'grove';
+export type Edge = 'north' | 'south' | 'east' | 'west';
+
+export interface AreaMap {
+  margin: number;
+  ground: string[];
+  fences: { x: number; y: number; kind: string }[];
+  bushes: { x: number; y: number }[];
+  objects: { key: string; x: number; y: number }[];
+}
+
+export interface Area {
+  id: AreaId;
+  name: string;
+  map: AreaMap;
+  /** Texture of the painted ground. */
+  ground: string;
+  /** Walking off this edge goes to that area. */
+  exits: Partial<Record<Edge, AreaId>>;
+  /** Where the player appears when arriving from each edge. */
+  entries: Partial<Record<Edge, Point>>;
+  interactables: Interactable[];
+  animals: Animal[];
+}
+
+/** All areas are the same size. */
+export const AREA_WIDTH = farmMap.ground[0]!.length * TILE;
+export const AREA_HEIGHT = farmMap.ground.length * TILE;
+
+export const HIVE_SPOTS: Point[] = [6.5, 10.5, 18, 22].map((x) => ({ x: x * TILE, y: 10.8 * TILE }));
+/** Where the float lands, off the end of the dock. */
+export const BOBBER: Point = { x: 21.4 * TILE, y: 9 * TILE };
+
+const around = ({ x, y }: Point): Rect => ({ x: x - 16, y: y - 16, width: 32, height: 28 });
+const roam = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
+const duck = (area: Rect): Animal => ({ texture: 'duck', area, speed: 7, variant: 0, tame: false });
+const flier = (texture: 'bee' | 'butterfly', area: Rect, variant = 0): Animal => ({
+  texture, area, speed: texture === 'bee' ? 30 : 18, variant, tame: false,
+});
+
+export const AREAS: Record<AreaId, Area> = {
+  farm: {
+    id: 'farm',
+    name: 'Farm',
+    map: farmMap,
+    ground: 'farm-ground',
+    exits: { east: 'stream', south: 'grove' },
+    entries: {
+      east: { x: AREA_WIDTH - 14, y: 10 * TILE - 6 },
+      south: { x: 14 * TILE, y: AREA_HEIGHT - 12 },
+    },
+    interactables: farmInteractables,
+    animals: farmAnimals,
+  },
+  stream: {
+    id: 'stream',
+    name: 'Stream',
+    map: streamMap,
+    ground: 'stream-ground',
+    exits: { west: 'farm' },
+    entries: { west: { x: 14, y: 10 * TILE - 6 } },
+    interactables: [
+      { id: 'fishing', label: 'Fishing spot', message: '', zones: [{ x: 19 * TILE, y: 8 * TILE, width: 2 * TILE, height: 2 * TILE }] },
+    ],
+    animals: [
+      duck(roam(19 * TILE, 2 * TILE, 4 * TILE, 4 * TILE)),
+      duck(roam(19 * TILE, 12 * TILE, 4 * TILE, 4 * TILE)),
+      flier('butterfly', roam(4 * TILE, 10 * TILE, 6 * TILE, 3 * TILE), 1),
+      flier('butterfly', roam(9 * TILE, 4 * TILE, 5 * TILE, 3 * TILE)),
+    ],
+  },
+  grove: {
+    id: 'grove',
+    name: 'Honey grove',
+    map: groveMap,
+    ground: 'grove-ground',
+    exits: { north: 'farm' },
+    entries: { north: { x: 14 * TILE, y: 20 } },
+    interactables: HIVE_SPOTS.map((spot, i) => ({
+      id: `hive-${i}`, label: 'Hive', message: '', zones: [around(spot)],
+    })),
+    animals: [
+      ...HIVE_SPOTS.flatMap(({ x, y }) => [
+        flier('bee', roam(x - 22, y - 8, 44, 24)),
+        flier('bee', roam(x - 16, y + 10, 32, 30)),
+      ]),
+      flier('butterfly', roam(5 * TILE, 13 * TILE, 6 * TILE, 3 * TILE)),
+    ],
+  },
+};
+
+const OPPOSITE: Record<Edge, Edge> = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+/** The area and arrival edge the player reaches by walking off the map here, if any. */
+export function exitAt(area: Area, { x, y }: Point): { to: AreaId; entry: Edge } | null {
+  const edge: Edge | null =
+    x >= AREA_WIDTH - 8 ? 'east' : x <= 8 ? 'west' : y >= AREA_HEIGHT - 3 ? 'south' : y <= 10 ? 'north' : null;
+  const to = edge && area.exits[edge];
+  return edge && to ? { to, entry: OPPOSITE[edge] } : null;
+}

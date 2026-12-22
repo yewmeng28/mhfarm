@@ -17,4 +17,11 @@ export const TRUST_TIERS = [
   { name: 'Favourite', from: 4, extra: 2, rate: 1.5 },
 ];
 export const URGENT_MINUTES = 6 * 60;
-export const PRICES = { herb: 40, egg: 20 };
+export const PRICES = { herb: 40, egg: 20, fish: 30, honey: 45 };
+
+export const HIVE_COUNT = 4;
+export const HIVE_MINUTES = 12 * 60;
+export const FLOWER_MINUTES = 3 * 24 * 60;
+export const FLOWER_PRICE = 10;
+/** A Goldenfish is bought on the spot by a passing angler. */
+export const GOLDENFISH_PRICE = 60;

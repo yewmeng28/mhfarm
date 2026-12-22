@@ -73,6 +73,8 @@
     {"key": "blossom", "x": 11.8, "y": 4.7},
     {"key": "feeder", "x": 19.4, "y": 13},
     {"key": "compost", "x": 23.8, "y": 13},
-    {"key": "crate", "x": 18.8, "y": 7.9}
+    {"key": "crate", "x": 18.8, "y": 7.9},
+    {"key": "signpost", "x": 26.2, "y": 11.1},
+    {"key": "signpost", "x": 12.3, "y": 17.4}
   ]
 }

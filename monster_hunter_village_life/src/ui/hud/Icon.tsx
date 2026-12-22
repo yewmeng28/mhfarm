@@ -1,7 +1,7 @@
 import icons from '../../assets/sprites/icons.png';
 
 /** In the order tools/art/generate.mjs writes them. */
-const NAMES = ['coin', 'herb', 'egg', 'seed', 'fertiliser', 'sun', 'moon', 'heart', 'heartEmpty'] as const;
+const NAMES = ['coin', 'herb', 'egg', 'seed', 'fertiliser', 'sun', 'moon', 'heart', 'heartEmpty', 'fish', 'honey'] as const;
 export type IconName = (typeof NAMES)[number];
 
 /** A decorative pixel icon; put the words next to it. */

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodePng } from './png.mjs';
 
-const map = JSON.parse(readFileSync(new URL('../../src/content/farmMap.json', import.meta.url)));
+const loadMap = (name) => JSON.parse(readFileSync(new URL(`../../src/content/${name}Map.json`, import.meta.url)));
 const INK = '#2b1f33';
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -61,9 +61,10 @@ const SHADOWS = {
   farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
   feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
+  signpost: [8, 2, 1], rock: [13, 4, 2],
 };
 
-function ground() {
+function ground(map) {
   const rows = map.ground;
   const W = rows[0].length * 16, H = rows.length * 16;
   // The painting runs past the farm on every side, so wide and tall screens have no bars.
@@ -97,6 +98,26 @@ function ground() {
     if (i % 9 === 0) { s.set(x + 6, y - 2, '#fbf1dc'); s.set(x + 7, y - 2, '#f2cf5b'); }
   }
 
+  // water with a sandy, ragged bank, then the dock planks over it
+  const isWater = (x, y) => 'wd'.includes(cell(x + (noise(x / 9, y / 9 + 7) - 0.5) * 7, y));
+  for (let y = -M; y < H + M; y++) for (let x = -M; x < W + M; x++) {
+    if (!isWater(x, y)) {
+      if ([3, -3].some((d) => isWater(x + d, y)) && !isPath(x, y)) s.set(x, y, hash(x, y) > 0.8 ? '#c2a878' : '#a98f66');
+      continue;
+    }
+    const shallow = [4, -4].some((d) => !isWater(x + d, y));
+    const ripple = hash(Math.floor((x + y) / 9), y) > 0.94;
+    s.set(x, y, shallow ? '#2f5d80' : ripple ? '#8cc4e4' : noise(x / 14, y / 30) > 0.6 ? '#5aa3d4' : '#4f95c9');
+  }
+  rows.forEach((row, ty) => [...row].forEach((c, tx) => {
+    if (c !== 'd') return;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const edge = (rows[ty - 1]?.[tx] !== 'd' && y < 2) || (rows[ty + 1]?.[tx] !== 'd' && y > 12);
+      s.set(tx * 16 + x, ty * 16 + y, edge ? '#6b4330' : x % 5 === 0 ? '#7c4f2c' : y % 7 === 0 ? '#c99258' : '#a9713f');
+    }
+    if (rows[ty + 1]?.[tx] !== 'd') s.shade(tx * 16 + 8, ty * 16 + 19, 10, 4);
+  }));
+
   rows.forEach((row, ty) => [...row].forEach((c, tx) => { if (c === 's') s.paste(soil(), tx * 16, ty * 16); }));
 
   for (const { key, x, y } of map.objects) {
@@ -122,7 +143,7 @@ function ground() {
     for (let x = -M - 40 + (row % 2) * 19; x < W + M; x += 38) {
       const px = Math.floor(x + r() * 12), py = Math.floor(y + r() * 10);
       const overFarm = px + pine.w > 2 && px < W - 2 && py + pine.h > 2 && py < H - 2;
-      const onPath = [8, 24, 40].some((dx) => cell(px + dx, py + pine.h - 4) === 'p');
+      const onPath = [2, 14, 26, 38, 46].some((dx) => 'pwd'.includes(cell(px + dx, py + pine.h - 4)));
       if (overFarm || onPath) continue;
       s.shade(px + 27, py + pine.h - 3, 20, 6);
       s.paste(pine, px, py);
@@ -632,9 +653,100 @@ const icons = [
   icon((t) => { t.oval(6, 6, 4.5, 4.5, '#f6e6a8'); for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (Math.hypot(x - 8, y - 4) < 4) t.d.fill(0, (y * 12 + x) * 4, (y * 12 + x) * 4 + 4); }),
   heart('#d5533f', '#f6a08c'),
   heart('#5a5068', '#7a708a'),
+  icon((t) => { t.oval(5, 6, 4, 2.8, '#6fa8d0'); t.oval(4, 5, 2.5, 1.4, '#b8dcf0'); for (let i = 0; i < 3; i++) t.rect(8 + i, 5 - i, 1, 3 + i * 2, '#4f85b0'); t.set(3, 5, INK); }),
+  icon((t) => { t.rect(3, 4, 6, 7, '#e39a1f'); t.rect(3, 4, 2, 7, '#ffcf4a'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
 icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));
+
+// ---------- stream and honey grove ----------
+
+function signpost() {
+  const t = image(18, 22);
+  t.rect(8, 8, 3, 13, '#6b4330');
+  t.rect(2, 3, 14, 8, '#b98555');
+  t.rect(2, 3, 14, 2, '#dcab72');
+  t.rect(5, 7, 8, 1, '#4e2f28');
+  t.rect(10, 5, 1, 5, '#4e2f28');
+  t.outline(INK);
+  return t;
+}
+
+function rock() {
+  const t = image(24, 18);
+  t.oval(11, 11, 10, 6, '#7c7a8a');
+  t.oval(16, 12, 6, 4.5, '#6e6e7e');
+  t.oval(9, 8.5, 6, 3.5, '#a9a6b4');
+  t.oval(7, 7.5, 2.5, 1.5, '#c8c5cf');
+  t.rect(13, 6, 4, 2, '#6fb04c');
+  t.outline(INK);
+  return t;
+}
+
+/** Frames: quiet, and dripping with honey. */
+function hive(full) {
+  const t = image(24, 30);
+  t.rect(5, 24, 2, 5, '#6b4330');
+  t.rect(17, 24, 2, 5, '#6b4330');
+  t.rect(3, 22, 18, 3, '#a9713f');
+  for (const [y, half] of [[19, 9], [15, 9], [11, 8], [7, 6]]) {
+    t.oval(12, y, half, 3.2, '#c9963f');
+    t.oval(11, y - 1, half - 2, 1.6, '#e8b857');
+    t.rect(12 - half + 1, y + 2, half * 2 - 2, 1, '#8c6428');
+  }
+  t.oval(12, 18, 2.6, 2.2, '#4e2f28');
+  if (full) {
+    for (const [x, y, h] of [[6, 14, 6], [16, 11, 5], [18, 18, 5]]) { t.rect(x, y, 2, h, '#ffcf4a'); t.rect(x, y + h, 2, 1, '#e39a1f'); }
+    t.rect(10, 2, 5, 3, '#ffcf4a');
+  }
+  t.outline(INK);
+  return t;
+}
+
+/** Frames: turned earth, and in bloom. */
+function flowerbed(bloom) {
+  const t = image(32, 16);
+  t.oval(16, 11, 15, 4.5, '#7a5135');
+  t.oval(16, 10, 12, 2.5, '#94684a');
+  if (bloom) {
+    const colours = ['#f2a9bb', '#f2cf5b', '#fbf1dc', '#b79ae0'];
+    for (let i = 0; i < 9; i++) {
+      const x = 3 + i * 3, y = 6 + (i % 3) * 2;
+      t.rect(x, y + 1, 1, 4, '#3f7d46');
+      t.rect(x - 1, y, 3, 1, colours[i % 4]);
+      t.rect(x, y - 1, 1, 3, colours[i % 4]);
+      t.set(x, y, '#e39a1f');
+    }
+  }
+  return t;
+}
+
+function bee(frame) {
+  const t = image(8, 8);
+  t.oval(4, 5, 2.8, 2, '#f2cf5b');
+  t.rect(3, 4, 1, 3, INK);
+  t.rect(5, 4, 1, 3, INK);
+  t.oval(3, 2 + frame, 1.6, 1.4, '#e4f4ff');
+  t.oval(5.5, 2 + frame, 1.6, 1.4, '#e4f4ff');
+  return t;
+}
+
+/** Frames: floating, and pulled under with a splash. */
+function bobber(bite) {
+  const t = image(12, 16);
+  const y = bite ? 9 : 7;
+  t.oval(6, y, 2.8, 2.8, '#fbf6e6');
+  t.rect(3, y - 3, 6, 3, '#d5533f');
+  t.rect(5, y - 5, 2, 2, '#d5533f');
+  t.outline(INK);
+  t.rect(1, 12, 10, 1, '#8cc4e4');
+  if (bite) {
+    t.rect(5, 0, 2, 4, '#ffd66b');
+    t.rect(5, 5, 2, 2, '#ffd66b');
+    for (const [x, sy] of [[1, 9], [10, 9], [2, 7], [9, 7]]) t.set(x, sy, '#e4f4ff');
+  }
+  return t;
+}
 
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
@@ -647,7 +759,11 @@ const out = (path, img) => {
   writeFileSync(fileURLToPath(url), encodePng(img.w, img.h, img.d));
 };
 out('tilesets/farm-tiles.png', sheet);
-out('tilesets/farm-ground.png', ground());
+for (const name of ['farm', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
+out('sprites/bee.png', strip(bee, 2, [null]));
+out('sprites/hive.png', strip((f) => hive(f === 1), 2, [null]));
+out('sprites/flowerbed.png', strip((f) => flowerbed(f === 1), 2, [null]));
+out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 const player = image(3 * 16, 4 * 24);
 ['down', 'left', 'right', 'up'].forEach((facing, row) => {
   for (let step = 0; step < 3; step++) player.paste(farmer(facing, step), step * 16, row * 24);
@@ -657,7 +773,7 @@ out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b971
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
+const sprites = { signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

@@ -1,0 +1,50 @@
+{
+  "margin": 256,
+  "ground": [
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ppppppppppppppppppdddwwwgggg",
+    "ppppppppppppppppppdddwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg",
+    "ggggggggggggggggggwwwwwwgggg"
+  ],
+  "fences": [],
+  "bushes": [
+    {"x": 6, "y": 5},
+    {"x": 15, "y": 3},
+    {"x": 16, "y": 13},
+    {"x": 3, "y": 13},
+    {"x": 9, "y": 15},
+    {"x": 25, "y": 6},
+    {"x": 26, "y": 12}
+  ],
+  "objects": [
+    {"key": "signpost", "x": 2, "y": 7.8},
+    {"key": "tree", "x": 2, "y": 4},
+    {"key": "tree", "x": 4.5, "y": 3.2},
+    {"key": "tree", "x": 10, "y": 4},
+    {"key": "blossom", "x": 14, "y": 6.6},
+    {"key": "blossom", "x": 7, "y": 14},
+    {"key": "tree", "x": 2, "y": 17.5},
+    {"key": "tree", "x": 13, "y": 17},
+    {"key": "tree", "x": 26, "y": 4},
+    {"key": "tree", "x": 26.5, "y": 17},
+    {"key": "rock", "x": 16.8, "y": 7.6},
+    {"key": "rock", "x": 17, "y": 11.2},
+    {"key": "rock", "x": 24.8, "y": 9},
+    {"key": "rock", "x": 16.5, "y": 2},
+    {"key": "lantern", "x": 16.2, "y": 11.6}
+  ]
+}

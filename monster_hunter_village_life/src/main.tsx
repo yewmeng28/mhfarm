@@ -12,7 +12,7 @@ import { createSupabaseCloud } from './persistence/cloudSync';
 import { createSaveManager } from './persistence/saveManager';
 import { openIndexedDb } from './persistence/storage';
 import { BootScene } from './game/scenes/BootScene';
-import { FarmScene } from './game/scenes/FarmScene';
+import { AreaScene } from './game/scenes/AreaScene';
 import { MainMenuScene } from './game/scenes/MainMenuScene';
 import { App } from './ui/menus/App';
 import './ui/styles.css';
@@ -43,7 +43,7 @@ async function start() {
     pixelArt: true,
     // Sized by hand below: Phaser cannot measure a turned stage.
     scale: { mode: Phaser.Scale.NONE, width: first.width, height: first.height },
-    scene: [new BootScene(store), MainMenuScene, new FarmScene(farm, gameStore)],
+    scene: [new BootScene(store), MainMenuScene, new AreaScene(farm, gameStore)],
   });
 
   const layout = () => {
