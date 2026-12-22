@@ -25,6 +25,6 @@ describe('farm art', () => {
   });
 
   it('has a sprite file for every object', () => {
-    for (const { key } of farmMap.objects) expect(() => file(`sprites/${key}.png`)).not.toThrow();
+    for (const { key } of [...farmMap.objects, { key: 'farmer' }]) expect(() => file(`sprites/${key}.png`)).not.toThrow();
   });
 });

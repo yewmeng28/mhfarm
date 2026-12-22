@@ -1,0 +1,60 @@
+import type { Point, Rect } from '../sim/movement';
+import { farmMap, TILE } from './farmArt';
+
+/** Ground footprint of each sprite, centred on its anchor: [width, height above the base]. */
+const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
+  farmhouse: [[66, 34]],
+  shed: [[42, 22]],
+  well: [[28, 14]],
+  // Two boxes, to round off the corners of the pond.
+  pond: [[92, 36], [68, 58]],
+  tree: [[12, 7]],
+};
+
+/** A fence blocks its post and the rails it draws, not its whole tile. */
+const FENCE_SIDES: Record<string, string> = {
+  across: 'lr', down: 'ud', topLeft: 'rd', topRight: 'ld', bottomLeft: 'ru', bottomRight: 'lu',
+};
+
+const RAILS: Record<string, Rect> = {
+  l: { x: 0, y: 8, width: 6, height: 4 },
+  r: { x: 10, y: 8, width: 6, height: 4 },
+  u: { x: 6, y: 0, width: 4, height: 8 },
+  d: { x: 6, y: 12, width: 4, height: 4 },
+};
+const POST: Rect = { x: 6, y: 8, width: 4, height: 6 };
+
+export const farmBounds: Rect = {
+  x: 0,
+  y: 0,
+  width: farmMap.ground[0]!.length * TILE,
+  height: farmMap.ground.length * TILE,
+};
+
+/** Just below the farmhouse door. */
+export const farmSpawn: Point = { x: 6 * TILE, y: 7.25 * TILE };
+
+export function farmSolids(): Rect[] {
+  const solids: Rect[] = [];
+
+  for (const { key, x, y } of farmMap.objects) {
+    const boxes = FOOTPRINTS[key] ?? [];
+    const tallest = Math.max(0, ...boxes.map(([, height]) => height));
+    for (const [width, height] of boxes) {
+      // Shorter boxes are centred within the tallest one.
+      const bottom = y * TILE - (tallest - height) / 2;
+      solids.push({ x: x * TILE - width / 2, y: bottom - height, width, height });
+    }
+  }
+
+  for (const { x, y, kind } of farmMap.fences) {
+    for (const part of [POST, ...[...FENCE_SIDES[kind]!].map((side) => RAILS[side]!)]) {
+      solids.push({ ...part, x: x * TILE + part.x, y: y * TILE + part.y });
+    }
+  }
+
+  for (const { x, y } of farmMap.bushes) {
+    solids.push({ x: x * TILE + 2, y: y * TILE + 7, width: 12, height: 8 });
+  }
+  return solids;
+}

@@ -14,12 +14,17 @@ export const FRAME = {
   bush: 20,
 } as const;
 
+/** farmer.png has one row per facing: stand, step, step. */
+export const PLAYER_FRAME = { width: 16, height: 24, row: { down: 0, left: 1, right: 2, up: 3 } } as const;
+
 export const farmMap = map;
 
 export interface Placement {
   frame: number;
   x: number;
   y: number;
+  /** Set on tiles the player can walk behind: the pixel row of their base. */
+  depth?: number;
 }
 
 /** Every 16px tile of the farm, in drawing order. Coordinates are in tiles. */
@@ -49,8 +54,8 @@ export function farmTiles(): Placement[] {
 
   for (const { x, y, stage } of farmMap.crops) tiles.push({ frame: FRAME.herb[stage - 1]!, x, y });
   for (const { x, y, kind } of farmMap.fences) {
-    tiles.push({ frame: FRAME.fence[kind as keyof typeof FRAME.fence], x, y });
+    tiles.push({ frame: FRAME.fence[kind as keyof typeof FRAME.fence], x, y, depth: y * TILE + 14 });
   }
-  for (const { x, y } of farmMap.bushes) tiles.push({ frame: FRAME.bush, x, y });
+  for (const { x, y } of farmMap.bushes) tiles.push({ frame: FRAME.bush, x, y, depth: y * TILE + 15 });
   return tiles;
 }

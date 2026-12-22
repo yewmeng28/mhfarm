@@ -268,6 +268,52 @@ function bush() {
   return t;
 }
 
+/** The player: rows face down, left, right, up; columns are stand, step, step. */
+function farmer(facing, step) {
+  const t = image(16, 24);
+  const side = facing === 'left' || facing === 'right';
+  const lift = (foot) => (step === foot ? 1 : 0);
+  // legs and boots
+  const legs = side ? (step ? [4, 9] : [6, 7]) : [5, 9];
+  legs.forEach((x, i) => {
+    t.rect(x, 18, 2, 4 - lift(i + 1), C.soilDark);
+    t.rect(x, 21 - lift(i + 1), 2, 2, C.ink);
+  });
+  // tunic, arms and belt
+  t.rect(4, 12, 8, 7, C.water);
+  t.rect(4, 17, 8, 1, C.woodDark);
+  if (side) {
+    t.rect(step === 1 ? 6 : step === 2 ? 8 : 7, 13, 2, 5, C.waterDark);
+  } else {
+    t.rect(3, 13, 1, 5 - lift(1), C.waterDark);
+    t.rect(12, 13, 1, 5 - lift(2), C.waterDark);
+    t.set(3, 18 - lift(1), C.wall);
+    t.set(12, 18 - lift(2), C.wall);
+  }
+  // head
+  t.rect(4, 6, 8, 6, facing === 'up' ? C.woodDark : C.wall);
+  if (facing === 'down') {
+    t.rect(4, 6, 1, 4, C.woodDark);
+    t.rect(11, 6, 1, 4, C.woodDark);
+    t.rect(6, 8, 1, 2, C.ink);
+    t.rect(9, 8, 1, 2, C.ink);
+  }
+  if (facing === 'left') {
+    t.rect(9, 6, 3, 5, C.woodDark);
+    t.rect(5, 8, 1, 2, C.ink);
+  }
+  if (facing === 'right') {
+    t.rect(4, 6, 3, 5, C.woodDark);
+    t.rect(10, 8, 1, 2, C.ink);
+  }
+  // straw hat
+  t.rect(4, 2, 8, 3, C.gold);
+  t.rect(2, 5, 12, 2, C.gold);
+  t.rect(4, 4, 8, 1, C.roof);
+  t.outline();
+  return t;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [
   grass(11), grass(23), grass(37), flowers(41, C.white), flowers(43, C.pink),
@@ -285,4 +331,9 @@ const out = (path, img) => {
   writeFileSync(file, encodePng(img.w, img.h, img.data));
 };
 out('tilesets/farm-tiles.png', sheet);
+const player = image(3 * 16, 4 * 24);
+['down', 'left', 'right', 'up'].forEach((facing, row) => {
+  for (let step = 0; step < 3; step++) player.paste(farmer(facing, step), step * 16, row * 24);
+});
+out('sprites/farmer.png', player);
 for (const [name, make] of Object.entries({ farmhouse, shed, well, pond, tree })) out(`sprites/${name}.png`, make());

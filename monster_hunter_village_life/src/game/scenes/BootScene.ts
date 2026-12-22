@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import type { Screen, ScreenStore } from '../../app/screenStore';
+import farmer from '../../assets/sprites/farmer.png';
 import farmhouse from '../../assets/sprites/farmhouse.png';
 import pond from '../../assets/sprites/pond.png';
 import shed from '../../assets/sprites/shed.png';
 import tree from '../../assets/sprites/tree.png';
 import well from '../../assets/sprites/well.png';
 import tilesUrl from '../../assets/tilesets/farm-tiles.png';
-import { TILE } from '../../content/farmArt';
+import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 
 const sprites = { farmhouse, pond, shed, tree, well };
 
@@ -18,6 +19,7 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
+    this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     for (const [key, url] of Object.entries(sprites)) this.load.image(key, url);
   }
 

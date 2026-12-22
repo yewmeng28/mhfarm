@@ -9,6 +9,7 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | shed | `src/assets/sprites/shed.png` | Environment | Storage shed | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 | well | `src/assets/sprites/well.png` | Environment | Well | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 | pond | `src/assets/sprites/pond.png` | Environment | Pond | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
+| farmer | `src/assets/sprites/farmer.png` | Character | Player, 4 facings × 3 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a player character walking the farm" | None | Pending | Project original |
 | tree | `src/assets/sprites/tree.png` | Environment | Tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 
 ## Conventions
