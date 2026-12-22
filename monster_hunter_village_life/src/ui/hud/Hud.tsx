@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
-import { itemName } from '../../app/prompts';
-import { MAX_TRUST } from '../../content/balance';
-import { HERB } from '../../content/crops';
-import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
-import { tierFor, type Order } from '../../sim/orders';
+import { MINUTES_PER_DAY } from '../../sim/clock';
 import { SleepScreen } from './SleepScreen';
+import { StatusPanel } from './StatusPanel';
 import { TouchPad } from './TouchPad';
 
 interface Props {
@@ -15,18 +12,10 @@ interface Props {
   onMenu: () => void;
 }
 
-function describe(order: Order): string {
-  const wanted = `${order.quantity} ${itemName(order.item, order.quantity)} for ${order.client}`;
-  const due = order.urgent
-    ? `RUSH, due ${formatTime(order.dueAt)}`
-    : `due by the end of Day ${Math.ceil(order.dueAt / MINUTES_PER_DAY)}`;
-  return `${wanted}, ${due}, pays ${order.reward}z`;
-}
-
 export function Hud({ farm, game, onMenu }: Props) {
   const { near, open, sleeping } = useSyncExternalStore(farm.subscribe, farm.get);
   const state = useSyncExternalStore(game.subscribe, game.get);
-  const { minutes, money, seeds, produce, eggs, fertiliser, order, trust } = state;
+  const { minutes } = state;
   const wake = useCallback(() => farm.setSleeping(false), [farm]);
 
   useEffect(() => {
@@ -51,24 +40,9 @@ export function Hud({ farm, game, onMenu }: Props) {
   return (
     <div className="hud">
       <header>
-        <div>
-          <p>
-            Kamura Village · {formatTime(minutes)} · {money}z
-          </p>
-          <p>
-            {HERB.name} {produce} · Eggs {eggs} · Seeds {seeds} · Fertiliser {fertiliser}
-          </p>
-          <p className={order?.urgent ? 'urgent' : undefined}>
-            <span aria-label={`Trust ${trust} of ${MAX_TRUST}`}>
-              {'♥'.repeat(trust)}
-              {'♡'.repeat(MAX_TRUST - trust)}
-            </span>{' '}
-            {tierFor(trust).name} ·{' '}
-            {order ? `Order: ${describe(order)}` : 'No order until morning'}
-          </p>
-        </div>
-        <button type="button" onClick={onMenu}>
-          Main menu
+        <StatusPanel state={state} />
+        <button type="button" className="menu-button" title="Main menu" onClick={onMenu}>
+          <span className="sr">Main menu</span>
         </button>
       </header>
       {sleeping ? (

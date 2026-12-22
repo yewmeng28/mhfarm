@@ -22,6 +22,7 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | crate | `src/assets/sprites/crate.png` | Environment | Order crate | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: hen care, orders and a sleep animation | None | Pending | Project original |
 | egg | `src/assets/sprites/egg.png` | Item | Egg | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: hen care, orders and a sleep animation | None | Pending | Project original |
 | sleep | `src/assets/sprites/sleep.png` | UI | Sleep screen picture, 2 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: hen care, orders and a sleep animation | None | Pending | Project original |
+| icons | `src/assets/sprites/icons.png` | UI | Coin, resources, day and night, trust hearts | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: a nicer, collapsible HUD | None | Pending | Project original |
 | tree | `src/assets/sprites/tree.png` | Environment | Tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 
 ## Conventions

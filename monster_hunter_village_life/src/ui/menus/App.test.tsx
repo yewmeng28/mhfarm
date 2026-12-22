@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFarmUiStore } from '../../app/farmUiStore';
 import { createGameStore } from '../../app/gameStore';
 import { placePrompt, plotPrompt } from '../../app/prompts';
@@ -30,6 +30,12 @@ describe('main menu', () => {
   };
 
   beforeEach(async () => {
+    // Node has a localStorage of its own that hides the page's, so tests bring one.
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    });
     store.set('menu');
     farm.reset();
     game = createGameStore();
@@ -94,6 +100,17 @@ describe('main menu', () => {
     expect(container.textContent).toContain('Herb is growing');
     act(() => game.tick(60));
     expect(container.textContent).toContain('Day 1 07:00');
+  });
+
+  it('folds the status panel away and back', () => {
+    click('Start');
+    const summary = () => container.querySelector<HTMLButtonElement>('.summary')!;
+    act(() => summary().click());
+    expect(summary().getAttribute('aria-expanded')).toBe('false');
+    expect(container.textContent).not.toContain('Newcomer');
+    expect(container.textContent).toContain('Order 0/2');
+    act(() => summary().click());
+    expect(container.textContent).toContain('Newcomer');
   });
 
   it('asks before starting a new game', async () => {

@@ -21,6 +21,12 @@ export function nearby(position: Point, items: Interactable[]): Interactable | n
   );
 }
 
+/** Keeps the joystick knob within `radius` of the centre. */
+export function clampToRadius(x: number, y: number, radius: number): Point {
+  const distance = Math.hypot(x, y);
+  return distance <= radius ? { x, y } : { x: (x / distance) * radius, y: (y / distance) * radius };
+}
+
 /** Turns a touch offset from the centre of the pad into 8-way movement. */
 export function padDirection(x: number, y: number, deadZone: number): Point {
   if (Math.hypot(x, y) < deadZone) return { x: 0, y: 0 };

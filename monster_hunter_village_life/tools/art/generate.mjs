@@ -608,6 +608,34 @@ function sleeper(breath) {
   return t;
 }
 
+// ---------- HUD icons, 12px each; order is mirrored in src/ui/hud/Icon.tsx ----------
+
+function icon(draw) {
+  const t = image(12, 12);
+  draw(t);
+  t.outline(INK);
+  return t;
+}
+const heart = (main, light) => icon((t) => {
+  t.oval(4, 4.5, 2.8, 2.6, main);
+  t.oval(8, 4.5, 2.8, 2.6, main);
+  for (let i = 0; i < 5; i++) t.rect(2 + i, 6 + i, 8 - i * 2, 1, main);
+  t.rect(3, 3, 2, 2, light);
+});
+const icons = [
+  icon((t) => { t.oval(6, 6, 4.6, 4.6, '#e3b23f'); t.oval(5.5, 5.5, 3, 3, '#f6d776'); t.rect(5, 4, 2, 4, '#a9843f'); }),
+  icon((t) => { t.rect(5, 6, 2, 5, '#2c5a3a'); t.oval(3.5, 5, 2.6, 2, '#6fb04c'); t.oval(8.5, 4, 2.6, 2, '#3f7d46'); t.oval(6, 2.8, 2, 2, '#b9dd6a'); }),
+  icon((t) => { t.oval(6, 6.5, 3.6, 4.6, '#f6ecd4'); t.oval(5, 5, 1.4, 2, '#fffaf0'); }),
+  icon((t) => { for (const [x, y] of [[4, 4], [8, 6], [4, 8]]) { t.oval(x, y, 2, 2.4, '#b9713f'); t.set(x - 1, y - 1, '#e3c46a'); } }),
+  icon((t) => { t.oval(6, 8, 4.5, 3.4, '#a9843f'); t.rect(3, 5, 6, 3, '#c9a95c'); t.rect(4, 3, 4, 2, '#8d5c38'); t.rect(5, 1, 1, 2, '#6fb04c'); t.rect(6, 2, 2, 1, '#6fb04c'); }),
+  icon((t) => { t.oval(6, 6, 3, 3, '#ffd66b'); t.set(5, 5, '#fff3bd'); for (const [x, y] of [[6, 1], [6, 10], [1, 6], [10, 6], [2, 2], [9, 2], [2, 9], [9, 9]]) t.set(x, y, '#ffd66b'); }),
+  icon((t) => { t.oval(6, 6, 4.5, 4.5, '#f6e6a8'); for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (Math.hypot(x - 8, y - 4) < 4) t.d.fill(0, (y * 12 + x) * 4, (y * 12 + x) * 4 + 4); }),
+  heart('#d5533f', '#f6a08c'),
+  heart('#5a5068', '#7a708a'),
+];
+const iconSheet = image(icons.length * 12, 12);
+icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush()];
 const sheet = image(tiles.length * 16, 16);
@@ -633,4 +661,5 @@ const sprites = { farmhouse: house, shed, well, pond, tree, blossom, lantern, fe
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);
+out('sprites/icons.png', iconSheet);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());

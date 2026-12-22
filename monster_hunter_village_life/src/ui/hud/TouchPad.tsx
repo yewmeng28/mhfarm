@@ -1,32 +1,37 @@
 import { useEffect, useState, type PointerEvent } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
-import { padDirection } from '../../sim/interaction';
+import { clampToRadius, padDirection } from '../../sim/interaction';
 
-/** Drag from the centre to walk. Shown only on touch screens (see styles.css). */
+const REACH = 36;
+const DEAD_ZONE = 12;
+const IDLE = { knob: { x: 0, y: 0 }, direction: { x: 0, y: 0 }, held: false };
+
+/** A joystick: the knob follows the thumb. Shown only on touch screens (see styles.css). */
 export function TouchPad({ farm }: { farm: FarmUiStore }) {
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const [stick, setStick] = useState(IDLE);
+  const { knob, direction, held } = stick;
 
   const release = () => {
     farm.setPad({ x: 0, y: 0 });
-    setKnob({ x: 0, y: 0 });
+    setStick(IDLE);
   };
   const steer = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const direction = padDirection(
-      event.clientX - box.left - box.width / 2,
-      event.clientY - box.top - box.height / 2,
-      12,
-    );
-    farm.setPad(direction);
-    setKnob(direction);
+    const x = event.clientX - box.left - box.width / 2;
+    const y = event.clientY - box.top - box.height / 2;
+    const next = padDirection(x, y, DEAD_ZONE);
+    farm.setPad(next);
+    setStick({ knob: clampToRadius(x, y, REACH), direction: next, held: true });
   };
 
   useEffect(() => () => farm.setPad({ x: 0, y: 0 }), [farm]);
 
+  const lit = { up: direction.y < 0, down: direction.y > 0, left: direction.x < 0, right: direction.x > 0 };
+
   return (
     <div
-      className="pad"
-      aria-label="Movement pad"
+      className={held ? 'pad held' : 'pad'}
+      aria-label="Movement joystick"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture?.(event.pointerId);
         steer(event);
@@ -38,7 +43,10 @@ export function TouchPad({ farm }: { farm: FarmUiStore }) {
       onPointerCancel={release}
       onLostPointerCapture={release}
     >
-      <div className="knob" style={{ transform: `translate(${knob.x * 32}px, ${knob.y * 32}px)` }} />
+      {Object.entries(lit).map(([name, on]) => (
+        <span key={name} className={on ? `arrow ${name} lit` : `arrow ${name}`} />
+      ))}
+      <div className="knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
     </div>
   );
 }

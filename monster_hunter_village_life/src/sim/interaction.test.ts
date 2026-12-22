@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { padDirection } from './interaction';
+import { clampToRadius, padDirection } from './interaction';
 
 describe('touch pad', () => {
   it('ignores small movements', () => {
     expect(padDirection(3, 3, 12)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('keeps the knob inside the ring', () => {
+    expect(clampToRadius(3, 4, 10)).toEqual({ x: 3, y: 4 });
+    expect(clampToRadius(30, 40, 10)).toEqual({ x: 6, y: 8 });
   });
 
   it('snaps to eight directions', () => {

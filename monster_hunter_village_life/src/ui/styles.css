@@ -1,3 +1,10 @@
+:root {
+  --ink: #2b1f33;
+  --wood: #a9713f;
+  --cream: #f4e3b2;
+  --panel: rgb(43 36 56 / 92%);
+}
+
 html,
 body {
   margin: 0;
@@ -93,30 +100,191 @@ button {
   min-width: 200px;
   font: inherit;
   font-size: 16px;
-  color: #1f2d1f;
-  background: #f4e3b2;
-  border: 3px solid #8a5a2b;
+  font-weight: bold;
+  color: var(--ink);
+  background: linear-gradient(#f9ecc4, #e9ce92);
+  border: 3px solid var(--wood);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink), inset 0 0 0 2px #fbf3d8;
   cursor: pointer;
+}
+
+button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink), inset 0 0 0 2px #fbf3d8;
+}
+
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Read out by screen readers, but not drawn. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .hud header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px;
-}
-
-.hud header p {
-  margin: 0;
-  padding: 3px 12px;
-  background: #1f2d1f;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px
+    max(8px, env(safe-area-inset-left));
 }
 
 .hud button {
   min-width: 0;
   padding: 0 16px;
+}
+
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background-size: 216px 24px;
+  image-rendering: pixelated;
+}
+
+.status-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.status-panel.collapsed {
+  font-size: 12px;
+}
+
+.chips li,
+.order,
+.status,
+.message {
+  background: var(--panel);
+  border: 2px solid var(--wood);
+  border-radius: 10px;
+}
+
+.hud .summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 2px 12px 2px 8px;
+  font-size: inherit;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 35%);
+}
+
+.summary > span:not(.sr, .chevron),
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pill {
+  padding: 0 6px 0 2px;
+  border-radius: 8px;
+  background: #4a3f5e;
+}
+
+.chevron {
+  width: 6px;
+  height: 6px;
+  border: solid var(--cream);
+  border-width: 0 2px 2px 0;
+  transform: rotate(225deg);
+}
+
+.collapsed .chevron {
+  transform: rotate(45deg);
+}
+
+.chips {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  font-weight: bold;
+}
+
+.order {
+  width: 260px;
+  max-width: 100%;
+  padding: 6px 10px;
+}
+
+.order p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.order-title {
+  font-weight: bold;
+  color: var(--cream);
+}
+
+.bar {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #17111f;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: #8fcf5a;
+}
+
+.trust {
+  justify-content: space-between;
+}
+
+.trust > span {
+  display: inline-flex;
+}
+
+.order.urgent,
+.pill.urgent {
+  background: #7a2a2c;
+}
+
+.order.urgent {
+  border-color: #f08a52;
+}
+
+/* A square button with three bars. */
+.hud .menu-button {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 0;
+  background:
+    linear-gradient(var(--ink) 0 0) center 12px / 20px 3px no-repeat,
+    linear-gradient(var(--ink) 0 0) center center / 20px 3px no-repeat,
+    linear-gradient(var(--ink) 0 0) center 26px / 20px 3px no-repeat,
+    linear-gradient(#f9ecc4, #e9ce92);
 }
 
 .actions,
@@ -135,21 +303,27 @@ button {
 
 .status {
   margin: 0;
-  padding: 12px 16px;
-  background: #1f2d1f;
+  padding: 10px 16px;
 }
 
 .message {
   box-sizing: border-box;
   width: min(420px, 100% - 32px);
   padding: 12px;
-  background: #1f2d1f;
-  border: 3px solid #8a5a2b;
 }
 
 .message p {
   margin: 0 0 12px;
   line-height: 1.5;
+}
+
+kbd {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 12px;
+  color: var(--cream);
+  background: var(--ink);
+  border-radius: 4px;
 }
 
 /* Above the touch pad, so the two never overlap on a narrow screen. */
@@ -159,6 +333,7 @@ button {
   }
 }
 
+/* The joystick: a dark wooden ring with a knob that follows the thumb. */
 .pad {
   display: none;
   position: absolute;
@@ -167,18 +342,84 @@ button {
   width: 128px;
   height: 128px;
   border-radius: 50%;
-  background: rgb(31 45 31 / 60%);
-  border: 3px solid #f4e3b2;
+  background: radial-gradient(circle, rgb(43 36 56 / 85%) 55%, rgb(70 56 82 / 85%) 100%);
+  border: 4px solid var(--wood);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 2px #d9a866,
+    0 6px 12px rgb(0 0 0 / 35%);
+  opacity: 0.8;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pad.held {
+  opacity: 1;
+}
+
+.arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  pointer-events: none;
+}
+
+.arrow.up {
+  top: 3px;
+  left: 57px;
+  border-bottom-color: #8d80a6;
+}
+
+.arrow.down {
+  bottom: 3px;
+  left: 57px;
+  border-top-color: #8d80a6;
+}
+
+.arrow.left {
+  left: 3px;
+  top: 57px;
+  border-right-color: #8d80a6;
+}
+
+.arrow.right {
+  right: 3px;
+  top: 57px;
+  border-left-color: #8d80a6;
+}
+
+.arrow.up.lit {
+  border-bottom-color: #ffd66b;
+}
+
+.arrow.down.lit {
+  border-top-color: #ffd66b;
+}
+
+.arrow.left.lit {
+  border-right-color: #ffd66b;
+}
+
+.arrow.right.lit {
+  border-left-color: #ffd66b;
 }
 
 .knob {
   position: absolute;
-  inset: 40px;
+  inset: 36px;
   border-radius: 50%;
-  background: #f4e3b2;
+  background: radial-gradient(circle at 35% 30%, #fbf3d8, #e3c46a 55%, #a9713f);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 6px rgb(0 0 0 / 45%);
   pointer-events: none;
+}
+
+/* Springs back when released, but follows the thumb without lag. */
+.pad:not(.held) .knob {
+  transition: transform 150ms ease-out;
 }
 
 @media (any-pointer: coarse) {
@@ -194,10 +435,6 @@ button {
   .actions kbd {
     display: none;
   }
-}
-
-.hud header .urgent {
-  background: #8a2f2a;
 }
 
 /* Specific enough to win over the ordinary HUD button styles. */
@@ -283,11 +520,6 @@ button {
 }
 
 /* Keep controls clear of notches, rounded corners and the home bar. */
-.hud header {
-  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px
-    max(8px, env(safe-area-inset-left));
-}
-
 @media (any-pointer: coarse) {
   .pad {
     left: max(16px, env(safe-area-inset-left));
@@ -300,22 +532,25 @@ button {
   }
 }
 
-/* Phones: a compact header, so more of the farm shows. */
+/* Phones: a tighter panel, so more of the farm shows. */
 @media (max-width: 600px), (max-height: 500px) {
-  .hud header {
-    flex-wrap: nowrap;
-    align-items: flex-start;
+  .status-panel,
+  .status-panel.collapsed {
+    gap: 4px;
     font-size: 11px;
   }
 
-  .hud header p {
-    padding: 2px 8px;
+  .hud .summary {
+    min-height: 36px;
   }
 
-  .hud header button {
-    flex-shrink: 0;
-    font-size: 12px;
-    padding: 0 8px;
+  .order {
+    width: 230px;
+    padding: 3px 8px;
+  }
+
+  .order p {
+    margin: 0;
   }
 }
 
