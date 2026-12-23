@@ -1,4 +1,4 @@
-# Game Design Document — Monster Hunter: Village Life
+# Game Design Document — Touch Grass: Monster Harvest
 
 **Version:** 1.0 baseline  
 **Status:** Initial design baseline; details may be tuned during prototyping  

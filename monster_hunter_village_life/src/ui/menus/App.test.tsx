@@ -47,6 +47,12 @@ describe('main menu', () => {
 
   afterEach(() => act(() => root.unmount()));
 
+  it('shows the title, with its subtitle', () => {
+    const heading = container.querySelector('h1')!;
+    expect(heading.querySelector('img')?.alt).toBe('Touch Grass');
+    expect(heading.textContent).toBe('Monster Harvest');
+  });
+
   it('shows the disclaimer on the menu and in About / Credits', () => {
     expect(container.textContent).toContain(DISCLAIMER);
     click('About / Credits');

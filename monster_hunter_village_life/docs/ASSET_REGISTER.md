@@ -39,6 +39,7 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | mine-ground | `src/assets/tilesets/mine-ground.png` | Environment | Mine floor and cliffs | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: mining area and upgrades | None | Pending | Project original |
 | ore | `src/assets/sprites/ore.png` | Environment | Ore rocks and rockfall | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: mining area and upgrades | None | Pending | Project original |
 | plank | `src/assets/sprites/plank.png` | Environment | Pier planks | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: mining area and upgrades | None | Pending | Project original |
+| logo | `src/assets/sprites/logo.png` | UI | Title logo | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "Touch Grass", overgrown style | None | Pending | Project original |
 | tree | `src/assets/sprites/tree.png` | Environment | Tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 
 ## Conventions

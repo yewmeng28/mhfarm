@@ -3,11 +3,12 @@ import type { FarmUiStore } from '../../app/farmUiStore';
 import { lockLandscape } from '../../app/orientation';
 import type { GameStore } from '../../app/gameStore';
 import type { ScreenStore } from '../../app/screenStore';
-import { DISCLAIMER, WORKING_TITLE } from '../../content/branding';
+import { DISCLAIMER } from '../../content/branding';
 import type { Cloud } from '../../persistence/cloudSync';
 import type { SaveManager } from '../../persistence/saveManager';
 import { Hud } from '../hud/Hud';
 import { SavePanel } from './SavePanel';
+import { TitleGuests, TitleHeading } from './TitleScreen';
 
 interface Props {
   store: ScreenStore;
@@ -27,7 +28,8 @@ export function App({ store, farm, game, saves, cloud = null }: Props) {
 
   return (
     <main className="menu">
-      <h1>{WORKING_TITLE}</h1>
+      <TitleGuests />
+      <TitleHeading />
       {panel === 'saves' ? (
         <SavePanel saves={saves} cloud={cloud} onBack={() => setPanel(null)} />
       ) : panel === 'about' ? (

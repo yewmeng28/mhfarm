@@ -66,7 +66,7 @@ Use an original logo and title treatment.
 - Do not describe the game as an official release.
 - Do not claim Capcom approval or endorsement.
 
-The working title `Monster Hunter: Village Life` is subject to review against applicable naming and fan-content guidelines before release.
+The working title `Touch Grass: Monster Harvest` is subject to review against applicable naming and fan-content guidelines before release.
 
 ## 6. Mandatory disclaimer
 

@@ -821,3 +821,91 @@ textarea {
     bottom: calc(32px + var(--safe-bottom));
   }
 }
+
+/* Title screen. */
+.menu {
+  position: relative;
+  background: rgb(14 26 16 / 45%);
+}
+
+.menu > :not(.guests) {
+  position: relative;
+  z-index: 1;
+}
+
+.menu h1 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.menu h1 img {
+  width: min(600px, 94%);
+  image-rendering: pixelated;
+}
+
+.menu .subtitle {
+  font-size: 18px;
+  letter-spacing: 0.3em;
+  color: var(--cream);
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.guests {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* One frame of a monster's sheet, standing in a bottom corner and looking inwards. */
+.guest {
+  position: absolute;
+  bottom: 0;
+  width: 112px;
+  height: 88px;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  transform-origin: bottom left;
+}
+
+.guest:first-child {
+  left: 0;
+  transform: scale(3) translateX(112px) scaleX(-1);
+}
+
+.guest:last-child:not(:first-child) {
+  right: 0;
+  transform-origin: bottom right;
+  transform: scale(3);
+}
+
+/* Small screens: smaller letters, and a single guest so nothing is crowded. */
+.compact .menu h1 img {
+  width: min(330px, 80%);
+}
+
+.compact .menu .subtitle {
+  font-size: 12px;
+}
+
+.compact .guest:first-child {
+  transform: scale(1.4) translateX(112px) scaleX(-1);
+}
+
+.compact .guest:last-child:not(:first-child) {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  html:not(.compact) .guest:first-child {
+    transform: scale(2) translateX(112px) scaleX(-1);
+  }
+
+  html:not(.compact) .guest:last-child:not(:first-child) {
+    transform: scale(2);
+  }
+}

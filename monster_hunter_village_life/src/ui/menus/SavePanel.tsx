@@ -9,7 +9,7 @@ function download(text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'village-life-save.json';
+  link.download = 'touch-grass-save.json';
   link.click();
   URL.revokeObjectURL(url);
 }

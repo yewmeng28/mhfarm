@@ -1,4 +1,6 @@
-export const WORKING_TITLE = 'Monster Hunter: Village Life';
+export const TITLE = 'Touch Grass';
+export const SUBTITLE = 'Monster Harvest';
+export const WORKING_TITLE = `${TITLE}: ${SUBTITLE}`;
 
 /** Mandatory wording from docs/IP_COMPLIANCE.md section 6. Do not paraphrase. */
 export const DISCLAIMER =

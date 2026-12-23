@@ -1,4 +1,4 @@
-# Monster Hunter: Village Life
+# Touch Grass: Monster Harvest
 
 An unofficial, non-commercial, single-player Monster Hunter fan game focused on farming, creature care, ecology, exploration and village life.
 
@@ -52,7 +52,7 @@ Start with these documents:
 
 ## Working title
 
-**Monster Hunter: Village Life** is a working title only. Review naming and presentation against current applicable fan-content guidelines before public release.
+**Touch Grass: Monster Harvest** is a working title only. Review naming and presentation against current applicable fan-content guidelines before public release.
 
 ## Development workflow
 

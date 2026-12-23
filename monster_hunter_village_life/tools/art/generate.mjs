@@ -879,6 +879,54 @@ function oreRock(kind) {
   return t;
 }
 
+// ---------- title logo ----------
+
+const LETTERS = {
+  T: '11111 00100 00100 00100 00100 00100 00100', O: '01110 10001 10001 10001 10001 10001 01110',
+  U: '10001 10001 10001 10001 10001 10001 01110', C: '01111 10000 10000 10000 10000 10000 01111',
+  H: '10001 10001 10001 11111 10001 10001 10001', G: '01111 10000 10000 10111 10001 10001 01110',
+  R: '11110 10001 10001 11110 10100 10010 10001', A: '01110 10001 10001 11111 10001 10001 10001',
+  S: '01111 10000 10000 01110 00001 00001 11110',
+};
+
+/** "TOUCH GRASS" in leafy letters on soil, with grass sprouting from the tops. */
+function logo() {
+  const text = 'TOUCH GRASS', k = 3, gap = 3, sprout = 9;
+  const width = [...text].reduce((n, c) => n + (c === ' ' ? k * 3 : k * 5 + gap), 0) + 6;
+  const face = image(width, k * 7 + 6);
+  let x = 3;
+  for (const c of text) {
+    if (c === ' ') { x += k * 3; continue; }
+    LETTERS[c].split(' ').forEach((row, j) => [...row].forEach((bit, col) => {
+      if (bit !== '1') return;
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) {
+        const height = (j * k + b) / (k * 7);
+        face.set(x + col * k + a, 3 + j * k + b, height < 0.3 ? '#c6ec6e' : height < 0.65 ? '#7fc24a' : height < 0.85 ? '#4f9a3f' : '#8d5c3c');
+      }
+    }));
+    x += k * 5 + gap;
+  }
+  // a raised side under the letters, then the outline
+  const letters = image(face.w, face.h + 3);
+  for (let d = 3; d > 0; d--) {
+    for (let y = 0; y < face.h; y++) for (let i = 0; i < face.w; i++) if (face.has(i, y)) letters.set(i, y + d, '#5c3a27');
+  }
+  letters.paste(face, 0, 0);
+  letters.outline(INK);
+
+  const art = image(letters.w, letters.h + sprout);
+  art.paste(letters, 0, sprout);
+  const r = random(11);
+  for (let i = 2; i < art.w - 2; i++) {
+    let top = 0;
+    while (top < art.h && !art.has(i, top)) top++;
+    if (top > sprout + 5 || r() > 0.4) continue;
+    const length = 2 + Math.floor(r() * 6), lean = r() < 0.5 ? -1 : 1;
+    for (let n = 1; n <= length; n++) art.set(i + (n > length / 2 ? lean : 0), top - n + 1, n > length - 2 ? '#dcf58a' : '#63ad45');
+  }
+  return art;
+}
+
 // Frame order is mirrored in src/content/farmArt.ts.
 const tiles = [herb(1), herb(2), herb(3), wetSoil(), ...['lr', 'ud', 'rd', 'ld', 'ru', 'lu'].map(fence), bush(), ...['clearleaf', 'emberleaf'].flatMap((kind) => [1, 2, 3].map((stage) => herb(stage, kind)))];
 const sheet = image(tiles.length * 16, 16);
@@ -910,6 +958,7 @@ const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhous
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);
+out('sprites/logo.png', logo());
 out('sprites/icons.png', iconSheet);
 for (const [name, sheet] of Object.entries(monsterSheets())) out(`monsters/${name}.png`, sheet);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());
