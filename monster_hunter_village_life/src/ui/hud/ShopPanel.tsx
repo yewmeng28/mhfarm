@@ -62,11 +62,11 @@ function sections(state: GameState, game: GameStore): { title: string; items: It
       ],
     },
     {
-      title: 'Expansions',
+      title: 'Land',
       items: [
         ...EXPANSION_IDS.map((id): Item => {
-          const { name, effect, price, requires } = EXPANSIONS[id];
-          const base = { name, detail: effect };
+          const { deed, effect, price, requires } = EXPANSIONS[id];
+          const base = { name: deed, detail: effect };
           if (state.areas.includes(id)) return { ...base, note: 'Yours' };
           if (price === undefined) return { ...base, note: 'From the village board' };
           if (requires && !state.areas.includes(requires)) {

@@ -144,20 +144,33 @@ describe('main menu', () => {
     act(() => farm.setNear(placePrompt(game, 'crate')));
     click('Deliver 2 Pandan (80c) E');
     expect(game.get().money).toBe(170);
-    // A new order takes its place at once.
+    // The next one is posted in the morning.
+    expect(game.get().orders).toHaveLength(2);
+    expect(container.textContent).toContain('More orders in the morning');
+    act(() => game.sleep());
     expect(game.get().orders).toHaveLength(3);
   });
 
-  it('shows the sleep screen until clicked', () => {
+  it('holds the night back until the screen is dark, and names both days', () => {
     click('Start');
-    act(() => {
-      game.sleep();
-      farm.setSleeping(true);
-    });
+    vi.useFakeTimers();
+    act(() => farm.setSleeping(true, () => game.sleep()));
     const screen = container.querySelector<HTMLButtonElement>('.sleep')!;
-    expect(screen.textContent).toContain('Day 2');
+    expect(screen.textContent).toContain('Day 1 → Day 2');
+    expect(screen.textContent).toContain('06:00 → 06:00');
+    expect(game.get().minutes).toBe(360);
+    act(() => void vi.advanceTimersByTime(700));
+    expect(game.get().minutes).toBe(1800);
     act(() => screen.click());
     expect(container.querySelector('.sleep')).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('still passes the night if woken before the screen is dark', () => {
+    click('Start');
+    act(() => farm.setSleeping(true, () => game.sleep()));
+    act(() => container.querySelector<HTMLButtonElement>('.sleep')!.click());
+    expect(game.get().minutes).toBe(1800);
   });
 
   it('keeps the game going after missed orders', () => {
@@ -174,7 +187,7 @@ describe('main menu', () => {
 
   it('opens the honey grove from the village board', () => {
     click('Start');
-    act(() => game.load({ ...game.get(), money: 150, eggs: 6, produce: { herb: 5, clearleaf: 0, emberleaf: 0 } }));
+    act(() => game.load({ ...game.get(), money: 450, eggs: 20, produce: { herb: 15, clearleaf: 0, emberleaf: 0 } }));
     act(() => farm.setNear(placePrompt(game, 'board')));
     click('Read the village board E');
     const give = (name: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Give ${name}"]`)!.click());
@@ -201,13 +214,13 @@ describe('main menu', () => {
     expect(container.textContent).toContain('From the village board');
     expect(container.querySelector('[aria-label="Buy Honey grove"]')).toBeNull();
     expect(container.querySelector('[aria-label="Buy Fishing lake"]')).toBeNull();
-    act(() => game.load({ ...game.get(), areas: ['grove'], chapter: 1 }));
-    buy('Fishing lake');
-    expect(game.get().areas).toEqual(['grove', 'stream']);
-    expect(game.get().money).toBe(500);
+    act(() => game.load({ ...game.get(), areas: ['grove', 'stream'], chapter: 2 }));
+    buy('Pasture land');
+    expect(game.get().areas).toEqual(['grove', 'stream', 'pasture']);
+    expect(game.get().money).toBe(300);
     buy('Another hive');
     expect(game.get().hives).toHaveLength(3);
-    expect(game.get().money).toBe(350);
+    expect(game.get().money).toBe(150);
     expect(container.textContent).toContain('Needs the old mine');
     buy('Worm bait');
     expect(game.get().bait.worm).toBe(1);

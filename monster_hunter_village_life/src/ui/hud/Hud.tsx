@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
-import { MINUTES_PER_DAY } from '../../sim/clock';
 import { ChatPanel } from './ChatPanel';
 import { FlowerPanel } from './FlowerPanel';
 import { ShopPanel } from './ShopPanel';
@@ -17,10 +16,11 @@ interface Props {
 }
 
 export function Hud({ farm, game, onMenu }: Props) {
-  const { near, open, sleeping, area } = useSyncExternalStore(farm.subscribe, farm.get);
+  const { near, open, sleeping, running, area } = useSyncExternalStore(farm.subscribe, farm.get);
   const state = useSyncExternalStore(game.subscribe, game.get);
   const { minutes } = state;
   const wake = useCallback(() => farm.setSleeping(false), [farm]);
+  const darken = useCallback(() => farm.darken(), [farm]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -50,10 +50,13 @@ export function Hud({ farm, game, onMenu }: Props) {
         </button>
       </header>
       {sleeping ? (
-        <SleepScreen day={Math.floor(minutes / MINUTES_PER_DAY) + 1} onWake={wake} />
+        <SleepScreen minutes={minutes} onDark={darken} onWake={wake} />
       ) : (
         <>
           <TouchPad farm={farm} />
+          <button type="button" className="run-button" aria-pressed={running} onClick={() => farm.toggleRun()}>
+            Run
+          </button>
           {open?.id === 'shop' ? (
             <ShopPanel state={state} game={game} onClose={() => farm.close()} />
           ) : open?.id === 'village' ? (

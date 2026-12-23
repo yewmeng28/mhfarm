@@ -15,7 +15,7 @@ import type { Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -234,11 +234,19 @@ function toVersion8(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 9 added the village's chapters. A grove already bought counts as the first one done. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion9(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion8(raw);
   if (next.version !== 8) return next;
   const chapter = Array.isArray(next.areas) && next.areas.includes('grove') ? 1 : 0;
-  return { ...next, chapter, given: {}, version: SAVE_VERSION };
+  return { ...next, chapter, given: {}, version: 9 };
+}
+
+/** Version 10 made the lake the second chapter, so a lake already owned counts as that done. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion9(raw);
+  if (next.version !== 9) return next;
+  const ownsLake = Array.isArray(next.areas) && next.areas.includes('stream');
+  return { ...next, ...(ownsLake ? { chapter: 2, given: {} } : {}), version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>

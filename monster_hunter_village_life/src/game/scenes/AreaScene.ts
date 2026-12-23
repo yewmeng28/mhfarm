@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
 import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, villagerPrompt } from '../../app/prompts';
+import { BARRIERS } from '../../content/barriers';
 import { ROCKS } from '../../content/mine';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
@@ -23,7 +24,7 @@ import type { DevHooks } from '../devHooks';
 import { AreaLife } from '../entities/AreaLife';
 import { Player } from '../entities/Player';
 
-type Direction = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd';
+type Direction = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift';
 type Image = Phaser.GameObjects.Image;
 
 /** Whichever area the player is in, drawn from its map. Walking off an edge changes area. */
@@ -39,7 +40,7 @@ export class AreaScene extends Phaser.Scene {
   private cursor?: Phaser.GameObjects.Rectangle;
   private drawn?: GameState['plots'];
   private eggs: Image[] = [];
-  private barriers: { area: ExpansionId; image: Image }[] = [];
+  private barriers: { area: ExpansionId; image: Image; solid: Rect }[] = [];
   private notice?: Image;
   private visitor?: { state: Visitor; sprite: Phaser.GameObjects.Sprite; shadow: Image };
   // Pasture
@@ -138,11 +139,14 @@ export class AreaScene extends Phaser.Scene {
     const solids = [...solidsFor(map, planked), ...this.extraSolids()];
     // The cart's footprint is moved along with it.
     if (this.cart) solids.push(this.cart.solid);
+    // Gates stop the player until the land is theirs: see moveBarriers().
+    solids.push(...this.barriers.map(({ solid }) => solid));
+    this.moveBarriers();
     this.player = new Player(this, spawn, solids, farmBounds);
 
     // No key capture, so arrow keys still behave normally on the menus.
     this.keys = this.input.keyboard!.addKeys(
-      { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' },
+      { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' },
       false,
     ) as Record<Direction, Phaser.Input.Keyboard.Key>;
 
@@ -156,14 +160,14 @@ export class AreaScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    const { up, down, left, right, w, a, s, d } = this.keys;
+    const { up, down, left, right, w, a, s, d, shift } = this.keys;
     const dx = Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown);
     const dy = Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown);
     const pad = this.ui.getPad();
     const still = this.ui.get().open !== null || this.ui.get().sleeping;
     const moveX = still ? 0 : dx || pad.x;
     const moveY = still ? 0 : dy || pad.y;
-    this.player.update(moveX, moveY, delta / 1000);
+    this.player.update(moveX, moveY, delta / 1000, shift.isDown || this.ui.get().running);
 
     const exit = exitAt(this.area, this.player.position);
     // Home is always open; the rest must have been bought.
@@ -200,6 +204,10 @@ export class AreaScene extends Phaser.Scene {
     if (!about) return;
     const { look } = VILLAGERS[state.who!]!;
     sprite.x = shadow.x = Math.round(state.x);
+    // They step into view beside the gate.
+    const seen = Math.min(1, (ROAD_END - state.x) / 16);
+    sprite.setAlpha(seen);
+    shadow.setAlpha(seen);
     if (state.x === before.x || state.who !== before.who) {
       sprite.anims.stop();
       sprite.setFrame(look * 4 * PLAYER_FRAME.columns);
@@ -227,12 +235,11 @@ export class AreaScene extends Phaser.Scene {
     }
     // Outlines the plot the player is standing on.
     this.cursor = this.add.rectangle(0, 0, TILE, TILE).setOrigin(0).setStrokeStyle(1, 0xf4e3b2).setVisible(false);
-    this.barriers = [
-      { area: 'pasture', image: this.add.image(20 * TILE, 22, 'barrier').setOrigin(0.5, 1).setDepth(20) },
-      { area: 'mine', image: this.add.image(10, 10 * TILE + 2, 'barrier-side').setOrigin(0.5, 1).setDepth(10 * TILE) },
-      { area: 'stream', image: this.add.image(AREA_WIDTH - 10, 10 * TILE + 2, 'barrier-side').setOrigin(0.5, 1).setDepth(10 * TILE) },
-      { area: 'grove', image: this.add.image(14 * TILE, AREA_HEIGHT - 4, 'barrier').setOrigin(0.5, 1).setDepth(AREA_HEIGHT) },
-    ];
+    this.barriers = BARRIERS.map(({ area, sprite, x, y, depth, solid }) => ({
+      area,
+      image: this.add.image(x, y, sprite).setOrigin(0.5, 1).setDepth(depth),
+      solid: { ...solid },
+    }));
     this.eggs = EGG_SPOTS.map(({ x, y }) => this.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
     const board = farmMap.objects.find((o) => o.key === 'board')!;
     this.notice = this.add.image(board.x * TILE, board.y * TILE - 32, 'notice').setOrigin(0.5, 1).setDepth(10_000);
@@ -253,6 +260,16 @@ export class AreaScene extends Phaser.Scene {
       }
     }
     this.drawVisitor(0);
+  }
+
+  /** Shows the gates still shut and takes the rest out of the way. */
+  private moveBarriers(): void {
+    const { areas } = this.gameStore.get();
+    for (const { area, image, solid } of this.barriers) {
+      const open = areas.includes(area);
+      image.setVisible(!open);
+      solid.x = open ? -1000 : BARRIERS.find((b) => b.area === area)!.solid.x;
+    }
   }
 
   private createGrove(): void {
@@ -277,7 +294,7 @@ export class AreaScene extends Phaser.Scene {
     const state = this.gameStore.get();
     if (this.area.id === 'farm') {
       this.eggs.forEach((egg, i) => egg.setVisible(i < state.nestEggs));
-      for (const { area, image } of this.barriers) image.setVisible(!state.areas.includes(area));
+      this.moveBarriers();
       // Hangs over the board while there is something to hand in.
       const boardY = farmMap.objects.find((o) => o.key === 'board')!.y * TILE;
       this.notice?.setVisible(canGive(state)).setY(boardY - 30 + Math.round(Math.sin(this.time.now / 300)));
@@ -377,8 +394,8 @@ export class AreaScene extends Phaser.Scene {
   }
 
   private sleep(): void {
-    this.gameStore.sleep();
-    this.ui.setSleeping(true);
+    // Nothing moves on until the screen is dark.
+    this.ui.setSleeping(true, () => this.gameStore.sleep());
   }
 
   private drawPlots(plots: GameState['plots']): void {

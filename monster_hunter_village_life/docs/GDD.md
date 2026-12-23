@@ -367,7 +367,7 @@ Players can sell crops, creature products, gathered materials and crafted goods.
 
 *Added 2026-12-22 at the project owner's request.*
 
-The village keeps **three orders open at once**, for crops, eggs, milk, fish, honey or ore, each due by a stated date. A delivered or missed order is replaced immediately. Delivering pays money and raises trust. **A missed order is simply lost and costs one point of trust.** Nothing else is taken, and the game can never be lost.
+The village keeps **three orders open at once**, for crops, eggs, milk, fish, honey or ore, each due by a stated date. A delivered or missed order is replaced the next morning. Delivering pays money and raises trust. **A missed order is simply lost and costs one point of trust.** Nothing else is taken, and the game can never be lost.
 
 Trust runs from 0 to 5 hearts and earns better orders: Newcomer (0–1), Trusted (2–3, larger and better paid) and Favourite (4–5, larger again). Deadlines do not run while the game is closed, and rush orders are only offered when the player can meet them.
 
@@ -393,7 +393,7 @@ The first two draw on Southeast Asian lore: **Tengguli** (Sunda pangolin, honey 
 
 The shed is a shop for seeds (Pandan, Butterfly Pea, Chilli), fertiliser, fishing bait (worm: faster bites; glow: more Golden Carp) and expansions.
 
-Progression: the game starts with crops and eggs. The **honey grove** (200c) is bought first, then the **pasture** (350c) or the **fishing lake** (500c), in either order. The mushroom hollow and bug thicket come later. Orders only ask for what the player can produce. Saves made before this keep the areas they already had.
+Progression: the game starts with crops and eggs. The village opens the **honey grove** and later the **fishing lake** (§12.10); land for the **pasture** and **old mine** is bought at the shed. The mushroom hollow and bug thicket come later. Orders only ask for what the player can produce. Saves made before this keep the areas they already had.
 
 **Honey:** flowers planted beside a hive decide its honey and double the harvest: none gives wild honey, and jasmine, hibiscus and torch ginger each give their own.
 
@@ -420,6 +420,10 @@ Proposed, not yet agreed: a second milk animal, such as a goat, in the same past
 The village board posts one project at a time. The player hands in goods and coins, a little at a time if they like, and finishing it opens something new. **Chapter 1, Homestead** (5 Pandan, 6 eggs, 100c) opens the honey grove, which is no longer sold at the shed.
 
 By day, whoever has an order open walks up the road and waits by the crate. They can be talked to, and handed their goods if the player has them.
+
+**Chapter 2, Still water** (20 Pandan, 24 eggs, 12 wild honey, 900c) opens the fishing lake.
+
+*Pacing, agreed 2026-12-23:* the pasture (700c) and old mine (1400c) are bought as land at the shed. No monster encounter gates an area. Delivered or missed orders are replaced the next morning. Gates across paths to land not yet owned cannot be walked through, and the player can run.
 
 Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 

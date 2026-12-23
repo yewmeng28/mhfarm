@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { GameState } from '../../app/gameStore';
 import { itemName } from '../../app/prompts';
 import { isCompact } from '../../app/stage';
-import { MAX_TRUST } from '../../content/balance';
+import { MAX_ORDERS, MAX_TRUST } from '../../content/balance';
 import { CROP_IDS, CROPS } from '../../content/crops';
 import { HONEY, HONEY_IDS } from '../../content/honey';
 import { ORE_IDS, ORES } from '../../content/mine';
@@ -121,6 +121,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
                 );
               })}
             </ul>
+            {orders.length < MAX_ORDERS && <p className="next-orders">More orders in the morning</p>}
             <p className="trust">
               <span role="img" aria-label={`Trust ${trust} of ${MAX_TRUST}`}>
                 {Array.from({ length: MAX_TRUST }, (_, i) => (

@@ -60,8 +60,8 @@ export const rockfallPrompt: Prompt = { id: 'rockfall', label: 'Rockfall: dig de
 /** Shown at the edge of the farm where an expansion has not been bought. */
 export function lockedPrompt(id: ExpansionId): Prompt {
   const { name, price } = EXPANSIONS[id];
-  const how = price === undefined ? 'help the village open it (see the board)' : `buy it at the shed (${price}c)`;
-  return { id: `locked-${id}`, label: `${name}: ${how}` };
+  const label = price === undefined ? `${name}: help the village open it (see the board)` : `Not your land yet: buy it at the shed (${price}c)`;
+  return { id: `locked-${id}`, label };
 }
 
 export function hivePrompt(game: GameStore, index: number, chooseFlowers: () => void): Prompt {

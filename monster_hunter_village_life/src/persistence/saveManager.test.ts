@@ -86,7 +86,7 @@ describe('saving', () => {
   it('brings a version 1 save up to date, keeping its crops', () => {
     const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
     const save = parseSave(old);
-    expect(save).toMatchObject({ version: 9, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
+    expect(save).toMatchObject({ version: 10, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
     expect(save.plots['3,11']?.stage).toBe(2);
     expect(save.hens).toHaveLength(4);
     expect(save.orders[0]!.dueAt).toBeGreaterThan(3000);
@@ -116,7 +116,7 @@ describe('saving', () => {
   it('brings a version 2 save up to date, keeping its progress', () => {
     const { fish: _fish, honey: _honey, hives: _hives, orders: _orders, ...old } = beforeShop();
     const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
-    expect(save).toMatchObject({ version: 9, money: 777, fish: 0, honey: { wild: 0 }, areas: [] });
+    expect(save).toMatchObject({ version: 10, money: 777, fish: 0, honey: { wild: 0 }, areas: [] });
     expect(save.hives).toHaveLength(2);
   });
 
@@ -133,14 +133,21 @@ describe('saving', () => {
     expect(parseSave(JSON.stringify({ ...old, version: 8, savedAt: 0 }))).toMatchObject({ chapter: 0, areas: [] });
   });
 
+  it('counts a lake already owned as the second chapter done', () => {
+    const state = createGameStore().get();
+    const save = parseSave(JSON.stringify({ ...state, areas: ['grove', 'stream'], chapter: 1, given: { egg: 3 }, version: 9, savedAt: 0 }));
+    expect(save).toMatchObject({ chapter: 2, given: {} });
+  });
+
   it('keeps the single order from a version 3 save and fills the rest', () => {
     const { orders, ...old } = beforeShop();
     const save = parseSave(JSON.stringify({ ...old, order: { ...orders[0]!, reward: 999 }, version: 3, savedAt: 0 }));
     expect(save.orders).toHaveLength(1);
     const game = createGameStore();
     game.load(save);
-    expect(game.get().orders).toHaveLength(3);
     expect(game.get().orders[0]?.reward).toBe(999);
+    game.sleep();
+    expect(game.get().orders).toHaveLength(3);
   });
 
   it('lets players who already had the grove and lake keep them', () => {

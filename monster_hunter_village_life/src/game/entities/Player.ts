@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PLAYER_FRAME } from '../../content/farmArt';
-import { facingFor, move, type Facing, type Point, type Rect } from '../../sim/movement';
+import { facingFor, move, SPRINT, type Facing, type Point, type Rect } from '../../sim/movement';
 
 const FACINGS: Facing[] = ['down', 'left', 'right', 'up'];
 
@@ -29,8 +29,10 @@ export class Player {
     this.sprite = scene.add.sprite(spawn.x, spawn.y, 'farmer', 0).setOrigin(0.5, 1).setDepth(spawn.y);
   }
 
-  update(dx: number, dy: number, seconds: number): void {
-    const next = move(this.position, dx, dy, seconds, this.solids, this.bounds);
+  update(dx: number, dy: number, seconds: number, running = false): void {
+    const pace = running ? SPRINT : 1;
+    const next = move(this.position, dx, dy, seconds * pace, this.solids, this.bounds);
+    this.sprite.anims.timeScale = pace;
     const moved = next.x !== this.position.x || next.y !== this.position.y;
     this.position = next;
     this.facing = facingFor(dx, dy, this.facing);

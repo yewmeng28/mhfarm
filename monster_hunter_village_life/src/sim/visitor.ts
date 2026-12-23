@@ -8,9 +8,9 @@ export interface Visitor {
   x: number;
 }
 
-/** Where they stand, on the road beside the crate, and where they come from, off the east edge. */
+/** Where they stand, on the road beside the crate, and where they step in, short of the east gate. */
 export const VISIT_SPOT = { x: 310, y: 143 };
-export const ROAD_END = 468;
+export const ROAD_END = 424;
 /** Pixels per second. */
 const PACE = 40;
 

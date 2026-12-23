@@ -76,7 +76,8 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
     next = husbandry.newDay(next, away);
     if (next.areas.includes('pasture')) next = dairy.newDay(next, away);
   }
-  return next;
+  // The day's new orders.
+  return mornings > 0 ? orders.fillOrders(next, now) : next;
 }
 
 /** The seed that will be planted: the chosen one if there is any left, else another. */
@@ -122,8 +123,7 @@ export function createGameStore() {
       if (minutes > 0) update(pass(state, minutes, true));
     },
     sleep: () => act((s) => pass(s, nextMorning(s.minutes) - s.minutes, false)),
-    // Older saves may have free places for orders.
-    load: (saved: GameState) => update(orders.fillOrders({ ...saved }, saved.minutes)),
+    load: (saved: GameState) => update({ ...saved }),
     reset: () => update(newGame()),
 
     plant: (plot: string) =>
@@ -170,8 +170,8 @@ export function createGameStore() {
 
     strike: (index: number) => act((s) => mining.strike(s, index)),
 
-    give: (gift: village.Gift) => act((s) => village.give(s, gift, s.minutes)),
-    deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes)),
+    give: (gift: village.Gift) => act((s) => village.give(s, gift)),
+    deliver: (index: number) => act((s) => orders.deliver(s, index)),
 
     buySeed: (id: CropId) =>
       act((s) =>

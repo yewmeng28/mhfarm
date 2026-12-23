@@ -5,6 +5,8 @@ export type Facing = 'down' | 'left' | 'right' | 'up';
 
 /** Pixels per second. */
 export const SPEED = 72;
+/** Running covers ground this much faster. */
+export const SPRINT = 1.7;
 /** The space the player's feet take up; the position is its bottom centre. */
 export const FEET = { width: 10, height: 6 };
 const MAX_STEP = 2;

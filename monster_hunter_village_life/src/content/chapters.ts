@@ -14,8 +14,15 @@ export const CHAPTERS: Chapter[] = [
   {
     title: 'Homestead',
     story: 'The bridge to the honey grove has fallen in. Feed the workers and pay for the timber, and they will mend it.',
-    needs: { herb: 5, egg: 6, coins: 100 },
+    needs: { herb: 15, egg: 20, coins: 400 },
     opens: 'grove',
     done: 'The bridge is mended. The honey grove is yours to tend.',
+  },
+  {
+    title: 'Still water',
+    story: 'The old jetty on the lake has rotted. The builders want feeding, honey for their sweets, and new timber.',
+    needs: { herb: 20, egg: 24, wild: 12, coins: 900 },
+    opens: 'stream',
+    done: 'The jetty stands again. The lake is open for fishing.',
   },
 ];

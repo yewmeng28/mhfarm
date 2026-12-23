@@ -5,26 +5,36 @@ import { VILLAGERS } from '../content/villagers';
 import { canGive, give, requirements } from './village';
 import { hasArrived, orderFrom, ROAD_END, VISIT_SPOT, walk, wantedVisitor, type Visitor } from './visitor';
 
-const stocked = (): GameState => ({ ...newGame(), money: 300, eggs: 10, produce: { herb: 3, clearleaf: 0, emberleaf: 0 } });
+const stocked = (): GameState => ({ ...newGame(), money: 500, eggs: 24, produce: { herb: 9, clearleaf: 0, emberleaf: 0 } });
 
 describe('the village project', () => {
   it('takes only what it needs, a little at a time', () => {
-    const eggs = give(stocked(), 'egg', 0);
-    expect(eggs).toMatchObject({ eggs: 4, given: { egg: 6 }, chapter: 0 });
-    expect(give(eggs, 'egg', 0)).toBe(eggs);
+    const eggs = give(stocked(), 'egg');
+    expect(eggs).toMatchObject({ eggs: 4, given: { egg: 20 }, chapter: 0 });
+    expect(give(eggs, 'egg')).toBe(eggs);
 
-    const herbs = give(eggs, 'herb', 0);
+    const herbs = give(eggs, 'herb');
     expect(herbs.produce.herb).toBe(0);
-    expect(requirements(herbs).find((r) => r.gift === 'herb')).toMatchObject({ given: 3, need: 5, have: 0 });
-    expect(give(herbs, 'herb', 0)).toBe(herbs);
+    expect(requirements(herbs).find((r) => r.gift === 'herb')).toMatchObject({ given: 9, need: 15, have: 0 });
+    expect(give(herbs, 'herb')).toBe(herbs);
   });
 
   it('opens the honey grove when the last of it arrives', () => {
-    let state = give(give({ ...stocked(), produce: { herb: 8, clearleaf: 0, emberleaf: 0 } }, 'egg', 0), 'herb', 0);
+    let state = give(give({ ...stocked(), produce: { herb: 18, clearleaf: 0, emberleaf: 0 } }, 'egg'), 'herb');
     expect(state.areas).toEqual([]);
-    state = give(state, 'coins', 0);
-    expect(state).toMatchObject({ money: 200, chapter: 1, given: {}, areas: ['grove'] });
+    state = give(state, 'coins');
+    expect(state).toMatchObject({ money: 100, chapter: 1, given: {}, areas: ['grove'] });
     expect(state.produce.herb).toBe(3);
+    // The next chapter is posted at once.
+    expect(requirements(state).map((r) => r.gift)).toEqual(['herb', 'egg', 'wild', 'coins']);
+  });
+
+  it('opens the lake with the second chapter, and then has nothing more', () => {
+    const state = [...(['herb', 'egg', 'wild', 'coins'] as const)].reduce(give, {
+      ...stocked(), areas: ['grove'] as GameState['areas'], chapter: 1, money: 900, eggs: 24,
+      produce: { herb: 20, clearleaf: 0, emberleaf: 0 }, honey: { wild: 12, jasmine: 0, hibiscus: 0, torch: 0 },
+    });
+    expect(state).toMatchObject({ chapter: 2, areas: ['grove', 'stream'] });
     expect(canGive(state)).toBe(false);
     expect(requirements(state)).toEqual([]);
   });
@@ -46,7 +56,7 @@ describe('villagers', () => {
     for (let i = 0; i < 40; i++) {
       for (const order of state.orders) expect(VILLAGERS[order.client], order.client).toBeDefined();
       state = { ...state, orders: [], orderCount: state.orderCount + 1 };
-      state.orders = give({ ...state, eggs: 99, money: 9999, produce: { herb: 99, clearleaf: 0, emberleaf: 0 } }, 'egg', 0).orders;
+      state.orders = give({ ...state, eggs: 99, money: 9999, produce: { herb: 99, clearleaf: 0, emberleaf: 0 } }, 'egg').orders;
     }
   });
 

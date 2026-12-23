@@ -17,20 +17,30 @@ export interface FarmUi {
   open: Prompt | null;
   /** The sleep screen is showing. */
   sleeping: boolean;
+  /** The run button is switched on. */
+  running: boolean;
   /** Name of the area the player is in. */
   area: string;
 }
 
-const EMPTY: FarmUi = { near: null, open: null, sleeping: false, area: 'Farm' };
+const EMPTY: FarmUi = { near: null, open: null, sleeping: false, running: false, area: 'Farm' };
 
 /** Shared by the farm scene and the React HUD. */
 export function createFarmUiStore() {
   let state = EMPTY;
   let pad: Point = { x: 0, y: 0 };
   const listeners = new Set<() => void>();
+  /** The night, waiting for the screen to be dark. */
+  let night: (() => void) | undefined;
   const update = (next: FarmUi) => {
     state = next;
     listeners.forEach((listener) => listener());
+  };
+
+  const darken = () => {
+    const apply = night;
+    night = undefined;
+    apply?.();
   };
 
   return {
@@ -53,8 +63,15 @@ export function createFarmUiStore() {
     interactAlt(): void {
       if (!state.open) state.near?.alt?.act();
     },
-    setSleeping(sleeping: boolean): void {
+    /** `apply` moves the game on; it runs once the screen is dark, or on waking if sooner. */
+    setSleeping(sleeping: boolean, apply?: () => void): void {
+      if (sleeping) night = apply;
+      else darken();
       if (sleeping !== state.sleeping) update({ ...state, sleeping });
+    },
+    darken,
+    toggleRun(): void {
+      update({ ...state, running: !state.running });
     },
     /** Opens a panel from a prompt's extra action. */
     show(prompt: Prompt): void {
@@ -70,7 +87,7 @@ export function createFarmUiStore() {
     },
     reset(area = EMPTY.area): void {
       pad = { x: 0, y: 0 };
-      update({ ...EMPTY, area });
+      update({ ...EMPTY, area, running: state.running });
     },
   };
 }

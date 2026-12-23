@@ -1,6 +1,6 @@
 /**
  * Orders with due dates. A missed one is lost and costs some trust, nothing more.
- * Trust earns bigger, better paid orders.
+ * Trust earns bigger, better paid orders. New ones are posted in the morning.
  */
 import { FERTILISER_PRICE, MAX_ORDERS, MAX_TRUST, PRICES, TRUST_TIERS, URGENT_MINUTES } from '../content/balance';
 import { CROPS, CROP_IDS, type CropId } from '../content/crops';
@@ -163,18 +163,15 @@ export function takeStock<S extends Business>(state: S, item: Item, amount: numb
   return item === 'milk' ? { ...state, milk: left } : { ...state, fish: left };
 }
 
-export function deliver<S extends Business>(state: S, index: number, now: number): S {
+export function deliver<S extends Business>(state: S, index: number): S {
   const order = state.orders[index];
   if (!order || !canDeliver(state, order)) return state;
-  return fillOrders(
-    {
-      ...takeStock(state, order.item, order.quantity),
-      orders: state.orders.filter((_, i) => i !== index),
-      money: state.money + order.reward,
-      trust: Math.min(MAX_TRUST, state.trust + 1),
-    },
-    now,
-  );
+  return {
+    ...takeStock(state, order.item, order.quantity),
+    orders: state.orders.filter((_, i) => i !== index),
+    money: state.money + order.reward,
+    trust: Math.min(MAX_TRUST, state.trust + 1),
+  };
 }
 
 /** Each late order is lost and costs a point of trust. */
@@ -182,5 +179,5 @@ export function expire<S extends Business>(state: S, now: number): S {
   const orders = state.orders.filter((order) => now <= order.dueAt);
   const missed = state.orders.length - orders.length;
   if (missed === 0) return state;
-  return fillOrders({ ...state, orders, trust: Math.max(0, state.trust - missed) }, now);
+  return { ...state, orders, trust: Math.max(0, state.trust - missed) };
 }

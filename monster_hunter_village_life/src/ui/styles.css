@@ -311,6 +311,11 @@ button:focus-visible {
   color: var(--cream);
 }
 
+.order .next-orders {
+  margin: 0 0 4px;
+  opacity: 0.8;
+}
+
 .order .trust {
   display: flex;
   align-items: center;
@@ -716,6 +721,35 @@ button:disabled {
   color: var(--cream);
 }
 
+/* Beside the joystick on touch screens; keyboards hold Shift. */
+.hud .run-button {
+  display: none;
+  position: absolute;
+  left: 160px;
+  bottom: 28px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  font-size: 13px;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.hud .run-button[aria-pressed='true'] {
+  color: var(--cream);
+  background: #4c7a3a;
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  .hud .run-button {
+    display: block;
+    pointer-events: auto;
+    left: calc(max(16px, var(--safe-left)) + 144px);
+    bottom: calc(28px + var(--safe-bottom));
+  }
+}
+
 /* The shed shop. */
 .hud .shop {
   position: absolute;
@@ -737,9 +771,13 @@ button:disabled {
 .hud .shop header {
   position: sticky;
   top: 0;
+  /* Above the see-through text and dimmed buttons scrolling beneath it. */
+  z-index: 1;
   align-items: center;
-  padding: 8px 0;
+  margin: 0 -12px;
+  padding: 8px 12px;
   background: #2b2438;
+  border-bottom: 2px solid var(--wood);
 }
 
 .shop h2,

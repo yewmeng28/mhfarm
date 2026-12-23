@@ -53,12 +53,12 @@ describe('orders', () => {
     expect(fillOrders(open, 360)).toBe(open);
   });
 
-  it('pays for a delivery and replaces it straight away', () => {
-    expect(deliver(open, 0, 360)).toBe(open);
-    const done = deliver({ ...open, produce: { ...none, herb: 3 }, trust: 2 }, 0, 360);
+  it('pays for a delivery, leaving its place empty until more are posted', () => {
+    expect(deliver(open, 0)).toBe(open);
+    const done = deliver({ ...open, produce: { ...none, herb: 3 }, trust: 2 }, 0);
     expect(done).toMatchObject({ produce: { herb: 1 }, money: 80, trust: 3 });
-    expect(done.orders).toHaveLength(3);
-    expect(done.orders[0]?.item).toBe('egg');
+    expect(done.orders.map((o) => o.item)).toEqual(['egg', 'herb']);
+    expect(fillOrders(done, 1800).orders).toHaveLength(3);
   });
 
   it('lists what is ready, soonest due first', () => {
@@ -72,7 +72,7 @@ describe('orders', () => {
     // By then the eggs are late; the herbs have another day or two.
     const late = expire({ ...open, trust: 4, money: 50 }, 3 * 1440 + 1);
     expect(late).toMatchObject({ trust: 3, money: 50 });
-    expect(late.orders).toHaveLength(3);
+    expect(late.orders).toHaveLength(2);
     expect(expire(open, 30 * 1440).trust).toBe(0);
   });
 
