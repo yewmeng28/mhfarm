@@ -14,23 +14,30 @@ const SHADOWS: Partial<Record<Animal['texture'], string>> = {
 
 /** Draws an area's ambient animals and moves them each frame. */
 export class AreaLife {
-  private readonly animals: { kind: Animal; state: Wanderer; sprite: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image }[];
+  private animals: { kind: Animal; state: Wanderer; sprite: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image }[];
   private readonly cat?: Phaser.GameObjects.Sprite;
   private time = 0;
 
-  constructor(scene: Phaser.Scene, animals: Animal[], withCat: boolean) {
-    this.animals = animals.map((kind) => {
-      const state = createWanderer(kind.area, Math.random);
-      const frame = kind.variant * ANIMAL_SHEETS[kind.texture].columns;
-      const cast = SHADOWS[kind.texture];
-      const shadow = cast ? scene.add.image(state.x, state.y - 1, cast).setDepth(0.5) : undefined;
-      const sprite = scene.add.sprite(state.x, state.y, kind.texture, frame).setOrigin(0.5, 1);
-      return { kind, state, sprite, shadow };
-    });
+  constructor(private readonly scene: Phaser.Scene, animals: Animal[], withCat: boolean) {
+    this.animals = [];
+    animals.forEach((kind) => this.add(kind));
     if (withCat) {
       scene.add.image(CAT.x, CAT.y - 1, 'shadow').setDepth(CAT.depth - 0.5);
       this.cat = scene.add.sprite(CAT.x, CAT.y, 'cat', 0).setOrigin(0.5, 1).setDepth(CAT.depth);
     }
+  }
+
+  add(kind: Animal): void {
+    const state = createWanderer(kind.area, Math.random);
+    const frame = kind.variant * ANIMAL_SHEETS[kind.texture].columns;
+    const cast = SHADOWS[kind.texture];
+    const shadow = cast ? this.scene.add.image(state.x, state.y - 1, cast).setDepth(0.5) : undefined;
+    const sprite = this.scene.add.sprite(state.x, state.y, kind.texture, frame).setOrigin(0.5, 1);
+    this.animals.push({ kind, state, sprite, shadow });
+  }
+
+  count(texture: Animal['texture']): number {
+    return this.animals.filter(({ kind }) => kind.texture === texture).length;
   }
 
   /** The hen within reach, by its place in the game's list of hens. */
@@ -46,9 +53,9 @@ export class AreaLife {
     return found;
   }
 
-  /** Where the Mossoa stands, if this area has one. */
-  get mossoa(): Point | null {
-    return this.animals.find(({ kind }) => kind.texture === 'mossoa')?.state ?? null;
+  /** Where each Mossoa stands, in the order of the herd. */
+  get mossoas(): Point[] {
+    return this.animals.filter(({ kind }) => kind.texture === 'mossoa').map(({ state }) => state);
   }
 
   update(seconds: number, player: Point): void {

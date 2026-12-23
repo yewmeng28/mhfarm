@@ -12,10 +12,10 @@ import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
 import { VILLAGERS } from '../../content/villagers';
 import mineMap from '../../content/mineMap.json';
-import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
+import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, mossoaAnimal, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
 import { farmMap, farmPlots, farmTiles, FRAME, PLAYER_FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
-import { EGG_SPOTS } from '../../content/farmLife';
+import { EGG_SPOTS, henAnimal } from '../../content/farmLife';
 import { cameraFor } from '../../sim/camera';
 import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
@@ -47,7 +47,7 @@ export class AreaScene extends Phaser.Scene {
   private notice?: Image;
   private visitor?: { state: Visitor; sprite: Phaser.GameObjects.Sprite; shadow: Image };
   // Pasture
-  private milkSign?: Image;
+  private milkSigns: Image[] = [];
   // Grove
   private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
   // Mine
@@ -98,7 +98,7 @@ export class AreaScene extends Phaser.Scene {
     this.fishing = IDLE;
     this.bobber = undefined;
     this.landed = undefined;
-    this.milkSign = undefined;
+    this.milkSigns = [];
     this.notice = undefined;
     this.visitor = undefined;
 
@@ -109,7 +109,6 @@ export class AreaScene extends Phaser.Scene {
     if (id === 'farm') this.createFarm();
     if (id === 'farm') this.addRipples(POND_RIPPLES, farmMap.objects.find((o) => o.key === 'pond')!.y * TILE + 0.01);
     if (id === 'grove') this.createGrove();
-    if (id === 'pasture') this.milkSign = this.add.image(0, 0, 'milk-bottle').setOrigin(0.5, 1).setDepth(10_000);
     const { pier, hives } = this.gameStore.get();
     if (id === 'stream') {
       for (const cell of pierCells(pier)) {
@@ -144,6 +143,7 @@ export class AreaScene extends Phaser.Scene {
 
     const bees = id === 'grove' ? HIVE_SPOTS.slice(0, hives.length).flatMap(beesFor) : [];
     this.life = new AreaLife(this, [...this.area.animals, ...bees], id === 'farm');
+    this.stock();
     // Without an arrival edge: the farmhouse door, or elsewhere the way in.
     const spawn =
       (this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : Object.values(this.area.entries)[0]!);
@@ -203,6 +203,20 @@ export class AreaScene extends Phaser.Scene {
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.redraw();
     this.ui.setNear(this.promptHere());
+  }
+
+  /** Brings the animals on screen up to the number owned, including any just bought. */
+  private stock(): void {
+    const { hens, mossoas } = this.gameStore.get();
+    if (this.area.id === 'farm') {
+      for (let i = this.life.count('hen'); i < hens.length; i++) this.life.add(henAnimal(i));
+    }
+    if (this.area.id === 'pasture') {
+      for (let i = this.life.count('mossoa'); i < mossoas.length; i++) {
+        this.life.add(mossoaAnimal);
+        this.milkSigns.push(this.add.image(0, 0, 'milk-bottle').setOrigin(0.5, 1).setDepth(10_000));
+      }
+    }
   }
 
   private drawVisitor(seconds: number): void {
@@ -345,12 +359,12 @@ export class AreaScene extends Phaser.Scene {
       ready.setVisible((owned?.honey ?? 0) > 0).setY(HIVE_SPOTS[i]!.y - 30 + Math.round(Math.sin(this.time.now / 300 + i)));
       flowers.setVisible(owned !== undefined).setFrame(owned?.flower ? 1 + FLOWER_IDS.indexOf(owned.flower) : 0);
     });
-    const beast = this.life.mossoa;
-    if (this.milkSign && beast) {
-      this.milkSign
-        .setVisible(state.mossoa.milkReady)
-        .setPosition(Math.round(beast.x), Math.round(beast.y - 40 + Math.sin(this.time.now / 300)));
-    }
+    this.stock();
+    this.life.mossoas.forEach((beast, i) => {
+      this.milkSigns[i]
+        ?.setVisible(state.mossoas[i]!.milkReady)
+        .setPosition(Math.round(beast.x), Math.round(beast.y - 40 + Math.sin(this.time.now / 300 + i)));
+    });
     this.rocks.forEach((rock, i) => {
       // Frames: whole, chipped and stump for each ore, then a worked-out rock.
       const { hits, wait } = state.rocks[i]!;
@@ -409,8 +423,8 @@ export class AreaScene extends Phaser.Scene {
     if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
     // Reach is wider than tall, to match the animal.
-    const beast = this.life.mossoa;
-    if (beast && Math.hypot((beast.x - position.x) / 1.6, beast.y - position.y) < 20) return mossoaPrompt(this.gameStore);
+    const beast = this.life.mossoas.findIndex((m) => Math.hypot((m.x - position.x) / 1.6, m.y - position.y) < 20);
+    if (beast >= 0) return mossoaPrompt(this.gameStore, beast);
     if (this.area.id !== 'farm') return null;
 
     const visitor = this.visitor?.state;

@@ -1,6 +1,6 @@
 /** The save file format, and the only place that reads untrusted save data. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HEN_NAMES, MAX_HIVES, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
+import { HEN_NAMES, MAX_HENS, MAX_HIVES, MAX_MOSSOAS, START_HENS, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, type CropId } from '../content/crops';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import { ORE_IDS, perOre, ROCKS } from '../content/mine';
@@ -16,7 +16,7 @@ import type { Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -76,13 +76,18 @@ function readCrop(value: unknown): Crop {
 }
 
 function readHens(value: unknown): Hen[] {
-  if (!Array.isArray(value) || value.length !== HEN_NAMES.length) throw new SaveError('The save has damaged hens.');
+  if (!Array.isArray(value) || value.length < START_HENS || value.length > MAX_HENS) throw new SaveError('The save has damaged hens.');
   return value.map((hen: unknown, i) => {
     if (!isRecord(hen) || !isAmount(hen.happiness) || hen.happiness > 100 || typeof hen.petted !== 'boolean') {
       throw new SaveError('The save has damaged hens.');
     }
     return { name: HEN_NAMES[i]!, happiness: hen.happiness, petted: hen.petted };
   });
+}
+
+function readHerd(value: unknown): Mossoa[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_MOSSOAS) throw new SaveError('The save has a damaged pasture.');
+  return value.map(readMossoa);
 }
 
 function readMossoa(value: unknown): Mossoa {
@@ -242,7 +247,7 @@ function toVersion7(raw: Record<string, unknown>): Record<string, unknown> {
 function toVersion8(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion7(raw);
   if (next.version !== 7) return next;
-  return { ...next, mossoa: newGame().mossoa, milk: 0, version: 8 };
+  return { ...next, mossoa: newGame().mossoas[0], milk: 0, version: 8 };
 }
 
 /** Version 9 added the village's chapters. A grove already bought counts as the first one done. */
@@ -254,13 +259,21 @@ function toVersion9(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 10 made the lake the second chapter, and sorted the fish by kind. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion10(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion9(raw);
   if (next.version !== 9) return next;
   const ownsLake = Array.isArray(next.areas) && next.areas.includes('stream');
   const { fish, ...rest } = next;
   // Fish already caught go into the basket as snakehead.
-  return { ...rest, ...(ownsLake ? { chapter: 2, given: {} } : {}), creel: { ...emptyCreel(), Snakehead: fish ?? 0 }, fishLog: {}, version: SAVE_VERSION };
+  return { ...rest, ...(ownsLake ? { chapter: 2, given: {} } : {}), creel: { ...emptyCreel(), Snakehead: fish ?? 0 }, fishLog: {}, version: 10 };
+}
+
+/** Version 11 let the herd grow. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion10(raw);
+  if (next.version !== 10) return next;
+  const { mossoa, ...rest } = next;
+  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -311,7 +324,7 @@ export function parseSave(text: string): SaveData {
     penDirty,
     nestEggs,
     eggs,
-    mossoa: readMossoa(raw.mossoa),
+    mossoas: readHerd(raw.mossoas),
     milk: raw.milk,
     money,
     orders: readOrders(raw.orders),

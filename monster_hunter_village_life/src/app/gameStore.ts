@@ -1,4 +1,4 @@
-import { DIG_PRICES, FERTILISER_PRICE, HEN_NAMES, HIVE_PRICES, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
+import { DIG_PRICES, FERTILISER_PRICE, HEN_NAMES, HEN_PRICE, HIVE_PRICES, MAX_HENS, MAX_MOSSOAS, MOSSOA_PRICE, START_HENS, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../content/crops';
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
@@ -39,12 +39,12 @@ export const newGame = (): GameState =>
       baitChoice: 'none',
       bait: { worm: 0, glow: 0 },
       fertiliser: START_FERTILISER,
-      hens: HEN_NAMES.map((name) => ({ name, happiness: START_HAPPINESS, petted: false })),
+      hens: HEN_NAMES.slice(0, START_HENS).map((name) => ({ name, happiness: START_HAPPINESS, petted: false })),
       fedToday: false,
       penDirty: true,
       nestEggs: 0,
       eggs: 0,
-      mossoa: { happiness: START_HAPPINESS, fed: false, brushed: false, milkReady: false },
+      mossoas: [dairy.newMossoa()],
       milk: 0,
       creel: emptyCreel(),
       fishLog: {},
@@ -150,8 +150,8 @@ export function createGameStore() {
     clean: () => act(husbandry.clean),
     collectEgg: () => act(husbandry.collectEgg),
     fillTrough: () => act(dairy.fillTrough),
-    brush: () => act(dairy.brush),
-    milk: () => act(dairy.milk),
+    brush: (index: number) => act((s) => dairy.brush(s, index)),
+    milk: (index: number) => act((s) => dairy.milk(s, index)),
     collectHoney: (index: number) => act((s) => apiary.collectHoney(s, index)),
     plantFlowers: (index: number, flower: FlowerId) => act((s) => apiary.plantFlowers(s, index, flower)),
 
@@ -198,6 +198,19 @@ export function createGameStore() {
     buyBait: (id: BaitId) =>
       act((s) => spend(s, BAITS[id].price, (paid) => ({ ...paid, bait: { ...paid.bait, [id]: paid.bait[id] + 1 }, baitChoice: id }))),
     buyFertiliser: () => act((s) => spend(s, FERTILISER_PRICE, (paid) => ({ ...paid, fertiliser: paid.fertiliser + 1 }))),
+    /** Chicks are sold once the village has seen its first project through. */
+    buyHen: () =>
+      act((s) =>
+        s.chapter < 1 || s.hens.length >= MAX_HENS
+          ? s
+          : spend(s, HEN_PRICE, (paid) => ({ ...paid, hens: [...paid.hens, { name: HEN_NAMES[paid.hens.length]!, happiness: START_HAPPINESS, petted: false }] })),
+      ),
+    buyMossoa: () =>
+      act((s) =>
+        !s.areas.includes('pasture') || s.mossoas.length >= MAX_MOSSOAS
+          ? s
+          : spend(s, MOSSOA_PRICE, (paid) => ({ ...paid, mossoas: [...paid.mossoas, dairy.newMossoa()] })),
+      ),
     buyHive: () =>
       act((s) => {
         const price = HIVE_PRICES[s.hives.length - START_HIVES];

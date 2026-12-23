@@ -427,6 +427,8 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Added 2026-12-23:* ore rocks visibly break down with each blow. A **fish book** shows the basket by species and a trophy catalogue of the three rare fish, with their best lengths. The grove's hives stand in three pairs along its path.
 
+*Livestock, added 2026-12-23:* the shed sells Kukuria chicks (150c, up to 8, after chapter 1) and a second Mossoa (600c, with the pasture).
+
 Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression

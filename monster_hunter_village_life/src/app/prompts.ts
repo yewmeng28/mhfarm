@@ -108,11 +108,11 @@ export function henPrompt(game: GameStore, index: number): Prompt {
   return { id, label: `${hen.name} ${mood}` };
 }
 
-export function mossoaPrompt(game: GameStore): Prompt {
-  const { happiness, brushed, milkReady } = game.get().mossoa;
-  const id = 'mossoa';
-  const brush = brushed ? undefined : { label: 'Brush Mossoa', act: () => game.brush() };
-  if (milkReady) return { id, label: 'Milk Mossoa', act: () => game.milk(), alt: brush };
+export function mossoaPrompt(game: GameStore, index: number): Prompt {
+  const { happiness, brushed, milkReady } = game.get().mossoas[index]!;
+  const id = `mossoa-${index}`;
+  const brush = brushed ? undefined : { label: 'Brush Mossoa', act: () => game.brush(index) };
+  if (milkReady) return { id, label: 'Milk Mossoa', act: () => game.milk(index), alt: brush };
   if (brush) return { id, ...brush };
   const mood = happiness >= 75 ? 'is delighted' : happiness >= LAYING_HAPPINESS ? 'is content' : 'is unhappy';
   return { id, label: `Mossoa ${mood}` };
@@ -163,7 +163,7 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
         ? { id: place, label: 'The feeder is full' }
         : { id: place, label: 'Fill the feeder', act: () => game.feed() };
     case 'trough':
-      return state.mossoa.fed
+      return state.mossoas.every((m) => m.fed)
         ? { id: place, label: 'The trough is full' }
         : { id: place, label: 'Fill the trough', act: () => game.fillTrough() };
     case 'compost':

@@ -65,7 +65,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'harvest', title: 'Crops at every stage and eggs to collect', area: 'farm', state: ripe },
   { id: 'honey', title: 'Hives full of honey', area: 'grove', state: fullHives },
   { id: 'fishing', title: 'The fishing dock', area: 'stream', state: stocked },
-  { id: 'pasture', title: 'Mossoa waiting to be milked', area: 'pasture', state: () => ({ ...stocked(), mossoa: { happiness: 80, fed: false, brushed: false, milkReady: true } }) },
+  { id: 'pasture', title: 'Mossoa waiting to be milked', area: 'pasture', state: () => ({ ...stocked(), mossoas: [{ happiness: 80, fed: false, brushed: false, milkReady: true }] }) },
   { id: 'village', title: 'A first project to give to, and a visitor at the crate', area: 'farm', state: () => ({ ...newGame(), money: 200, eggs: 8, produce: perCrop((id) => (id === 'herb' ? 6 : 0)) }) },
   { id: 'mine', title: 'The old mine', area: 'mine', state: stocked },
   { id: 'shop', title: 'Money to spend at the shed', area: 'farm', state: () => ({ ...newGame(), money: 2000 }) },

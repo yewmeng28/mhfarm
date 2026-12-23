@@ -93,7 +93,6 @@ export const AREAS: Record<AreaId, Area> = {
     entries: { south: { x: 20 * TILE, y: AREA_HEIGHT - 12 } },
     interactables: [{ id: 'trough', label: 'Feed trough', message: '', zones: [around(TROUGH)] }],
     animals: [
-      { texture: 'mossoa', area: roam(5 * TILE, 8.5 * TILE, 13 * TILE, 3.5 * TILE), speed: 9, variant: 0, tame: true, calm: 44 },
       flier('butterfly', roam(3 * TILE, 14 * TILE, 8 * TILE, 3 * TILE), 1),
       flier('butterfly', roam(23 * TILE, 5 * TILE, 3 * TILE, 6 * TILE)),
     ],
@@ -162,6 +161,9 @@ export function mineInteractables(depth: number): Interactable[] {
   const fall = rockfallAt(depth);
   return fall ? [...rocks, { id: 'rockfall', label: 'Rockfall', message: '', zones: [around(fall)] }] : rocks;
 }
+
+/** Each Mossoa in the pasture. */
+export const mossoaAnimal: Animal = { texture: 'mossoa', area: roam(5 * TILE, 8.5 * TILE, 13 * TILE, 3.5 * TILE), speed: 9, variant: 0, tame: true, calm: 44 };
 
 export const beesFor = ({ x, y }: Point): Animal[] => [
   flier('bee', roam(x - 22, y - 8, 44, 24)),

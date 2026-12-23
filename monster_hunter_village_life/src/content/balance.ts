@@ -1,9 +1,15 @@
 /** Tuning values for care and orders. Starting points, not final balance. */
-export const HEN_NAMES = ['Mochi', 'Kiku', 'Azuki', 'Momo'];
+/** In the order they arrive: the farm starts with the first four. */
+export const HEN_NAMES = ['Mochi', 'Kiku', 'Azuki', 'Momo', 'Pulut', 'Sago', 'Ubi', 'Kacang'];
+export const START_HENS = 4;
+export const MAX_HENS = HEN_NAMES.length;
+export const HEN_PRICE = 150;
+export const MAX_MOSSOAS = 2;
+export const MOSSOA_PRICE = 600;
 export const START_HAPPINESS = 60;
 /** Unhappy hens stop laying until cared for. They are never lost. */
 export const LAYING_HAPPINESS = 30;
-export const MAX_NEST_EGGS = 8;
+export const MAX_NEST_EGGS = 16;
 
 export const START_MONEY = 90;
 export const START_FERTILISER = 2;

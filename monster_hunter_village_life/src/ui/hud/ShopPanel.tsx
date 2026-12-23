@@ -1,5 +1,5 @@
 import type { GameState, GameStore } from '../../app/gameStore';
-import { DIG_PRICES, FERTILISER_PRICE, HIVE_PRICES, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES } from '../../content/balance';
+import { DIG_PRICES, FERTILISER_PRICE, HEN_PRICE, HIVE_PRICES, MAX_HENS, MAX_HIVES, MAX_MOSSOAS, MOSSOA_PRICE, MAX_LEVEL, PIER_PRICES, START_HIVES } from '../../content/balance';
 import { CROP_IDS, CROPS } from '../../content/crops';
 import { BAIT_IDS, BAITS, COMING_LATER, EXPANSION_IDS, EXPANSIONS, type ExpansionId } from '../../content/shop';
 import { Icon, type IconName } from './Icon';
@@ -51,6 +51,30 @@ function sections(state: GameState, game: GameStore): { title: string; items: It
             ? { price: BAITS[id].price, buy: () => game.buyBait(id) }
             : { note: 'Needs the lake' }),
         })),
+      ],
+    },
+    {
+      title: 'Livestock',
+      items: [
+        {
+          name: `Kukuria chick (${state.hens.length} of ${MAX_HENS})`,
+          detail: 'Another egg each morning',
+          ...(state.chapter < 1
+            ? { note: 'After the first village project' }
+            : state.hens.length >= MAX_HENS
+              ? { note: 'The pen is full' }
+              : { price: HEN_PRICE, buy: () => game.buyHen() }),
+        },
+        {
+          icon: 'milk',
+          name: `Another Mossoa (${state.mossoas.length} of ${MAX_MOSSOAS})`,
+          detail: 'Twice the milk from the same trough',
+          ...(!state.areas.includes('pasture')
+            ? { note: 'Needs the pasture' }
+            : state.mossoas.length >= MAX_MOSSOAS
+              ? { note: 'The herd is full' }
+              : { price: MOSSOA_PRICE, buy: () => game.buyMossoa() }),
+        },
       ],
     },
     {
