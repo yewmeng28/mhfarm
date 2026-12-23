@@ -5,13 +5,15 @@ import { farmMap, TILE } from './farmArt';
 import { farmInteractables } from './farmInteractables';
 import { farmAnimals, type Animal } from './farmLife';
 import groveMap from './groveMap.json';
+import houseMap from './houseMap.json';
+import kitchenMap from './kitchenMap.json';
 import mineMap from './mineMap.json';
 import pastureMap from './pastureMap.json';
 import { ROCKS } from './mine';
 import { MAX_LEVEL } from './balance';
 import streamMap from './streamMap.json';
 
-export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine';
+export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine' | 'house' | 'kitchen';
 export type Edge = 'north' | 'south' | 'east' | 'west';
 
 export interface AreaMap {
@@ -20,6 +22,13 @@ export interface AreaMap {
   fences: { x: number; y: number; kind: string }[];
   bushes: { x: number; y: number }[];
   objects: { key: string; x: number; y: number }[];
+}
+
+/** Stepping into `rect` takes the player to another area, to stand at `at`. */
+export interface Door {
+  rect: Rect;
+  to: AreaId;
+  at: Point;
 }
 
 export interface Area {
@@ -32,6 +41,7 @@ export interface Area {
   exits: Partial<Record<Edge, AreaId>>;
   /** Where the player appears when arriving from each edge. */
   entries: Partial<Record<Edge, Point>>;
+  doors?: Door[];
   interactables: Interactable[];
   animals: Animal[];
 }
@@ -60,6 +70,17 @@ export const fishingSpot = (level: number): Interactable => ({
 export const bobberAt = (level: number): Point => ({ x: (PIER_END[level]! + 0.5) * TILE, y: 9 * TILE });
 
 const TROUGH: Point = (({ x, y }) => ({ x: x * TILE, y: y * TILE }))(pastureMap.objects.find((o) => o.key === 'feeder')!);
+
+/** Where the player stands on first coming indoors, and on coming back out. */
+export const HOUSE_ENTRY: Point = { x: 14 * TILE, y: 14.5 * TILE };
+const HOUSE_STEP: Point = { x: 6 * TILE, y: 7.25 * TILE };
+
+/** Anywhere around a piece of furniture of this footprint. */
+const beside = (map: AreaMap, key: string, width: number, height: number): Rect => {
+  const { x, y } = map.objects.find((o) => o.key === key)!;
+  return { x: x * TILE - width / 2 - 8, y: y * TILE - height - 8, width: width + 16, height: height + 16 };
+};
+const furniture = (id: string, label: string, zone: Rect): Interactable => ({ id, label, message: '', zones: [zone] });
 
 const around = ({ x, y }: Point): Rect => ({ x: x - 16, y: y - 16, width: 32, height: 28 });
 const roam = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
@@ -96,6 +117,34 @@ export const AREAS: Record<AreaId, Area> = {
       flier('butterfly', roam(3 * TILE, 14 * TILE, 8 * TILE, 3 * TILE), 1),
       flier('butterfly', roam(23 * TILE, 5 * TILE, 3 * TILE, 6 * TILE)),
     ],
+  },
+  house: {
+    id: 'house',
+    name: 'Home',
+    map: houseMap,
+    ground: 'house-ground',
+    exits: {},
+    entries: {},
+    doors: [
+      { rect: { x: 13 * TILE, y: 15 * TILE + 8, width: 2 * TILE, height: 8 }, to: 'farm', at: HOUSE_STEP },
+      { rect: { x: 22 * TILE + 6, y: 9 * TILE, width: 10, height: 2 * TILE }, to: 'kitchen', at: { x: 7 * TILE, y: 10.5 * TILE } },
+    ],
+    interactables: [
+      furniture('bed', 'Sleep until morning', beside(houseMap, 'bed', 34, 34)),
+      furniture('chest', 'Storage chest', beside(houseMap, 'chest', 26, 12)),
+    ],
+    animals: [],
+  },
+  kitchen: {
+    id: 'kitchen',
+    name: 'Kitchen',
+    map: kitchenMap,
+    ground: 'kitchen-ground',
+    exits: {},
+    entries: {},
+    doors: [{ rect: { x: 5 * TILE, y: 9 * TILE, width: 10, height: 2 * TILE }, to: 'house', at: { x: 21 * TILE, y: 10.5 * TILE } }],
+    interactables: [furniture('stove', 'Stove', beside(kitchenMap, 'stove', 46, 16))],
+    animals: [],
   },
   stream: {
     id: 'stream',

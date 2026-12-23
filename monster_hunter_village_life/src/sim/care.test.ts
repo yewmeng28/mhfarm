@@ -16,7 +16,7 @@ const coop: CoopState = {
 const none = perCrop(() => 0);
 const shop: Business = {
   milk: 0, orders: [], orderCount: 0, trust: 0, money: 0, produce: none, seeds: { ...none, herb: 8 },
-  eggs: 0, creel: { Snakehead: 0, Catfish: 0 }, honey: perHoney(() => 0), flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
+  eggs: 0, dishes: { custard: 0, honeycake: 0, bluemilk: 0, sambal: 0 }, creel: { Snakehead: 0, Catfish: 0 }, honey: perHoney(() => 0), flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
 };
 
 describe('hen care', () => {
@@ -116,10 +116,10 @@ describe('orders', () => {
       return [...seen].sort();
     };
     expect(items(shop)).toEqual(['egg', 'herb']);
-    expect(items({ ...shop, areas: ['grove'] })).toEqual(['egg', 'herb', 'wild']);
-    expect(items({ ...shop, areas: ['grove'], flowersTried: ['hibiscus'] })).toEqual(['egg', 'herb', 'hibiscus', 'wild']);
+    expect(items({ ...shop, areas: ['grove'] })).toEqual(['custard', 'egg', 'herb', 'honeycake', 'wild']);
+    expect(items({ ...shop, areas: ['grove'], flowersTried: ['hibiscus'] })).toEqual(['custard', 'egg', 'herb', 'hibiscus', 'honeycake', 'wild']);
     expect(items({ ...shop, areas: ['grove', 'stream'], discovered: ['herb', 'clearleaf', 'emberleaf'] })).toEqual(
-      ['clearleaf', 'egg', 'emberleaf', 'fish', 'herb', 'wild'],
+      ['clearleaf', 'custard', 'egg', 'emberleaf', 'fish', 'herb', 'honeycake', 'sambal', 'wild'],
     );
   });
 });

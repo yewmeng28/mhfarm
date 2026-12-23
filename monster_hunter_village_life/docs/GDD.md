@@ -429,6 +429,8 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Livestock, added 2026-12-23:* the shed sells Kukuria chicks (150c, up to 8, after chapter 1) and a second Mossoa (600c, with the pasture).
 
+*Home and kitchen, added 2026-12-23:* the farmhouse door leads inside, to a bed for sleeping and a storage chest listing everything owned, with a kitchen through the side door. Four dishes (pandan custard, honey cake, blue pea milk, chilli fish) are worth more than their ingredients; villagers order them once the honey grove is open.
+
 Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression

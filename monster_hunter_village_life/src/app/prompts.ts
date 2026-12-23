@@ -2,6 +2,7 @@
 import { LAYING_HAPPINESS, ORE_HITS } from '../content/balance';
 import { ORES, ROCKS, type OreId } from '../content/mine';
 import { CROP_IDS, CROPS } from '../content/crops';
+import { DISHES, type DishId } from '../content/recipes';
 import { HONEY, type HoneyId } from '../content/honey';
 import { BAITS, EXPANSIONS, type ExpansionId } from '../content/shop';
 import { VILLAGERS } from '../content/villagers';
@@ -12,8 +13,10 @@ import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
 
-export const itemName = (item: Item, quantity: number) =>
-  item === 'egg'
+export const itemName = (item: Item, quantity: number): string =>
+  item in DISHES
+    ? DISHES[item as DishId].name
+    : item === 'egg'
     ? quantity === 1 ? 'egg' : 'eggs'
     : item === 'fish' || item === 'milk'
       ? item
@@ -172,6 +175,10 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
         : { id: place, label: 'The pen is clean' };
     case 'egg':
       return { id: place, label: 'Collect egg', act: () => game.collectEgg() };
+    case 'stove':
+      return { id: 'kitchen', label: 'Cook at the stove', message: 'kitchen' };
+    case 'chest':
+      return { id: 'storage', label: 'Open the storage chest', message: 'storage' };
     case 'board':
       return { id: 'village', label: 'Read the village board', message: 'village' };
     case 'shed':

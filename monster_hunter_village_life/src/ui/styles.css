@@ -190,7 +190,7 @@ button:focus-visible {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  background-size: 528px 24px;
+  background-size: 624px 24px;
   image-rendering: pixelated;
 }
 
@@ -774,6 +774,16 @@ button:disabled {
 }
 
 .fish-book em {
+  font-style: normal;
+  font-weight: bold;
+}
+
+/* The storage chest: names on one line with their count. */
+.storage li > span:not(.icon) {
+  flex-direction: row;
+}
+
+.storage em {
   font-style: normal;
   font-weight: bold;
 }

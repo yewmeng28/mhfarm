@@ -5,9 +5,11 @@ import { ChatPanel } from './ChatPanel';
 import { FishBook } from './FishBook';
 import { FlowerPanel } from './FlowerPanel';
 import { Icon } from './Icon';
+import { KitchenPanel } from './KitchenPanel';
 import { ShopPanel } from './ShopPanel';
 import { SleepScreen } from './SleepScreen';
 import { StatusPanel } from './StatusPanel';
+import { StoragePanel } from './StoragePanel';
 import { TouchPad } from './TouchPad';
 import { VillagePanel } from './VillagePanel';
 
@@ -72,6 +74,10 @@ export function Hud({ farm, game, onMenu }: Props) {
           </button>
           {open?.id === 'shop' ? (
             <ShopPanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id === 'kitchen' ? (
+            <KitchenPanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id === 'storage' ? (
+            <StoragePanel state={state} onClose={() => farm.close()} />
           ) : open?.id === 'fishbook' ? (
             <FishBook state={state} onClose={() => farm.close()} />
           ) : open?.id === 'village' ? (

@@ -8,15 +8,17 @@ import { COMMON_FISH, type Creel } from '../content/fish';
 import { HONEY, HONEY_IDS, type FlowerId, type HoneyId } from '../content/honey';
 import { ORE_IDS, ORES, type OreId } from '../content/mine';
 import type { ExpansionId } from '../content/shop';
+import { DISH_IDS, DISHES, type DishId } from '../content/recipes';
 import { MINUTES_PER_DAY } from './clock';
 
-export type Item = CropId | 'egg' | 'milk' | 'fish' | HoneyId | OreId;
+export type Item = CropId | 'egg' | 'milk' | 'fish' | HoneyId | OreId | DishId;
 
 const isCrop = (item: Item): item is CropId => (CROP_IDS as readonly string[]).includes(item);
 const isHoney = (item: Item): item is HoneyId => (HONEY_IDS as readonly string[]).includes(item);
 const isOre = (item: Item): item is OreId => (ORE_IDS as readonly string[]).includes(item);
+const isDish = (item: Item): item is DishId => (DISH_IDS as readonly string[]).includes(item);
 const priceOf = (item: Item) =>
-  isCrop(item) ? CROPS[item].orderPrice : isHoney(item) ? HONEY[item].orderPrice : isOre(item) ? ORES[item].orderPrice : PRICES[item];
+  isDish(item) ? DISHES[item].price : isCrop(item) ? CROPS[item].orderPrice : isHoney(item) ? HONEY[item].orderPrice : isOre(item) ? ORES[item].orderPrice : PRICES[item];
 
 export interface Order {
   client: string;
@@ -38,6 +40,7 @@ export interface Business {
   seeds: Readonly<Record<CropId, number>>;
   eggs: number;
   milk: number;
+  dishes: Readonly<Record<DishId, number>>;
   /** Common fish on hand, by kind. */
   creel: Creel;
   honey: Readonly<Record<HoneyId, number>>;
@@ -65,6 +68,7 @@ const ROTATION: Template[] = [
   { client: 'the innkeeper', item: 'egg', quantity: 3, days: 2 },
   { client: 'the healer', item: 'herb', quantity: 3, days: 4 },
   { client: 'the village cook', item: 'fish', quantity: 2, days: 2 },
+  { client: 'the village cook', item: 'custard', quantity: 1, days: 3 },
   { client: 'the healer', item: 'herb', quantity: 1, days: null },
   { client: 'the sweet seller', item: 'wild', quantity: 2, days: 3 },
   { client: 'the village cook', item: 'milk', quantity: 1, days: 3 },
@@ -74,16 +78,21 @@ const ROTATION: Template[] = [
   { client: 'the innkeeper', item: 'fish', quantity: 3, days: 2 },
   { client: 'the smith', item: 'emberleaf', quantity: 1, days: 5 },
   { client: 'the sweet seller', item: 'jasmine', quantity: 2, days: 4 },
+  { client: 'the sweet seller', item: 'honeycake', quantity: 1, days: 4 },
+  { client: 'the innkeeper', item: 'sambal', quantity: 1, days: 4 },
   { client: 'the healer', item: 'hibiscus', quantity: 2, days: 4 },
   { client: 'the innkeeper', item: 'torch', quantity: 2, days: 5 },
   { client: 'the village cook', item: 'herb', quantity: 4, days: 3 },
   { client: 'the sweet seller', item: 'milk', quantity: 2, days: 5 },
   { client: 'the smith', item: 'tin', quantity: 3, days: 3 },
+  { client: 'the healer', item: 'bluemilk', quantity: 1, days: 4 },
   { client: 'the smith', item: 'silver', quantity: 2, days: 4 },
   { client: 'the jeweller', item: 'sapphire', quantity: 1, days: 5 },
 ];
 
 export function canProduce(state: Business, item: Item): boolean {
+  // The village starts asking for cooking once the first project has opened the grove.
+  if (isDish(item)) return state.areas.includes('grove') && (Object.keys(DISHES[item].needs) as Item[]).every((needed) => canProduce(state, needed));
   if (isOre(item)) return state.areas.includes('mine') && ORES[item].depth <= state.mineDepth;
   if (item === 'fish') return state.areas.includes('stream');
   if (item === 'milk') return state.areas.includes('pasture');
@@ -137,8 +146,9 @@ export function fillOrders<S extends Business>(state: S, now: number): S {
   return next;
 }
 
-export const stockOf = (state: Business, item: Item) =>
-  isCrop(item) ? state.produce[item]
+export const stockOf = (state: Business, item: Item): number =>
+  isDish(item) ? state.dishes[item]
+  : isCrop(item) ? state.produce[item]
   : isHoney(item) ? state.honey[item]
   : isOre(item) ? state.ore[item]
   : item === 'egg' ? state.eggs
@@ -158,6 +168,7 @@ export const readyOrders = (state: Business): number[] =>
 /** Removes goods from stock. The caller has checked there are enough. */
 export function takeStock<S extends Business>(state: S, item: Item, amount: number): S {
   const left = stockOf(state, item) - amount;
+  if (isDish(item)) return { ...state, dishes: { ...state.dishes, [item]: left } };
   if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left } };
   if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left } };
   if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };

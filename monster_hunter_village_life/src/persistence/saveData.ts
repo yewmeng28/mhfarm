@@ -6,6 +6,7 @@ import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import { ORE_IDS, perOre, ROCKS } from '../content/mine';
 import { COMMON_FISH, emptyCreel, FISH_IDS, type FishLog } from '../content/fish';
 import { BAIT_IDS, EXPANSION_IDS } from '../content/shop';
+import { DISH_IDS, perDish } from '../content/recipes';
 import { farmPlots } from '../content/farmArt';
 import type { Hive } from '../sim/apiary';
 import type { Mossoa } from '../sim/dairy';
@@ -100,7 +101,7 @@ function readMossoa(value: unknown): Mossoa {
   return { happiness: value.happiness, fed: value.fed, brushed: value.brushed, milkReady: value.milkReady };
 }
 
-const GIFTS: readonly Gift[] = [...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'milk', 'fish', 'coins'];
+const GIFTS: readonly Gift[] = [...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, ...DISH_IDS, 'egg', 'milk', 'fish', 'coins'];
 
 function readGiven(value: unknown): Partial<Record<Gift, number>> {
   if (!isRecord(value) || !Object.entries(value).every(([key, count]) => oneOf(GIFTS, key) && isCount(count))) {
@@ -154,7 +155,7 @@ function readOrder(value: unknown): Order {
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
-    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'milk', 'fish'] as const, value.item) ||
+    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, ...DISH_IDS, 'egg', 'milk', 'fish'] as const, value.item) ||
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
@@ -273,7 +274,7 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion10(raw);
   if (next.version !== 10) return next;
   const { mossoa, ...rest } = next;
-  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], version: SAVE_VERSION };
+  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], dishes: perDish(() => 0), version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -325,6 +326,7 @@ export function parseSave(text: string): SaveData {
     nestEggs,
     eggs,
     mossoas: readHerd(raw.mossoas),
+    dishes: readCounts(DISH_IDS, raw.dishes),
     milk: raw.milk,
     money,
     orders: readOrders(raw.orders),

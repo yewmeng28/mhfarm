@@ -12,7 +12,7 @@ import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
 import { VILLAGERS } from '../../content/villagers';
 import mineMap from '../../content/mineMap.json';
-import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, mossoaAnimal, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
+import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, HOUSE_ENTRY, mineInteractables, mineMapFor, mossoaAnimal, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
 import { farmMap, farmPlots, farmTiles, FRAME, PLAYER_FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
 import { EGG_SPOTS, henAnimal } from '../../content/farmLife';
@@ -34,6 +34,7 @@ type Image = Phaser.GameObjects.Image;
 export class AreaScene extends Phaser.Scene {
   private area!: Area;
   private entry?: Edge;
+  private arriveAt?: Point;
   private player!: Player;
   private life!: AreaLife;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key>;
@@ -70,7 +71,8 @@ export class AreaScene extends Phaser.Scene {
     super('farm');
   }
 
-  init(data: { area?: AreaId; entry?: Edge }): void {
+  init(data: { area?: AreaId; entry?: Edge; at?: Point }): void {
+    this.arriveAt = data.at;
     this.area = AREAS[data.area ?? this.dev?.area ?? 'farm'];
     this.entry = data.entry;
   }
@@ -146,7 +148,7 @@ export class AreaScene extends Phaser.Scene {
     this.stock();
     // Without an arrival edge: the farmhouse door, or elsewhere the way in.
     const spawn =
-      (this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : Object.values(this.area.entries)[0]!);
+      this.arriveAt ?? ((this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : (Object.values(this.area.entries)[0] ?? HOUSE_ENTRY)));
     this.preview = (this.area.id === this.dev?.area && this.dev.create(this)) || undefined;
     const planked = new Set(id === 'stream' ? pierCells(pier).map(({ x, y }) => `${x},${y}`) : []);
     const solids = [...solidsFor(map, planked), ...this.extraSolids()];
@@ -182,9 +184,16 @@ export class AreaScene extends Phaser.Scene {
     const moveY = still ? 0 : dy || pad.y;
     this.player.update(moveX, moveY, delta / 1000, shift.isDown || this.ui.get().running);
 
+    const { x, y } = this.player.position;
+    const door = this.area.doors?.find(({ rect }) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+    if (door) {
+      this.scene.restart({ area: door.to, at: door.at });
+      return;
+    }
+
     const exit = exitAt(this.area, this.player.position);
     // Home is always open; the rest must have been bought.
-    if (exit && (exit.to === 'farm' || this.gameStore.get().areas.includes(exit.to))) {
+    if (exit && (exit.to === 'farm' || this.gameStore.get().areas.includes(exit.to as ExpansionId))) {
       this.scene.restart({ area: exit.to, entry: exit.entry });
       return;
     }
@@ -420,7 +429,8 @@ export class AreaScene extends Phaser.Scene {
       if (hive >= state.hives.length) return { id: item.id, label: 'Empty stand: buy a hive at the shed' };
       return hivePrompt(this.gameStore, hive, () => this.ui.show({ id: `flowers-${hive}`, label: 'Flowers', message: 'flowers' }));
     }
-    if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.sleep() };
+    if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.scene.restart({ area: 'house', at: HOUSE_ENTRY }) };
+    if (item?.id === 'bed') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
     // Reach is wider than tall, to match the animal.
     const beast = this.life.mossoas.findIndex((m) => Math.hypot((m.x - position.x) / 1.6, m.y - position.y) < 20);

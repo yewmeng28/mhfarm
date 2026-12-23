@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nearby } from '../sim/interaction';
 import { blocked, move, type Point } from '../sim/movement';
-import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, pierCells, ROCK_SPOTS, type Edge } from './areas';
+import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, fishingSpot, HIVE_SPOTS, HOUSE_ENTRY, mineInteractables, mineMapFor, pierCells, ROCK_SPOTS, type Edge } from './areas';
 import { TILE } from './farmArt';
 import { ROCKS } from './mine';
 import { farmBounds, solidsFor } from './farmCollision';
@@ -92,6 +92,24 @@ describe('the mine', () => {
     }
     // Lanterns are never left standing in the rock.
     for (const o of map.objects) expect(map.ground[Math.floor(o.y)]![Math.floor(o.x)], o.key).not.toBe('c');
+  });
+});
+
+describe.each([AREAS.house, AREAS.kitchen])('indoors: $name', (area) => {
+  it('can walk to everything in the room, and through each door', () => {
+    const solids = solidsFor(area.map);
+    const arrivals = Object.values(AREAS).flatMap((from) => from.doors ?? []).filter((door) => door.to === area.id).map((door) => door.at);
+    const starts = area.id === 'house' ? [HOUSE_ENTRY, ...arrivals] : arrivals;
+    for (const start of starts) {
+      expect(blocked(start, solids, farmBounds)).toBe(false);
+      const spots = walkable(start, solids);
+      for (const item of area.interactables) expect(spots.some((p) => nearby(p, [item])), item.id).toBe(true);
+      for (const { rect, to } of area.doors!) {
+        const inside = (p: Point) => p.x >= rect.x && p.x <= rect.x + rect.width && p.y >= rect.y && p.y <= rect.y + rect.height;
+        expect(spots.some(inside), `door to ${to}`).toBe(true);
+        expect(inside(start), 'arrives clear of the doors').toBe(false);
+      }
+    }
   });
 });
 

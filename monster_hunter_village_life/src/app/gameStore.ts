@@ -3,7 +3,9 @@ import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../conten
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
+import { perDish, type DishId } from '../content/recipes';
 import * as apiary from '../sim/apiary';
+import * as cooking from '../sim/cooking';
 import * as dairy from '../sim/dairy';
 import * as farming from '../sim/farming';
 import { emptyCreel, type FishLog } from '../content/fish';
@@ -46,6 +48,7 @@ export const newGame = (): GameState =>
       eggs: 0,
       mossoas: [dairy.newMossoa()],
       milk: 0,
+      dishes: perDish(() => 0),
       creel: emptyCreel(),
       fishLog: {},
       honey: perHoney(() => 0),
@@ -183,6 +186,7 @@ export function createGameStore() {
 
     strike: (index: number) => act((s) => mining.strike(s, index)),
 
+    cook: (dish: DishId) => act((s) => cooking.cook(s, dish)),
     give: (gift: village.Gift) => act((s) => village.give(s, gift)),
     deliver: (index: number) => act((s) => orders.deliver(s, index)),
 

@@ -37,7 +37,7 @@ export const farmInteractables: Interactable[] = [
   },
   {
     id: 'farmhouse',
-    label: 'Sleep until morning',
+    label: 'Go inside',
     message: 'Your new home.',
     zones: [doorstep('farmhouse')],
   },

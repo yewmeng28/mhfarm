@@ -31,6 +31,14 @@ import notice from '../../assets/sprites/notice.png';
 import villagers from '../../assets/sprites/villagers.png';
 import fish from '../../assets/sprites/fish.png';
 import ripple from '../../assets/sprites/ripple.png';
+import houseGround from '../../assets/tilesets/house-ground.png';
+import kitchenGround from '../../assets/tilesets/kitchen-ground.png';
+import bed from '../../assets/sprites/bed.png';
+import chest from '../../assets/sprites/chest.png';
+import table from '../../assets/sprites/table.png';
+import stove from '../../assets/sprites/stove.png';
+import counter from '../../assets/sprites/counter.png';
+import jar from '../../assets/sprites/jar.png';
 import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
 import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
 import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
@@ -51,7 +59,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
+const sprites = { bed, chest, table, stove, counter, jar, board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -64,6 +72,8 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);
+    this.load.image('house-ground', houseGround);
+    this.load.image('kitchen-ground', kitchenGround);
     this.load.image('stream-ground', streamGround);
     this.load.image('grove-ground', groveGround);
     [mineGround1, mineGround2, mineGround3].forEach((url, i) => this.load.image(`mine-ground-${i + 1}`, url));

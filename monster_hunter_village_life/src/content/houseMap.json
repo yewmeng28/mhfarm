@@ -1,0 +1,30 @@
+{
+  "margin": 256,
+  "ground": [
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccfffffffffffffffffccccc",
+    "ccccccfffffffffffffffffccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "ccccccffffffffffffffffcccccc",
+    "cccccccccccccffccccccccccccc",
+    "cccccccccccccccccccccccccccc",
+    "cccccccccccccccccccccccccccc"
+  ],
+  "fences": [],
+  "bushes": [],
+  "objects": [
+    {"key": "bed", "x": 8.5, "y": 7.6},
+    {"key": "chest", "x": 19.6, "y": 5.7},
+    {"key": "table", "x": 13.5, "y": 10.4}
+  ]
+}
