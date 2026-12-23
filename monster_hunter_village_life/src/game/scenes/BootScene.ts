@@ -39,6 +39,8 @@ import table from '../../assets/sprites/table.png';
 import stove from '../../assets/sprites/stove.png';
 import counter from '../../assets/sprites/counter.png';
 import jar from '../../assets/sprites/jar.png';
+import tengguli from '../../assets/monsters/tengguli.png';
+import { TENGGULI } from '../../content/tengguli';
 import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
 import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
 import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
@@ -72,6 +74,7 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);
+    this.load.spritesheet('tengguli', tengguli, TENGGULI.frame);
     this.load.image('house-ground', houseGround);
     this.load.image('kitchen-ground', kitchenGround);
     this.load.image('stream-ground', streamGround);

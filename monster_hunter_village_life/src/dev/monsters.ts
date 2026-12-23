@@ -15,7 +15,7 @@ const IN_WATER = 14;
 const ASHORE = 9;
 
 export function preloadMonster(scene: Phaser.Scene): void {
-  scene.load.spritesheet('tengguli', pangolin, FRAME);
+  if (!scene.textures.exists('tengguli')) scene.load.spritesheet('tengguli', pangolin, FRAME);
   scene.load.spritesheet('nawabulan-land', land, FRAME);
   scene.load.spritesheet('nawabulan-swim', swim, FRAME);
 }

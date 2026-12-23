@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, villagerPrompt } from '../../app/prompts';
+import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, tengguliPrompt, villagerPrompt } from '../../app/prompts';
 import { BARRIERS } from '../../content/barriers';
 import { ORE_HITS } from '../../content/balance';
 import { ROCKS } from '../../content/mine';
@@ -10,6 +10,7 @@ import { FISH_IDS } from '../../content/fish';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
+import { TENGGULI } from '../../content/tengguli';
 import { VILLAGERS } from '../../content/villagers';
 import mineMap from '../../content/mineMap.json';
 import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, HOUSE_ENTRY, mineInteractables, mineMapFor, mossoaAnimal, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
@@ -22,7 +23,8 @@ import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
 import { cartFootprint, cartPose, roll, type Cart } from '../../sim/rail';
 import { canGive } from '../../sim/village';
-import { hasArrived, ROAD_END, VISIT_SPOT, walk, wantedVisitor, type Visitor } from '../../sim/visitor';
+import { createWanderer, wander, type Wanderer } from '../../sim/wander';
+import { hasArrived, isVisitingHour, ROAD_END, VISIT_SPOT, walk, wantedVisitor, type Visitor } from '../../sim/visitor';
 import type { DevHooks } from '../devHooks';
 import { AreaLife } from '../entities/AreaLife';
 import { Player } from '../entities/Player';
@@ -51,6 +53,8 @@ export class AreaScene extends Phaser.Scene {
   private milkSigns: Image[] = [];
   // Grove
   private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
+  private tengguli?: { state: Wanderer; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; label: Phaser.GameObjects.Text };
+  private tengguliTime = 0;
   // Mine
   private rocks: Image[] = [];
   private struck: number[] = [];
@@ -103,6 +107,7 @@ export class AreaScene extends Phaser.Scene {
     this.milkSigns = [];
     this.notice = undefined;
     this.visitor = undefined;
+    this.tengguli = undefined;
 
     this.add.image(-map.margin, -map.margin, id === 'mine' ? `mine-ground-${this.mineDepth}` : this.area.ground).setOrigin(0);
     for (const { frame, x, y, depth } of farmTiles(map)) {
@@ -111,6 +116,7 @@ export class AreaScene extends Phaser.Scene {
     if (id === 'farm') this.createFarm();
     if (id === 'farm') this.addRipples(POND_RIPPLES, farmMap.objects.find((o) => o.key === 'pond')!.y * TILE + 0.01);
     if (id === 'grove') this.createGrove();
+    if (id === 'grove') this.createTengguli();
     const { pier, hives } = this.gameStore.get();
     if (id === 'stream') {
       for (const cell of pierCells(pier)) {
@@ -208,6 +214,7 @@ export class AreaScene extends Phaser.Scene {
     }
     this.preview?.(Math.min(delta / 1000, 0.1), this.player.position);
     this.drawVisitor(Math.min(delta / 1000, 0.1));
+    this.moveTengguli(Math.min(delta / 1000, 0.1), this.player.position);
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.redraw();
@@ -333,6 +340,49 @@ export class AreaScene extends Phaser.Scene {
     }
   }
 
+  private createTengguli(): void {
+    const state = createWanderer(TENGGULI.area, Math.random);
+    this.tengguli = {
+      state,
+      sprite: this.add.sprite(state.x, state.y, 'tengguli', 0).setOrigin(0.5, 1),
+      shadow: this.add.ellipse(state.x, state.y, 76, 10, 0x1f2d1f, 0.35),
+      label: this.add
+        .text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', color: '#f4e3b2', backgroundColor: '#2b2438' })
+        .setOrigin(0.5, 1)
+        .setDepth(10_001),
+    };
+  }
+
+  /** Wild, it is always about and watches the player; a friend, it calls by day. */
+  private moveTengguli(seconds: number, player: Point): void {
+    const beast = this.tengguli;
+    if (!beast) return;
+    const { tengguliCalmed, minutes } = this.gameStore.get();
+    const about = !tengguliCalmed || isVisitingHour(minutes);
+    beast.sprite.setVisible(about);
+    beast.shadow.setVisible(about);
+    beast.label.setVisible(about);
+    this.tengguliTime += seconds;
+    const before = beast.state;
+    const near = Math.hypot(player.x - before.x, player.y - before.y) < TENGGULI.notice;
+    // It holds still for the player either way; only a wild one bristles.
+    if (!near) beast.state = wander(before, seconds, TENGGULI.area, TENGGULI.speed, Math.random);
+    const { x, y } = beast.state;
+    const moving = x !== before.x || y !== before.y;
+    const wary = near && !tengguliCalmed;
+    // The drawings face left.
+    if (near) beast.sprite.setFlipX(player.x > x);
+    else if (x !== before.x) beast.sprite.setFlipX(x > before.x);
+    const frames = wary ? TENGGULI.alert : moving ? TENGGULI.walk : TENGGULI.idle;
+    const blinking = !wary && !moving && this.tengguliTime % 3.6 < 0.16;
+    beast.sprite
+      .setFrame(blinking ? TENGGULI.blink : frames[Math.floor(this.tengguliTime * (moving ? 6 : 1.4)) % frames.length]!)
+      .setPosition(Math.round(x), Math.round(y))
+      .setDepth(y);
+    beast.shadow.setPosition(beast.sprite.x, beast.sprite.y - 4).setDepth(y - 1);
+    beast.label.setText(wary ? 'Tengguli is wary' : 'Tengguli').setPosition(beast.sprite.x, beast.sprite.y - (wary ? 80 : 66));
+  }
+
   private createGrove(): void {
     this.hives = HIVE_SPOTS.map(({ x, y }) => ({
       hive: this.add.image(x, y, 'hive', 0).setOrigin(0.5, 1).setDepth(y),
@@ -432,6 +482,11 @@ export class AreaScene extends Phaser.Scene {
     if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.scene.restart({ area: 'house', at: HOUSE_ENTRY }) };
     if (item?.id === 'bed') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
+    const guest = this.tengguli;
+    if (guest?.sprite.visible && Math.hypot(guest.state.x - position.x, guest.state.y - 20 - position.y) < 52) {
+      return tengguliPrompt(this.gameStore, (line) => this.ui.show({ id: 'tengguli-gift', label: 'Tengguli', message: line }));
+    }
+
     // Reach is wider than tall, to match the animal.
     const beast = this.life.mossoas.findIndex((m) => Math.hypot((m.x - position.x) / 1.6, m.y - position.y) < 20);
     if (beast >= 0) return mossoaPrompt(this.gameStore, beast);

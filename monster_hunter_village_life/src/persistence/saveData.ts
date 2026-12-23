@@ -274,7 +274,7 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion10(raw);
   if (next.version !== 10) return next;
   const { mossoa, ...rest } = next;
-  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], dishes: perDish(() => 0), version: SAVE_VERSION };
+  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], dishes: perDish(() => 0), tengguliCalmed: false, version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -298,7 +298,7 @@ export function parseSave(text: string): SaveData {
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
-    typeof fedToday !== 'boolean' || typeof penDirty !== 'boolean' ||
+    typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof penDirty !== 'boolean' ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
   ) {
@@ -327,6 +327,7 @@ export function parseSave(text: string): SaveData {
     eggs,
     mossoas: readHerd(raw.mossoas),
     dishes: readCounts(DISH_IDS, raw.dishes),
+    tengguliCalmed: raw.tengguliCalmed,
     milk: raw.milk,
     money,
     orders: readOrders(raw.orders),

@@ -121,6 +121,24 @@ export function mossoaPrompt(game: GameStore, index: number): Prompt {
   return { id, label: `Mossoa ${mood}` };
 }
 
+export const TENGGULI_CALMED = 'Tengguli takes the cake, licks every crumb and settles by the hives. The bees seem to like it: they will work faster now.';
+
+/** `say` puts a line on screen. */
+export function tengguliPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const { tengguliCalmed, dishes } = game.get();
+  const id = 'tengguli';
+  if (tengguliCalmed) return { id, label: 'Tengguli is content' };
+  if (dishes.honeycake < 1) return { id, label: 'Tengguli is wary: it sniffs for something sweet' };
+  return {
+    id,
+    label: 'Offer Tengguli a honey cake',
+    act: () => {
+      game.calmTengguli();
+      say(TENGGULI_CALMED);
+    },
+  };
+}
+
 const dueBy = ({ urgent, dueAt }: Order) =>
   urgent ? `${formatTime(dueAt).slice(-5)} today` : `day ${Math.ceil(dueAt / MINUTES_PER_DAY)}`;
 

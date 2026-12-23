@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, type GameState } from '../app/gameStore';
+import { createGameStore, newGame, type GameState } from '../app/gameStore';
 import { DISH_IDS, DISHES } from '../content/recipes';
 import { canCook, cook } from './cooking';
 import { canProduce, deliver, stockOf, type Item } from './orders';
@@ -40,5 +40,32 @@ describe('cooking', () => {
     const paid = deliver(ordered, 0);
     expect(stockOf(paid, 'custard')).toBe(0);
     expect(paid.money).toBe(state.money + 170);
+  });
+});
+
+describe('calming Tengguli', () => {
+  const grove = (cakes: number): GameState => ({ ...newGame(), areas: ['grove'], chapter: 1, dishes: { custard: 0, honeycake: cakes, bluemilk: 0, sambal: 0 } });
+
+  it('takes one honey cake, once', () => {
+    const game = createGameStore();
+    game.load(grove(0));
+    game.calmTengguli();
+    expect(game.get().tengguliCalmed).toBe(false);
+    game.load(grove(2));
+    game.calmTengguli();
+    game.calmTengguli();
+    expect(game.get()).toMatchObject({ tengguliCalmed: true, dishes: { honeycake: 1 } });
+  });
+
+  it('leaves the bees working faster afterwards', () => {
+    const filled = (tengguliCalmed: boolean) => {
+      const game = createGameStore();
+      game.load({ ...grove(0), tengguliCalmed });
+      // Eight hours: short of the usual twelve.
+      game.tick(8 * 60);
+      return game.get().hives[0]!.honey;
+    };
+    expect(filled(false)).toBe(0);
+    expect(filled(true)).toBe(1);
   });
 });

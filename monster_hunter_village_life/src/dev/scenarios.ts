@@ -59,7 +59,7 @@ const fullHives = (): GameState => ({
 });
 
 export const SCENARIOS: Scenario[] = [
-  { id: 'pangolin', title: 'Tengguli in the honey grove', area: 'grove', monster: 'tengguli', state: fullHives },
+  { id: 'pangolin', title: 'Tengguli in the honey grove, with cake to offer', area: 'grove', state: fullHives },
   { id: 'serpent', title: 'Nawabulan in the lake, coming ashore now and then', area: 'stream', monster: 'nawabulan', state: stocked },
   { id: 'serpent-land', title: 'Nawabulan on land', area: 'stream', monster: 'nawabulan', ashore: true, state: stocked },
   { id: 'orders', title: 'Stock ready to deliver at the crate', area: 'farm', state: stocked },

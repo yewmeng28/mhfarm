@@ -25,19 +25,20 @@ export interface Apiary {
 
 export const emptyHive: Hive = { progress: 0, honey: 0, comb: 'wild', flower: null, flowers: 0 };
 
-function fill(hive: Hive, minutes: number): Hive {
+function fill(hive: Hive, minutes: number, pace: number): Hive {
   const flowers = Math.max(0, hive.flowers - minutes);
   const next = { ...hive, flowers, flower: flowers > 0 ? hive.flower : null };
   if (hive.honey > 0) return next;
-  const progress = hive.progress + minutes;
+  const progress = hive.progress + minutes * pace;
   if (progress < HIVE_MINUTES) return { ...next, progress };
   const flowering = hive.flowers > 0 && hive.flower;
   return { ...next, progress: 0, honey: flowering ? 2 : 1, comb: flowering || 'wild' };
 }
 
-export const growHives = <S extends Apiary>(state: S, minutes: number): S => ({
+/** `pace` speeds the bees up; flowers still last as long as they would. */
+export const growHives = <S extends Apiary>(state: S, minutes: number, pace = 1): S => ({
   ...state,
-  hives: state.hives.map((hive) => fill(hive, minutes)),
+  hives: state.hives.map((hive) => fill(hive, minutes, pace)),
 });
 
 const replace = (hives: readonly Hive[], index: number, hive: Hive) => hives.map((h, i) => (i === index ? hive : h));

@@ -431,7 +431,9 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Home and kitchen, added 2026-12-23:* the farmhouse door leads inside, to a bed for sleeping and a storage chest listing everything owned, with a kitchen through the side door. Four dishes (pandan custard, honey cake, blue pea milk, chilli fish) are worth more than their ingredients; villagers order them once the honey grove is open.
 
-Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
+*Tengguli's visit, added 2026-12-23:* once the honey grove is open, Tengguli is found there, wary. A honey cake calms it for good; it then calls by day and the bees fill their combs half as fast again. It never gates an area.
+
+Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression
 

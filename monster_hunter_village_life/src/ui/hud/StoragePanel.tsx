@@ -28,6 +28,7 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
           ? [{ icon: 'milk' as const, name: `Mossoa: ${state.mossoas.map((m) => mood(m.happiness)).join(', ')}`, count: `${state.mossoas.length}/${MAX_MOSSOAS}` }]
           : []),
         ...(state.areas.includes('grove') ? [{ icon: 'wild' as const, name: 'Beehives', count: `${state.hives.length}/${MAX_HIVES}` }] : []),
+        ...(state.tengguliCalmed ? [{ icon: 'heart' as const, name: 'Friend: Tengguli (faster bees)', count: '' }] : []),
       ],
     },
     {

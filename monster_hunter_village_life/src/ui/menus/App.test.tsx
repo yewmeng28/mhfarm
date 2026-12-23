@@ -185,6 +185,27 @@ describe('main menu', () => {
     expect(game.get().seeds.herb).toBe(7);
   });
 
+  it('cooks at the stove, and lists what is owned in the chest', () => {
+    click('Start');
+    act(() => game.load({ ...game.get(), eggs: 2, produce: { herb: 2, clearleaf: 0, emberleaf: 0 } }));
+    act(() => farm.setNear(placePrompt(game, 'stove')));
+    click('Cook at the stove E');
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Cook Pandan custard"]')!.click());
+    expect(game.get().dishes.custard).toBe(1);
+    expect(container.querySelector<HTMLButtonElement>('[aria-label="Cook Pandan custard"]')!.disabled).toBe(true);
+    click('Close');
+
+    act(() => farm.setNear(placePrompt(game, 'chest')));
+    click('Open the storage chest E');
+    const chest = container.querySelector('.storage')!;
+    expect(chest.textContent).toContain('Kukuria: Mochi (content), Kiku (content)');
+    expect(chest.textContent).toContain('4/8');
+    expect(chest.textContent).toContain('Pandan custard1');
+    // Nothing shows for places not yet owned.
+    expect(chest.textContent).not.toContain('Mossoa');
+    click('Close');
+  });
+
   it('opens the honey grove from the village board', () => {
     click('Start');
     act(() => game.load({ ...game.get(), money: 450, eggs: 20, produce: { herb: 15, clearleaf: 0, emberleaf: 0 } }));

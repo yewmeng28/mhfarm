@@ -4,6 +4,7 @@ import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/sho
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import { perDish, type DishId } from '../content/recipes';
+import { FRIENDLY_BEES } from '../content/tengguli';
 import * as apiary from '../sim/apiary';
 import * as cooking from '../sim/cooking';
 import * as dairy from '../sim/dairy';
@@ -17,6 +18,8 @@ import * as orders from '../sim/orders';
 import * as village from '../sim/village';
 
 export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, apiary.Apiary, mining.Mine, dairy.Dairy {
+  /** Tengguli has taken a gift and become a friend. */
+  tengguliCalmed: boolean;
   /** Every species landed so far. */
   fishLog: FishLog;
   /** How far the pier reaches, 1 to 3. */
@@ -49,6 +52,7 @@ export const newGame = (): GameState =>
       mossoas: [dairy.newMossoa()],
       milk: 0,
       dishes: perDish(() => 0),
+      tengguliCalmed: false,
       creel: emptyCreel(),
       fishLog: {},
       honey: perHoney(() => 0),
@@ -76,7 +80,7 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
   const now = state.minutes + minutes;
   let next: GameState = { ...farming.grow(state, minutes), minutes: now };
   if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
-  if (next.areas.includes('grove')) next = apiary.growHives(next, minutes);
+  if (next.areas.includes('grove')) next = apiary.growHives(next, minutes, next.tengguliCalmed ? FRIENDLY_BEES : 1);
   next = orders.expire(mining.settle(next, minutes), now);
   const mornings = morningsBetween(state.minutes, now);
   for (let i = 0; i < mornings; i++) {
@@ -187,6 +191,13 @@ export function createGameStore() {
     strike: (index: number) => act((s) => mining.strike(s, index)),
 
     cook: (dish: DishId) => act((s) => cooking.cook(s, dish)),
+    /** Offers Tengguli a honey cake, which calms it for good. */
+    calmTengguli: () =>
+      act((s) =>
+        s.tengguliCalmed || !s.areas.includes('grove') || s.dishes.honeycake < 1
+          ? s
+          : { ...s, tengguliCalmed: true, dishes: { ...s.dishes, honeycake: s.dishes.honeycake - 1 } },
+      ),
     give: (gift: village.Gift) => act((s) => village.give(s, gift)),
     deliver: (index: number) => act((s) => orders.deliver(s, index)),
 

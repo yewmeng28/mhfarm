@@ -108,7 +108,7 @@ describe('saving', () => {
 
   /** A save as versions before the shop wrote it: single counts, and crops with no kind. */
   const beforeShop = () => {
-    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, mossoas: _mo, milk: _mi, dishes: _di, chapter: _ch, given: _g, creel: _cr, fishLog: _fl, ...state } = createGameStore().get();
+    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, mossoas: _mo, milk: _mi, dishes: _di, tengguliCalmed: _tc, chapter: _ch, given: _g, creel: _cr, fishLog: _fl, ...state } = createGameStore().get();
     const hives = [...state.hives, ...state.hives].map(({ progress, honey, flowers }) => ({ progress, honey, flowers }));
     return { ...state, honey: 0, hives, seeds: 3, produce: 1, plots: { '3,11': { stage: 2, watered: false, progress: 0 } } };
   };

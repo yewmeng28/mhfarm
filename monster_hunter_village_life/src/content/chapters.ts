@@ -16,7 +16,7 @@ export const CHAPTERS: Chapter[] = [
     story: 'The bridge to the honey grove has fallen in. Feed the workers and pay for the timber, and they will mend it.',
     needs: { herb: 15, egg: 20, coins: 400 },
     opens: 'grove',
-    done: 'The bridge is mended. The honey grove is yours to tend.',
+    done: 'The bridge is mended, and the honey grove is yours. The builders saw something large sniffing round the hives. It may like sweet things.',
   },
   {
     title: 'Still water',
