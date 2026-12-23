@@ -13,6 +13,6 @@ describe('mandatory disclaimer', () => {
   });
 
   it('appears on the public project page', () => {
-    expect(read('../../../README.md')).toContain(DISCLAIMER);
+    expect(read('../../README.md')).toContain(DISCLAIMER);
   });
 });

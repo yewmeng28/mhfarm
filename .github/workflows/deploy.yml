@@ -17,16 +17,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: monster_hunter_village_life
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version-file: monster_hunter_village_life/.nvmrc
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: monster_hunter_village_life/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -37,7 +33,7 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: monster_hunter_village_life/dist
+          path: dist
 
   deploy:
     needs: build
