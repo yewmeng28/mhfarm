@@ -459,53 +459,72 @@ function lantern() {
   return t;
 }
 
-/** The player: rows face down, left, right, up; columns are stand, step, step. */
-function farmer(facing, step) {
-  const t = image(16, 24);
-  const side = facing === 'left' || facing === 'right';
-  const lift = (foot) => (step === foot ? 1 : 0);
-  const legs = side ? (step ? [4, 9] : [6, 7]) : [5, 9];
-  legs.forEach((x, i) => {
-    t.rect(x, 18, 2, 4 - lift(i + 1), '#3d3552');
-    t.rect(x, 21 - lift(i + 1), 2, 2, '#4e2f28');
+// ---------- the player, drawn pixel by pixel (20 x 30) ----------
+
+const FARMER = {
+  k: '#2b1f33', H: '#fbeeb8', h: '#e8c96c', d: '#a9843f', r: '#e0573f', R: '#9c3a35',
+  s: '#f7d0a6', S: '#dba681', p: '#ee8f86', w: '#ffffff', a: '#7a4735', A: '#523029', l: '#9c6446',
+  b: '#43639a', B: '#6b91c9', n: '#2f446f', t: '#f6ead0', y: '#d6ae5c', Y: '#9c7a3c',
+  g: '#6a5878', G: '#453a58', o: '#8a5638', O: '#54322a',
+};
+
+const FARMER_HAT = ['........kk', '......kkHH', '.....kHHhh', '....kHhhhh', '....krrrrr', '..kkHHhhhh', 'kkHHhhhhhh', 'kddddddddd'];
+const FARMER_LEGS = ['....kggggg', '....kgggGk', '....kggGk.', '....kggGk.', '....kooOk.', '...koooOk.', '...kkkkkk.'];
+// front and back are symmetrical, so only the left half is drawn
+const FRONT = [...FARMER_HAT,
+  '..kkalaaaa', '...kaasaas', '...kaswkss', '...kaskkss', '...kApssss', '....kSsssr',
+  '.....kkrrr', '....kbrrrr', '...kBbtrrr', '..kBbnbtbb', '..kBbnbbtb', '..kBbkbbbt', '..kssknyyy', '..kSSkYYYy', '...kkkbbbb',
+  ...FARMER_LEGS];
+const BACK = [...FARMER_HAT,
+  '..kkaaaaaa', '...kaalaaa', '...kalaaaa', '...kaaaaaa', '...kAaaaaa', '....kAAaaa',
+  '.....kkrrr', '....kbbrRr', '...kBbbbrr', '..kBbnbbbn', '..kBbnbbbn', '..kBbkbbbn', '..kssknyyy', '..kSSkYYYy', '...kkkbbbb',
+  ...FARMER_LEGS];
+const SIDE = [
+  '........kkkk........', '......kkHHhhkk......', '.....kHHhhhhhdk.....', '....kHhhhhhhhhdk....', '....krrrrrrrrrRk....',
+  '..kkHHhhhhhhhhhhkk..', 'kkHHhhhhhhhhhhhhhhkk', 'kddddddddddddddddddk',
+  '.kkkalaaaaaaaakkkkk.', '....kssaaalaaaak....', '....kwksaaaaaaak....', '...ksskkssSsaaAk....', '....kspssssSaaAk....', '.....ksssssSAAk.....',
+  '......krrrrrrkk.....', '......krrrrrrrrk....', '.....kBBbnnbbbkRk...', '.....kBbbnnbbnk.....', '.....kBbbnnbbnk.....', '.....kBbbnnbbnk.....',
+  '.....kyyykssyyk.....', '.....kYYYkSSYYk.....', '.....kbbbbkkbnk.....',
+  '......kggggggk......', '......kgggGGgk......', '......kggGkGgk......', '......kggGkGGk......', '.....kooOOkOOk......', '....koooOOkOOk......', '....kkkkkkkkkk......',
+];
+const STRIDE = ['......kggggggk......', '.....kggggkGGGk.....', '....kgggk..kGGGk....', '...kgggk....kGGk....', '..koogk......kOOk...', '..koook......kOOOk..', '..kkkkk......kkkkk..'];
+const PASSING = ['......kggggggk......', '......kgggGGgk......', '......kgggggk.......', '......kgggGGGk......', '.....koooOkOOk......', '....koooOOkkk.......', '....kkkkkkk.........'];
+
+function pixels(rows) {
+  const t = image(20, 30);
+  rows.forEach((row, y) => {
+    if (row.length !== 20) throw new Error(`farmer row ${y} is ${row.length} wide`);
+    [...row].forEach((c, x) => c !== '.' && t.set(x, y, FARMER[c]));
   });
-  // indigo work coat, lit from the left
-  t.rect(4, 12, 8, 7, '#3d5a8a');
-  t.rect(4, 12, 3, 5, '#5478a8');
-  t.rect(10, 12, 2, 7, '#2c3f6b');
-  t.rect(4, 16, 8, 2, '#c9a45a');
-  if (side) {
-    t.rect(step === 1 ? 6 : step === 2 ? 8 : 7, 13, 2, 4, '#2c3f6b');
-  } else {
-    t.rect(3, 13, 1, 5 - lift(1), '#5478a8');
-    t.rect(12, 13, 1, 5 - lift(2), '#2c3f6b');
-    t.set(3, 18 - lift(1), '#f2c9a0');
-    t.set(12, 18 - lift(2), '#d9a883');
-  }
-  // head and hair
-  t.rect(4, 6, 8, 6, facing === 'up' ? '#5c3a2c' : '#f2c9a0');
-  if (facing === 'down') {
-    t.rect(4, 6, 8, 1, '#d9a883');
-    t.rect(4, 7, 1, 3, '#5c3a2c');
-    t.rect(11, 7, 1, 3, '#5c3a2c');
-    t.rect(6, 8, 1, 2, INK);
-    t.rect(9, 8, 1, 2, INK);
-    t.set(5, 10, '#e58f86');
-    t.set(10, 10, '#e58f86');
-  }
-  if (facing === 'left') { t.rect(9, 6, 3, 5, '#5c3a2c'); t.rect(5, 8, 1, 2, INK); }
-  if (facing === 'right') { t.rect(4, 6, 3, 5, '#5c3a2c'); t.rect(10, 8, 1, 2, INK); }
-  // red scarf and straw hat
-  t.rect(5, 11, 6, 2, '#d5533f');
-  t.rect(6, 1, 4, 1, '#f6e6a8');
-  t.rect(4, 2, 8, 2, '#e3c46a');
-  t.rect(4, 2, 4, 1, '#f6e6a8');
-  t.rect(3, 4, 10, 1, '#d5533f');
-  t.rect(1, 5, 14, 2, '#e3c46a');
-  t.rect(2, 5, 6, 1, '#f6e6a8');
-  t.rect(9, 6, 6, 1, '#a9843f');
-  t.outline(INK);
   return t;
+}
+const mirrorRows = (half) => half.map((row) => row + [...row].reverse().join(''));
+function flip(art) {
+  const t = image(art.w, art.h);
+  for (let y = 0; y < art.h; y++) for (let x = 0; x < art.w; x++) {
+    t.d.set(art.d.subarray((y * art.w + art.w - 1 - x) * 4, (y * art.w + art.w - x) * 4), (y * art.w + x) * 4);
+  }
+  return t;
+}
+/** Walking towards or away: one leg, starting at column `from`, lifts a pixel. */
+function lift(art, from) {
+  const t = image(20, 30);
+  t.d.set(art.d);
+  for (let y = 23; y < 30; y++) for (let x = from; x < from + 10; x++) {
+    const below = y < 29 ? art.d.subarray(((y + 1) * 20 + x) * 4, ((y + 1) * 20 + x) * 4 + 4) : new Uint8Array(4);
+    t.d.set(below, (y * 20 + x) * 4);
+  }
+  return t;
+}
+
+/** Rows: down, left, right, up. Columns: stand, step, step. */
+function farmer() {
+  const front = pixels(mirrorRows(FRONT)), back = pixels(mirrorRows(BACK));
+  const side = [SIDE, [...SIDE.slice(0, 23), ...STRIDE], [...SIDE.slice(0, 23), ...PASSING]].map(pixels);
+  const facings = [[front, lift(front, 0), lift(front, 10)], side, side.map(flip), [back, lift(back, 0), lift(back, 10)]];
+  const sheet = image(3 * 20, 4 * 30);
+  facings.forEach((frames, row) => frames.forEach((frame, col) => sheet.paste(frame, col * 20, row * 30)));
+  return sheet;
 }
 
 // ---------- farm life (ordinary animals; facing right) ----------
@@ -945,11 +964,7 @@ out('sprites/ore.png', strip((f) => oreRock(f), 5, [null]));
 out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
-const player = image(3 * 16, 4 * 24);
-['down', 'left', 'right', 'up'].forEach((facing, row) => {
-  for (let step = 0; step < 3; step++) player.paste(farmer(facing, step), step * 16, row * 24);
-});
-out('sprites/farmer.png', player);
+out('sprites/farmer.png', farmer());
 out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b9713f', '#8d4f30', '#d08f52']]));
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
