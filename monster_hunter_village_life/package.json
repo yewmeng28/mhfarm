@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "art": "node tools/art/generate.mjs"
+    "art": "node tools/art/generate.mjs",
+    "screenshots": "vitest run --config tools/screenshots/vitest.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

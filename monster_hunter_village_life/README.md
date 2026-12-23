@@ -11,7 +11,10 @@ npm install
 npm run dev     # http://localhost:5173/mhfarm/
 npm test
 npm run build
+npm run screenshots   # repaint the pictures in the root README
 ```
+
+Pushing to `main` also repaints them on GitHub and commits any that changed, so run `git pull --rebase` before your next push. Anything in `docs/screenshots` with those names is overwritten.
 
 ## Cloud saving (optional)
 

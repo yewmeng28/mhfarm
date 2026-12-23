@@ -18,11 +18,20 @@ export interface Drawn {
   flipX: boolean;
   /** Rectangles filled since the last clear, for drawings made by hand. */
   ink: number;
+  /** For painting a picture: the anchor, a plain shape's size and colour, and the rectangles filled. */
+  originX: number;
+  originY: number;
+  width: number;
+  height: number;
+  color?: number;
+  stroke?: number;
+  ops: [x: number, y: number, width: number, height: number, color: number][];
 }
 
 /** A game object: remembers what matters and lets everything else be chained and ignored. */
 function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
-  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0 };
+  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0, originX: 0.5, originY: 0.5, width: 0, height: 0, ops: [] };
+  let brush = 0;
   const methods: Record<string, (...args: never[]) => unknown> = {
     setPosition: (nx: number, ny: number) => void Object.assign(record, { x: nx, y: ny }),
     setY: (ny: number) => void (record.y = ny),
@@ -32,8 +41,14 @@ function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
     setDepth: (depth: number) => void (record.depth = depth),
     setAlpha: (alpha: number) => void (record.alpha = alpha),
     setFlipX: (flipX: boolean) => void (record.flipX = flipX),
-    fillRect: () => void record.ink++,
-    clear: () => void (record.ink = 0),
+    setOrigin: (ox: number, oy: number = ox) => void Object.assign(record, { originX: ox, originY: oy }),
+    setStrokeStyle: (_width: number, color: number) => void (record.stroke = color),
+    fillStyle: (color: number) => void (brush = color),
+    fillRect: (...[fx, fy, width, height]: number[]) => {
+      record.ink++;
+      record.ops.push([fx!, fy!, width!, height!, brush]);
+    },
+    clear: () => void Object.assign(record, { ink: 0, ops: [] }),
   };
   const anims = { play: (name: string) => void (record.frame = name), stop: () => {}, timeScale: 1 };
   const proxy: Drawn = new Proxy(record, {
@@ -56,6 +71,8 @@ export class FakeScene {
   things: Drawn[] = [];
   restarts: unknown[] = [];
   time = { now: 100_000 };
+  private shape = (key: string, x: number, y: number, width: number, height: number, color?: number, alpha = 1) =>
+    this.keep(Object.assign(thing(key, x, y), { width, height, color, alpha }));
   private keep = (item: Drawn) => {
     this.things.push(item);
     return item;
@@ -63,8 +80,10 @@ export class FakeScene {
   add = {
     image: (x: number, y: number, key: string, frame = 0) => this.keep(thing(key, x, y, frame)),
     sprite: (x: number, y: number, key: string, frame = 0) => this.keep(thing(key, x, y, frame)),
-    rectangle: (x: number, y: number) => this.keep(thing('(rectangle)', x, y)),
-    ellipse: (x: number, y: number) => this.keep(thing('(ellipse)', x, y)),
+    rectangle: (x: number, y: number, width: number, height: number, color?: number, alpha?: number) =>
+      this.shape('(rectangle)', x, y, width, height, color, alpha),
+    ellipse: (x: number, y: number, width: number, height: number, color?: number, alpha?: number) =>
+      this.shape('(ellipse)', x, y, width, height, color, alpha),
     text: (x: number, y: number) => this.keep(thing('(text)', x, y)),
     graphics: () => this.keep(thing('(graphics)')),
     tileSprite: (x: number, y: number, _w: number, _h: number, key: string) => this.keep(thing(key, x, y)),

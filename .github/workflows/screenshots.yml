@@ -1,0 +1,49 @@
+name: Update README pictures
+
+# Repaints the pictures in the README after a change to the game, and commits any that differ.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'monster_hunter_village_life/src/**'
+      - 'monster_hunter_village_life/tools/**'
+      - 'monster_hunter_village_life/package-lock.json'
+      - '.github/workflows/screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Only the newest push matters.
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  repaint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: monster_hunter_village_life
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: monster_hunter_village_life/.nvmrc
+          cache: npm
+          cache-dependency-path: monster_hunter_village_life/package-lock.json
+      - run: npm ci
+      - run: npm run screenshots
+      # A push made with the workflow's own token starts no other workflows, so this cannot loop.
+      - name: Commit any pictures that changed
+        run: |
+          if [ -z "$(git status --porcelain -- docs/screenshots)" ]; then
+            echo "The pictures are up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/screenshots
+          git commit -m 'docs: repaint the README pictures'
+          git pull --rebase origin main
+          git push origin HEAD:main
