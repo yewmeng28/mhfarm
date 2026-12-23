@@ -38,7 +38,7 @@ export class AreaScene extends Phaser.Scene {
   // Pasture
   private milkSign?: Image;
   // Grove
-  private hives: { hive: Image; flowers: Image }[] = [];
+  private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
   // Mine
   private rocks: Image[] = [];
   // Stream
@@ -173,6 +173,7 @@ export class AreaScene extends Phaser.Scene {
     this.hives = HIVE_SPOTS.map(({ x, y }) => ({
       hive: this.add.image(x, y, 'hive', 0).setOrigin(0.5, 1).setDepth(y),
       flowers: this.add.image(x, y + 38, 'flowerbed', 0).setOrigin(0.5, 1).setDepth(1),
+      ready: this.add.image(x, y - 32, 'honey-ready').setOrigin(0.5, 1).setDepth(10_000),
     }));
   }
 
@@ -189,10 +190,11 @@ export class AreaScene extends Phaser.Scene {
       for (const { area, image } of this.barriers) image.setVisible(!state.areas.includes(area));
       this.drawPlots(state.plots);
     }
-    this.hives.forEach(({ hive, flowers }, i) => {
+    this.hives.forEach(({ hive, flowers, ready }, i) => {
       const owned = state.hives[i];
       // Frame 2 is an empty stand.
       hive.setFrame(!owned ? 2 : owned.honey > 0 ? 1 : 0);
+      ready.setVisible((owned?.honey ?? 0) > 0).setY(HIVE_SPOTS[i]!.y - 30 + Math.round(Math.sin(this.time.now / 300 + i)));
       flowers.setVisible(owned !== undefined).setFrame(owned?.flower ? 1 + FLOWER_IDS.indexOf(owned.flower) : 0);
     });
     const beast = this.life.mossoa;

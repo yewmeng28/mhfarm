@@ -9,7 +9,7 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | shed | `src/assets/sprites/shed.png` | Environment | Storage shed | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 | well | `src/assets/sprites/well.png` | Environment | Well | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
 | pond | `src/assets/sprites/pond.png` | Environment | Pond | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "pixel art of the farm", with `ART_BIBLE.md` | None | Pending | Project original |
-| farmer | `src/assets/sprites/farmer.png` | Character | Player, 4 facings × 3 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a player character walking the farm" | None | Pending | Project original |
+| farmer | `src/assets/sprites/farmer.png` | Character | Player, 4 facings × 5 frames | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a player character walking the farm" | None | Pending | Project original |
 | farm-ground | `src/assets/tilesets/farm-ground.png` | Environment | Grass, path, dry soil, shadows | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a Kamura-inspired mountain village style", approved from a sample | None | Pending | Project original |
 | blossom | `src/assets/sprites/blossom.png` | Environment | Blossom tree | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a Kamura-inspired mountain village style", approved from a sample | None | Pending | Project original |
 | lantern | `src/assets/sprites/lantern.png` | Environment | Stone lantern | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: "a Kamura-inspired mountain village style", approved from a sample | None | Pending | Project original |
@@ -46,6 +46,10 @@ Required by `IP_COMPLIANCE.md` section 9. No reference images were used for any 
 | pasture-ground | `src/assets/tilesets/pasture-ground.png` | Environment | Pasture ground | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: a pasture screen for the Mossoa | None | Pending | Project original |
 | shelter | `src/assets/sprites/shelter.png` | Environment | Thatched stall | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: a pasture screen for the Mossoa | None | Pending | Project original |
 | haystack | `src/assets/sprites/haystack.png` | Environment | Haystack | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: a pasture screen for the Mossoa | None | Pending | Project original |
+| shadow | `src/assets/sprites/shadow.png` | Environment | Ground shadow | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: art review, batch 1 | None | Pending | Project original |
+| shadow-wide | `src/assets/sprites/shadow-wide.png` | Environment | Large ground shadow | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: art review, batch 1 | None | Pending | Project original |
+| shadow-small | `src/assets/sprites/shadow-small.png` | Environment | Small ground shadow | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: art review, batch 1 | None | Pending | Project original |
+| honey-ready | `src/assets/sprites/honey-ready.png` | UI | Honey-ready sign | AI-generated: drawing code written by Claude | `tools/art/generate.mjs` | Written brief: art review, batch 1 | None | Pending | Project original |
 
 ## Conventions
 

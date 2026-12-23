@@ -22,6 +22,10 @@ import haystack from '../../assets/sprites/haystack.png';
 import milkBottle from '../../assets/sprites/milk-bottle.png';
 import mossoa from '../../assets/sprites/mossoa.png';
 import shelter from '../../assets/sprites/shelter.png';
+import honeyReady from '../../assets/sprites/honey-ready.png';
+import shadow from '../../assets/sprites/shadow.png';
+import shadowSmall from '../../assets/sprites/shadow-small.png';
+import shadowWide from '../../assets/sprites/shadow-wide.png';
 import mineGround from '../../assets/tilesets/mine-ground.png';
 import groveGround from '../../assets/tilesets/grove-ground.png';
 import streamGround from '../../assets/tilesets/stream-ground.png';
@@ -39,7 +43,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle };
+const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {

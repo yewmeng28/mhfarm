@@ -7,9 +7,14 @@ import { createWanderer, wander, type Wanderer } from '../../sim/wander';
 /** The cat dozes on the veranda, just in front of the farmhouse. */
 const CAT = { x: 130, y: 85, depth: 100 };
 
+/** What each animal casts on the ground; ducks are on the water and cast nothing. */
+const SHADOWS: Partial<Record<Animal['texture'], string>> = {
+  hen: 'shadow', mossoa: 'shadow-wide', butterfly: 'shadow-small', bee: 'shadow-small',
+};
+
 /** Draws an area's ambient animals and moves them each frame. */
 export class AreaLife {
-  private readonly animals: { kind: Animal; state: Wanderer; sprite: Phaser.GameObjects.Sprite }[];
+  private readonly animals: { kind: Animal; state: Wanderer; sprite: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image }[];
   private readonly cat?: Phaser.GameObjects.Sprite;
   private time = 0;
 
@@ -17,10 +22,15 @@ export class AreaLife {
     this.animals = animals.map((kind) => {
       const state = createWanderer(kind.area, Math.random);
       const frame = kind.variant * ANIMAL_SHEETS[kind.texture].columns;
+      const cast = SHADOWS[kind.texture];
+      const shadow = cast ? scene.add.image(state.x, state.y - 1, cast).setDepth(0.5) : undefined;
       const sprite = scene.add.sprite(state.x, state.y, kind.texture, frame).setOrigin(0.5, 1);
-      return { kind, state, sprite };
+      return { kind, state, sprite, shadow };
     });
-    if (withCat) this.cat = scene.add.sprite(CAT.x, CAT.y, 'cat', 0).setOrigin(0.5, 1).setDepth(CAT.depth);
+    if (withCat) {
+      scene.add.image(CAT.x, CAT.y - 1, 'shadow').setDepth(CAT.depth - 0.5);
+      this.cat = scene.add.sprite(CAT.x, CAT.y, 'cat', 0).setOrigin(0.5, 1).setDepth(CAT.depth);
+    }
   }
 
   /** The hen within reach, by its place in the game's list of hens. */
@@ -70,6 +80,7 @@ export class AreaLife {
       }
       sprite.setFrame(first + frame);
       sprite.setPosition(Math.round(next.x), Math.round(next.y - lift));
+      animal.shadow?.setPosition(Math.round(next.x), Math.round(next.y) - 1);
       // Fliers pass over everything.
       sprite.setDepth(flying ? 10_000 : kind.depth === undefined ? next.y : kind.depth + next.y / 1000);
     });

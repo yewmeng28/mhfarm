@@ -255,11 +255,12 @@ function fence(sides) {
 
 function bush() {
   const t = image(16, 16);
-  t.oval(8, 10, 7.5, 5.5, '#2f5f46');
-  t.oval(6.5, 9, 5, 4, '#4a8448');
-  t.oval(11, 9, 3.5, 3, '#4a8448');
-  t.oval(5.5, 7.5, 2.8, 2, '#7fb04e');
-  for (const [x, y] of [[9, 7], [4, 11], [12, 11]]) { t.set(x, y, '#f2a9bb'); t.set(x + 1, y, '#fdd8dc'); }
+  // a ragged crown of leaf clumps over a dark base
+  t.oval(8, 11, 6.5, 3.8, '#2f5f46');
+  for (const [x, y, r] of [[3.5, 10, 2.6], [5.5, 7, 2.8], [9, 5.5, 2.8], [12, 8, 2.8], [13, 11, 2.2], [8, 9, 3.5]]) t.oval(x, y, r, r, '#3f7446');
+  for (const [x, y, r] of [[5, 6.5, 1.9], [8.5, 5, 1.9], [11.5, 7.5, 1.7], [3.5, 9.5, 1.5], [8, 9, 1.8]]) t.oval(x, y, r, r, '#4a8448');
+  for (const [x, y] of [[4, 6], [5, 5], [8, 4], [9, 4], [11, 7], [3, 9], [7, 8]]) t.set(x, y, '#7fb04e');
+  for (const [x, y] of [[10, 10], [5, 11], [12, 12]]) { t.set(x, y, '#f2a9bb'); t.set(x + 1, y, '#fdd8dc'); }
   t.outline(INK);
   return t;
 }
@@ -282,6 +283,16 @@ function tiledRoof(t, top, bottom, ridge, eave) {
   for (let x = left + 1; x < left + eave * 2 - 3; x += 6) t.rect(x, bottom, 3, 2, '#8390ad');
   t.rect(t.w / 2 - ridge - 3, top - 2, ridge * 2 + 6, 4, '#3a4260');
   t.rect(t.w / 2 - ridge - 3, top - 2, ridge * 2 + 6, 1, '#8390ad');
+}
+
+/** Makes a building taller by repeating one plain row of its wall, so the farmer fits through the door. */
+function grow(art, row, by) {
+  const t = image(art.w, art.h + by);
+  const rows = (from, to, at) => t.d.set(art.d.subarray(from * art.w * 4, to * art.w * 4), at * art.w * 4);
+  rows(0, row, 0);
+  for (let i = 0; i < by; i++) rows(row, row + 1, row + i);
+  rows(row, art.h, row + by);
+  return t;
 }
 
 function shed() {
@@ -509,7 +520,7 @@ const FARMER_HAT = ['........kk', '......kkHH', '.....kHHhh', '....kHhhhh', '...
 const FARMER_LEGS = ['....kggggg', '....kgggGk', '....kggGk.', '....kggGk.', '....kooOk.', '...koooOk.', '...kkkkkk.'];
 // front and back are symmetrical, so only the left half is drawn
 const FRONT = [...FARMER_HAT,
-  '..kkalaaaa', '...kaasaas', '...kaswkss', '...kaskkss', '...kApssss', '....kSsssr',
+  '..kkalaaaa', '...kaasaas', '...kaswkss', '...kaskkss', '...kApssss', '....kSsssS',
   '.....kkrrr', '....kbrrrr', '...kBbtrrr', '..kBbnbtbb', '..kBbnbbtb', '..kBbkbbbt', '..kssknyyy', '..kSSkYYYy', '...kkkbbbb',
   ...FARMER_LEGS];
 const BACK = [...FARMER_HAT,
@@ -524,8 +535,24 @@ const SIDE = [
   '.....kyyykssyyk.....', '.....kYYYkSSYYk.....', '.....kbbbbkkbnk.....',
   '......kggggggk......', '......kgggGGgk......', '......kggGkGgk......', '......kggGkGGk......', '.....kooOOkOOk......', '....koooOOkOOk......', '....kkkkkkkkkk......',
 ];
-const STRIDE = ['......kggggggk......', '.....kggggkGGGk.....', '....kgggk..kGGGk....', '...kgggk....kGGk....', '..koogk......kOOk...', '..koook......kOOOk..', '..kkkkk......kkkkk..'];
-const PASSING = ['......kggggggk......', '......kgggGGgk......', '......kgggggk.......', '......kgggGGGk......', '.....koooOkOOk......', '....koooOOkkk.......', '....kkkkkkk.........'];
+/** Side view, rows 16 to 22: the arm hangs, swings ahead (left) and swings behind. */
+const ARMS = {
+  down: ['.....kbbkBBkbbkRk...', '.....kbbkBBkbnk.....', '.....kbbkBbkbnk.....', '.....kbbkBbkbnk.....', '.....kyykssKyyk.....', '.....kYYkSSkYYk.....', '.....kbbbkkbbnk.....'],
+  ahead: ['.....kbbkBBkbbkRk...', '.....kbkBBkbbbnk....', '.....kbkBBkbbbnk....', '.....kkBBkbbbbnk....', '....kksskyyyyyyk....', '....kkSSkYYYYYYk....', '.....kkkbbbbbbnk....'],
+  behind: ['.....kbbkBBkbbkRk...', '.....kbbbkBBkbk.....', '.....kbbbkBBkbk.....', '.....kbbbbkBBkk.....', '.....kyyyyyksskk....', '.....kYYYYYkSSkk....', '.....kbbbbbbkkk.....'],
+};
+ARMS.down = ARMS.down.map((row) => row.replaceAll('K', 'k'));
+/** Legs apart: the near leg (g) leads, or the far one (G). */
+const STRIDE_NEAR = ['.....kggggkGGGk.....', '....kgggk..kGGGk....', '...kgggk....kGGk....', '..koogk......kOOk...', '..koook......kOOOk..', '..kkkkk......kkkkk..'];
+const STRIDE_FAR = STRIDE_NEAR.map((row) => row.replace(/[gGoO]/g, (c) => ({ g: 'G', G: 'g', o: 'O', O: 'o' })[c]));
+/** Legs passing: one planted, the other lifted behind. */
+const PASS_NEAR = ['......kggggggk......', '......kgggGGgk......', '......kgggggk.......', '......kgggGGGk......', '.....koooOkOOk......', '....koooOOkkk.......', '....kkkkkkk.........'];
+const PASS_FAR = PASS_NEAR.map((row) => row.replace(/[gGoO]/g, (c) => ({ g: 'G', G: 'g', o: 'O', O: 'o' })[c]));
+
+const BLANK = '.'.repeat(20);
+const upper = (arms) => [...SIDE.slice(0, 16), ...ARMS[arms]];
+/** A foot-down pose sits a pixel lower than a passing one, which gives the walk its bob. */
+const contact = (arms, legs) => [BLANK, ...upper(arms), ...legs];
 
 function pixels(rows) {
   const t = image(20, 30);
@@ -543,23 +570,42 @@ function flip(art) {
   }
   return t;
 }
-/** Walking towards or away: one leg, starting at column `from`, lifts a pixel. */
-function lift(art, from) {
+/** Moves a block of rows and columns up (-) or down (+) within a frame. */
+function nudge(art, x0, x1, y0, y1, by) {
   const t = image(20, 30);
   t.d.set(art.d);
-  for (let y = 23; y < 30; y++) for (let x = from; x < from + 10; x++) {
-    const below = y < 29 ? art.d.subarray(((y + 1) * 20 + x) * 4, ((y + 1) * 20 + x) * 4 + 4) : new Uint8Array(4);
-    t.d.set(below, (y * 20 + x) * 4);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const from = y - by;
+    const pixel = from >= y0 && from <= y1 ? art.d.subarray((from * 20 + x) * 4, (from * 20 + x) * 4 + 4) : new Uint8Array(4);
+    t.d.set(pixel, (y * 20 + x) * 4);
   }
   return t;
 }
+/** Walking towards or away: one foot lifts and the opposite arm swings up. side is 0 (left) or 1. */
+function step(art, side) {
+  const leg = side ? [10, 19] : [0, 9];
+  const arm = side ? [2, 5] : [14, 17];
+  const t = image(20, 30);
+  t.d.set(art.d);
+  // the boot comes up two pixels, the trouser leg shortening above it
+  for (let y = 23; y < 30; y++) for (let x = leg[0]; x <= leg[1]; x++) {
+    const below = y < 28 ? art.d.subarray(((y + 2) * 20 + x) * 4, ((y + 2) * 20 + x) * 4 + 4) : new Uint8Array(4);
+    t.d.set(below, (y * 20 + x) * 4);
+  }
+  return nudge(t, arm[0], arm[1], 14, 22, -1);
+}
 
-/** Rows: down, left, right, up. Columns: stand, step, step. */
+/** Rows: down, left, right, up. Columns: stand, then the four frames of a walk. */
 function farmer() {
   const front = pixels(mirrorRows(FRONT)), back = pixels(mirrorRows(BACK));
-  const side = [SIDE, [...SIDE.slice(0, 23), ...STRIDE], [...SIDE.slice(0, 23), ...PASSING]].map(pixels);
-  const facings = [[front, lift(front, 0), lift(front, 10)], side, side.map(flip), [back, lift(back, 0), lift(back, 10)]];
-  const sheet = image(3 * 20, 4 * 30);
+  const side = [
+    [...upper('down'), ...SIDE.slice(23)],
+    contact('behind', STRIDE_NEAR), [...upper('down'), ...PASS_NEAR],
+    contact('ahead', STRIDE_FAR), [...upper('down'), ...PASS_FAR],
+  ].map(pixels);
+  const straight = (art) => [art, step(art, 0), art, step(art, 1), art];
+  const facings = [straight(front), side, side.map(flip), straight(back)];
+  const sheet = image(5 * 20, 4 * 30);
   facings.forEach((frames, row) => frames.forEach((frame, col) => sheet.paste(frame, col * 20, row * 30)));
   return sheet;
 }
@@ -692,14 +738,28 @@ function sleeper(breath) {
   return t;
 }
 
+/** Sets pixels from rows of characters; anything not in the palette is left clear. */
+function stamp(t, x, y, rows, pal) {
+  rows.forEach((row, j) => [...row].forEach((c, i) => { if (pal[c]) t.set(x + i, y + j, pal[c]); }));
+}
+
 // ---------- HUD icons, 12px each; order is mirrored in src/ui/hud/Icon.tsx ----------
 
+// Lighter than the ink outline used in the world, which vanishes on the dark HUD panel.
+const RIM = '#8a779e';
 function icon(draw) {
   const t = image(12, 12);
   draw(t);
-  t.outline(INK);
+  t.outline(RIM);
   return t;
 }
+const pixelIcon = (rows, pal) => icon((t) => stamp(t, 0, 0, rows, pal));
+/** A leaf blade two pixels wide from (x0, y0) to (x1, y1). */
+const blade = (t, x0, y0, x1, y1, c) => {
+  for (let i = 0; i <= 9; i++) t.rect(Math.round(x0 + ((x1 - x0) * i) / 9), Math.round(y0 + ((y1 - y0) * i) / 9), i > 7 ? 1 : 2, 1, c);
+};
+const ICON_CHILLI = ['', '.......gg', '......gg', '.....gggg', '....rrrrr', '...rhrrrr', '...rhrrr', '..rhrrr', '..rrrr', '.rrr', '.r'];
+const ICON_MOON = ['', '....mmm', '...mmm', '..mmm', '..mmm', '..mmm', '..mmmm', '..mmmmm...m', '...mmmmmmmm', '....mmmmmm', '......mm'];
 const heart = (main, light) => icon((t) => {
   t.oval(4, 4.5, 2.8, 2.6, main);
   t.oval(8, 4.5, 2.8, 2.6, main);
@@ -708,26 +768,26 @@ const heart = (main, light) => icon((t) => {
 });
 const icons = [
   icon((t) => { t.oval(6, 6, 4.6, 4.6, '#e3b23f'); t.oval(5.5, 5.5, 3, 3, '#f6d776'); t.rect(5, 4, 2, 4, '#a9843f'); }),
-  icon((t) => { t.rect(5, 6, 2, 5, '#2c5a3a'); t.oval(3.5, 5, 2.6, 2, '#6fb04c'); t.oval(8.5, 4, 2.6, 2, '#3f7d46'); t.oval(6, 2.8, 2, 2, '#b9dd6a'); }),
+  icon((t) => { blade(t, 5, 10, 1, 3, '#4f9a45'); blade(t, 5, 10, 9, 3, '#4f9a45'); blade(t, 5, 10, 3, 1, '#6fb04c'); blade(t, 5, 10, 8, 1, '#6fb04c'); blade(t, 5, 10, 5, 1, '#b9dd6a'); }),
   icon((t) => { t.oval(6, 6.5, 3.6, 4.6, '#f6ecd4'); t.oval(5, 5, 1.4, 2, '#fffaf0'); }),
-  icon((t) => { for (const [x, y] of [[4, 4], [8, 6], [4, 8]]) { t.oval(x, y, 2, 2.4, '#b9713f'); t.set(x - 1, y - 1, '#e3c46a'); } }),
+  icon((t) => { t.rect(2, 2, 8, 9, '#f6ecd4'); t.rect(2, 2, 8, 2, '#c9a45a'); t.rect(5, 6, 2, 4, '#3f7d46'); t.rect(3, 5, 2, 2, '#6fb04c'); t.rect(7, 5, 2, 2, '#6fb04c'); }),
   icon((t) => { t.oval(6, 8, 4.5, 3.4, '#a9843f'); t.rect(3, 5, 6, 3, '#c9a95c'); t.rect(4, 3, 4, 2, '#8d5c38'); t.rect(5, 1, 1, 2, '#6fb04c'); t.rect(6, 2, 2, 1, '#6fb04c'); }),
   icon((t) => { t.oval(6, 6, 3, 3, '#ffd66b'); t.set(5, 5, '#fff3bd'); for (const [x, y] of [[6, 1], [6, 10], [1, 6], [10, 6], [2, 2], [9, 2], [2, 9], [9, 9]]) t.set(x, y, '#ffd66b'); }),
-  icon((t) => { t.oval(6, 6, 4.5, 4.5, '#f6e6a8'); for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (Math.hypot(x - 8, y - 4) < 4) t.d.fill(0, (y * 12 + x) * 4, (y * 12 + x) * 4 + 4); }),
+  pixelIcon(ICON_MOON, { m: '#f6e6a8' }),
   heart('#d5533f', '#f6a08c'),
   heart('#5a5068', '#7a708a'),
   icon((t) => { t.oval(5, 6, 4, 2.8, '#6fa8d0'); t.oval(4, 5, 2.5, 1.4, '#b8dcf0'); for (let i = 0; i < 3; i++) t.rect(8 + i, 5 - i, 1, 3 + i * 2, '#4f85b0'); t.set(3, 5, INK); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#e39a1f'); t.rect(3, 4, 2, 7, '#ffcf4a'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
-  icon((t) => { t.rect(5, 6, 2, 5, '#24505c'); t.oval(3.5, 5, 2.6, 2, '#4fa39c'); t.oval(8.5, 4, 2.6, 2, '#2f6b74'); t.rect(5, 1, 3, 3, '#8fb8ff'); }),
-  icon((t) => { t.rect(5, 6, 2, 5, '#6c2430'); t.oval(3.5, 5, 2.6, 2, '#d5533f'); t.oval(8.5, 4, 2.6, 2, '#9a2f34'); t.rect(5, 1, 3, 3, '#ffd66b'); }),
+  icon((t) => { t.oval(6, 5, 4.5, 4, '#4a63d8'); t.oval(4.5, 3.5, 2.2, 1.8, '#93a8ff'); t.oval(6, 6, 1.6, 2.2, '#fbf1dc'); t.set(5, 6, '#ffd66b'); t.rect(4, 9, 4, 1, '#4a9670'); t.rect(5, 10, 2, 1, '#4a9670'); }),
+  pixelIcon(ICON_CHILLI, { g: '#6fb04c', r: '#d5352f', h: '#ff8a5c' }),
   icon((t) => { for (const [x, y] of [[2, 7], [3, 6], [4, 6], [5, 7], [6, 8], [7, 8], [8, 7], [9, 6]]) t.rect(x, y, 2, 2, '#e58f86'); t.set(10, 6, INK); }),
   icon((t) => { t.oval(6, 7, 3.4, 3.4, '#8cf0c0'); t.oval(5, 6, 1.5, 1.5, '#ffffff'); t.rect(5, 1, 2, 3, '#a9843f'); for (const [x, y] of [[1, 4], [10, 4], [1, 10], [10, 10]]) t.set(x, y, '#c8ffe6'); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#d9d2a8'); t.rect(3, 4, 2, 7, '#fbf6e6'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#b3263a'); t.rect(3, 4, 2, 7, '#e5535f'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
   icon((t) => { t.rect(3, 4, 6, 7, '#d24f7c'); t.rect(3, 4, 2, 7, '#f7a1ba'); t.rect(2, 2, 8, 2, '#a9713f'); t.rect(4, 6, 4, 3, '#f6ecd4'); }),
-  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#c9b9a0'); t.set(5, 6, '#fbf3e0'); }),
-  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#d6e2ee'); t.set(5, 6, '#ffffff'); }),
-  icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#3f62d8'); t.set(5, 6, '#9fc0ff'); }),
+  pixelIcon(['', '', '....TTt', '....Ttt', '....ttd', '.TTt..TTt', '.Ttt..Ttt', '.ttdTTtttd', '....Ttt', '....ttd'], { T: '#fbe3a8', t: '#e3b86a', d: '#b8863f' }),
+  pixelIcon(['', '', '', '...wwwwww', '..wwwwwwws', '..wsssssss', '.wssssssssd', '.sssssssssd', '.dddddddddd'], { w: '#ffffff', s: '#d6e2ee', d: '#8c98ac' }),
+  pixelIcon(['', '...bbbbbb', '..bLLbbbbb', '.bLLbbbbbbb', '.ddbbbbbbdd', '..dbbbbbbd', '...dbbbbd', '....dbbd', '.....dd'], { L: '#b8ccff', b: '#4a6ae0', d: '#2f4ab0' }),
   icon((t) => { t.rect(4, 2, 4, 2, '#a06436'); t.rect(3, 4, 6, 7, '#9cc8dc'); t.rect(4, 5, 4, 5, '#fbf6ea'); t.rect(4, 7, 4, 2, '#4ca4c4'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
@@ -752,7 +812,10 @@ function rock() {
   t.oval(16, 12, 6, 4.5, '#6e6e7e');
   t.oval(9, 8.5, 6, 3.5, '#a9a6b4');
   t.oval(7, 7.5, 2.5, 1.5, '#c8c5cf');
-  t.rect(13, 6, 4, 2, '#6fb04c');
+  // moss, to set it apart from rocks worth mining
+  t.oval(12, 7, 5.5, 2.2, '#4a8448');
+  t.oval(10, 6.5, 3, 1.4, '#7fb04e');
+  t.rect(17, 9, 3, 2, '#4a8448');
   t.outline(INK);
   return t;
 }
@@ -830,25 +893,29 @@ function bobber(bite) {
   return t;
 }
 
-/** Rope barriers across a path to somewhere not yet bought. */
+/** A closed gate across a path to somewhere not yet bought. */
 function barrier() {
-  const t = image(34, 20);
-  for (const x of [3, 28]) { t.rect(x, 4, 3, 15, '#8d5c3c'); t.rect(x, 4, 3, 2, '#dcab72'); }
-  t.rect(2, 8, 30, 3, '#c9a95c');
-  t.rect(2, 13, 30, 2, '#a9843f');
-  t.rect(13, 6, 8, 7, '#d5533f');
-  t.rect(16, 7, 2, 3, '#fbf1dc');
-  t.rect(16, 11, 2, 1, '#fbf1dc');
+  const t = image(36, 20);
+  for (const x of [1, 31]) { t.rect(x, 3, 4, 16, '#8d5c3c'); t.rect(x, 3, 4, 2, '#dcab72'); t.rect(x + 3, 5, 1, 14, '#5c3a2c'); }
+  for (const y of [7, 13]) { t.rect(5, y, 26, 3, '#b98555'); t.rect(5, y, 26, 1, '#dcab72'); }
+  for (let i = 0; i < 22; i++) t.rect(7 + i, 15 - Math.round((i * 7) / 21), 2, 2, '#a9713f');
+  t.rect(15, 9, 6, 5, '#d5533f');
+  t.rect(15, 9, 6, 1, '#f08a52');
   t.outline(INK);
   return t;
 }
+/** Across a path that runs sideways: crossed bamboo stakes lashed to a pole. */
 function barrierSide() {
-  const t = image(14, 38);
-  for (const y of [1, 25]) { t.rect(5, y, 3, 12, '#8d5c3c'); t.rect(5, y, 3, 2, '#dcab72'); }
-  t.rect(5, 9, 3, 20, '#c9a95c');
-  t.rect(2, 14, 9, 8, '#d5533f');
-  t.rect(5, 15, 2, 4, '#fbf1dc');
-  t.rect(5, 20, 2, 1, '#fbf1dc');
+  const t = image(16, 44);
+  t.rect(7, 3, 2, 38, '#7d6238');
+  for (const y of [2, 16, 30]) {
+    for (let i = 0; i < 11; i++) {
+      t.rect(3 + i, y + i, 2, 2, '#d8bb6a');
+      t.rect(11 - i, y + i, 2, 2, '#c9a95c');
+      t.set(3 + i, y + i, '#f6e6a8');
+    }
+    t.rect(6, y + 5, 4, 2, '#d5533f'); // the lashing
+  }
   t.outline(INK);
   return t;
 }
@@ -878,34 +945,75 @@ function plank(near) {
   return t;
 }
 
-/** Frames: tin, silver, sapphire, worked out, rockfall. */
+/** A see-through shadow under whatever is already drawn. */
+function shadowUnder(t, cx, cy, rx, ry) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    if (x < 0 || y < 0 || x >= t.w || y >= t.h || t.has(x, y)) continue;
+    if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) t.d.set([...rgb(INK), 75], (y * t.w + x) * 4);
+  }
+}
+
+/** Frames: tin (round, tan nuggets), silver (angular, pale veins), sapphire (blue crystals), worked out, rockfall. */
 function oreRock(kind) {
   const t = image(24, 22);
-  if (kind === 4) {
-    for (const [x, y, r] of [[7, 15, 6], [16, 14, 7], [12, 8, 5], [19, 18, 4], [5, 19, 3]]) {
+  const stones = (list) => {
+    for (const [x, y, r] of list) {
       const stone = image(24, 22);
       stone.oval(x, y, r, r * 0.8, '#6e626c');
       stone.oval(x - 1, y - 1, r * 0.6, r * 0.45, '#8f838c');
       stone.outline(INK);
       t.paste(stone, 0, 0);
     }
-    return t;
-  }
-  if (kind === 3) {
-    t.oval(12, 17, 10, 4, '#6e626c');
-    for (const [x, y] of [[7, 15], [13, 17], [17, 15]]) t.rect(x, y, 3, 2, '#8f838c');
+  };
+  if (kind === 4) stones([[7, 15, 6], [16, 14, 7], [12, 8, 5], [19, 18, 4], [5, 19, 3]]);
+  else if (kind === 3) stones([[6, 18, 3.2], [12, 19, 2.4], [18, 17, 3], [10, 16, 2]]);
+  else if (kind === 0) {
+    t.oval(12, 14, 10.5, 6.5, '#6e626c');
+    t.oval(11, 12.5, 8, 4.5, '#8a7a72');
+    for (const [x, y] of [[5, 12], [11, 9], [15, 14], [8, 16]]) { t.rect(x, y, 4, 3, '#b8863f'); t.rect(x, y, 3, 2, '#e3b86a'); t.set(x, y, '#fbe3a8'); }
     t.outline(INK);
-    return t;
+  } else if (kind === 1) {
+    for (let y = 4; y < 21; y++) {
+      const left = y < 10 ? 9 - (y - 4) : 3 - (y > 17 ? -1 : 0), right = y < 9 ? 15 + (y - 4) : 21;
+      t.rect(left, y, right - left, 1, y > 15 ? '#5c5460' : '#77707f');
+    }
+    for (const [x, y, n] of [[6, 14, 7], [11, 14, 9], [16, 17, 6]]) {
+      for (let i = 0; i < n; i++) { t.rect(x + Math.floor(i / 2), y - i, 2, 1, '#d6e2ee'); t.set(x + Math.floor(i / 2), y - i, '#ffffff'); }
+    }
+    t.outline(INK);
+  } else {
+    t.oval(12, 17, 10, 4.5, '#6e626c');
+    t.oval(11, 16, 7, 3, '#8f838c');
+    for (const [cx, top, half] of [[6, 8, 2], [18, 10, 2], [12, 2, 3]]) {
+      for (let y = top; y < 18; y++) {
+        const w = Math.min(half, y - top);
+        t.rect(cx - w, y, w, 1, '#6f8ff0');
+        t.rect(cx, y, w + 1, 1, '#2f4ab0');
+      }
+      t.rect(cx - 1, top + half, 1, 17 - top - half - 1, '#b8ccff');
+    }
+    t.outline(INK);
   }
-  t.oval(12, 14, 10.5, 7, '#6e626c');
-  t.oval(11, 12, 8, 5, '#8f838c');
-  t.oval(9, 10, 4, 2.5, '#b0a5ad');
-  const [main, shine] = [['#c9b9a0', '#fbf3e0'], ['#d6e2ee', '#ffffff'], ['#3f62d8', '#9fc0ff']][kind];
-  for (const [x, y, s] of [[6, 13, 3], [14, 9, 4], [15, 16, 3]]) {
-    for (let i = 0; i < s; i++) t.rect(x + i, y - Math.min(i, s - 1 - i) - 1, 1, Math.min(i, s - 1 - i) * 2 + 2, main);
-    t.set(x + 1, y - 1, shine);
-  }
+  shadowUnder(t, 12, 19, 11.5, 3);
+  return t;
+}
+
+/** Ground shadows for whoever walks about, drawn under their sprites. */
+function shadow(w, h) {
+  const t = image(w, h);
+  shadowUnder(t, w / 2, h / 2, w / 2, h / 2);
+  return t;
+}
+
+/** Hangs over a hive whose honey is ready. */
+function honeyReady() {
+  const t = image(13, 14);
+  t.rect(3, 4, 6, 7, '#e39a1f');
+  t.rect(3, 4, 2, 7, '#ffcf4a');
+  t.rect(2, 2, 8, 2, '#a9713f');
+  t.rect(4, 6, 4, 3, '#f6ecd4');
   t.outline(INK);
+  for (const [x, y] of [[11, 2], [11, 3], [11, 4], [10, 3], [12, 3]]) t.set(x, y, '#fff3bd');
   return t;
 }
 
@@ -980,10 +1088,14 @@ for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${na
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);
+out('sprites/shadow.png', shadow(16, 6));
+out('sprites/shadow-wide.png', shadow(38, 10));
+out('sprites/shadow-small.png', shadow(9, 4));
+out('sprites/honey-ready.png', honeyReady());
 out('sprites/logo.png', logo());
 out('sprites/icons.png', iconSheet);
 for (const [name, sheet] of Object.entries(monsterSheets())) out(`monsters/${name}.png`, sheet);

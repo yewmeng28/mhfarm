@@ -10,8 +10,8 @@ export const FRAME = {
   bush: 10,
 } as const;
 
-/** farmer.png has one row per facing: stand, step, step. */
-export const PLAYER_FRAME = { width: 20, height: 30, row: { down: 0, left: 1, right: 2, up: 3 } } as const;
+/** farmer.png has one row per facing: standing, then four frames of walking. */
+export const PLAYER_FRAME = { width: 20, height: 30, columns: 5, row: { down: 0, left: 1, right: 2, up: 3 } } as const;
 
 export const farmMap = map;
 
