@@ -1,0 +1,124 @@
+/**
+ * For tests: a stand-in for Phaser that runs the area scene without a screen. Whatever the scene
+ * draws is kept as plain records, so tests can read where things are and what they show.
+ */
+import { createFarmUiStore } from '../../app/farmUiStore';
+import { createGameStore, type GameState } from '../../app/gameStore';
+import type { AreaId } from '../../content/areas';
+import type { Point } from '../../sim/movement';
+
+export interface Drawn {
+  key: string;
+  x: number;
+  y: number;
+  frame: string | number;
+  visible: boolean;
+  depth: number;
+  alpha: number;
+  flipX: boolean;
+  /** Rectangles filled since the last clear, for drawings made by hand. */
+  ink: number;
+}
+
+/** A game object: remembers what matters and lets everything else be chained and ignored. */
+function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
+  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0 };
+  const methods: Record<string, (...args: never[]) => unknown> = {
+    setPosition: (nx: number, ny: number) => void Object.assign(record, { x: nx, y: ny }),
+    setY: (ny: number) => void (record.y = ny),
+    setFrame: (next: string | number) => void (record.frame = next),
+    setText: (text: string) => void (record.frame = text),
+    setVisible: (visible: boolean) => void (record.visible = visible),
+    setDepth: (depth: number) => void (record.depth = depth),
+    setAlpha: (alpha: number) => void (record.alpha = alpha),
+    setFlipX: (flipX: boolean) => void (record.flipX = flipX),
+    fillRect: () => void record.ink++,
+    clear: () => void (record.ink = 0),
+  };
+  const anims = { play: (name: string) => void (record.frame = name), stop: () => {}, timeScale: 1 };
+  const proxy: Drawn = new Proxy(record, {
+    get(target, property: string) {
+      if (property in target) return target[property as keyof Drawn];
+      if (property === 'anims') return anims;
+      return (...args: never[]) => {
+        methods[property]?.(...args);
+        return proxy;
+      };
+    },
+  });
+  return proxy;
+}
+
+const anything = (): unknown =>
+  new Proxy(() => {}, { get: () => anything(), apply: () => anything() });
+
+export class FakeScene {
+  things: Drawn[] = [];
+  restarts: unknown[] = [];
+  time = { now: 100_000 };
+  private keep = (item: Drawn) => {
+    this.things.push(item);
+    return item;
+  };
+  add = {
+    image: (x: number, y: number, key: string, frame = 0) => this.keep(thing(key, x, y, frame)),
+    sprite: (x: number, y: number, key: string, frame = 0) => this.keep(thing(key, x, y, frame)),
+    rectangle: (x: number, y: number) => this.keep(thing('(rectangle)', x, y)),
+    ellipse: (x: number, y: number) => this.keep(thing('(ellipse)', x, y)),
+    text: (x: number, y: number) => this.keep(thing('(text)', x, y)),
+    graphics: () => this.keep(thing('(graphics)')),
+    tileSprite: (x: number, y: number, _w: number, _h: number, key: string) => this.keep(thing(key, x, y)),
+  };
+  make = { graphics: () => thing('(offscreen)') };
+  textures = { exists: () => false };
+  anims = { exists: () => false, create: () => {} };
+  tweens = { add: () => {}, addCounter: () => {} };
+  input = {
+    keyboard: {
+      addKeys: (keys: Record<string, string>) => Object.fromEntries(Object.keys(keys).map((key) => [key, { isDown: false }])),
+    },
+  };
+  scale = { width: 960, height: 600, on: () => {}, off: () => {} };
+  events = { once: () => {} };
+  cameras = { main: anything() };
+  scene = { restart: (data: unknown) => void this.restarts.push(data) };
+}
+
+/** What `vi.mock('phaser')` hands back. */
+export const fakePhaser = {
+  default: { Scene: FakeScene, Scale: { Events: { RESIZE: 'resize' } }, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+};
+
+/** Always the same run of "random" numbers. */
+export const seeded = (seed = 7) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+
+export async function openArea(area: AreaId, state: GameState) {
+  const { AreaScene } = await import('./AreaScene');
+  const game = createGameStore();
+  game.load(state);
+  const ui = createFarmUiStore();
+  const scene = new AreaScene(ui, game);
+  const fake = scene as unknown as FakeScene;
+  scene.init({ area });
+  scene.create();
+
+  const player = () => (scene as unknown as { player: { position: Point } }).player;
+  /** Runs the scene for a number of frames. */
+  const frames = (count: number, delta = 16) => {
+    for (let i = 0; i < count; i++) {
+      fake.time.now += delta;
+      scene.update(0, delta);
+    }
+  };
+  /** What is offered to a player standing here, without any time passing. */
+  const offerAt = (position: Point): string => {
+    player().position = position;
+    fake.restarts.length = 0;
+    scene.update(0, 0);
+    if (fake.restarts.length) return `leaves ${JSON.stringify(fake.restarts[0])}`;
+    const { near } = ui.get();
+    if (!near) return '';
+    return `${near.label}${near.alt ? ` | ${near.alt.label}` : ''}${near.act ? ' !' : near.message ? ' …' : ''}`;
+  };
+  return { scene, fake, game, ui, player, frames, offerAt };
+}

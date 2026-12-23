@@ -1,0 +1,119 @@
+/**
+ * How every area behaves: what each spot offers, where walking stops, and how the longer
+ * activities run. The snapshot is a record, so a failure means behaviour changed. If the change
+ * was meant, look over the differences and then run `npx vitest run src/game -u`.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newGame, type GameState } from '../../app/gameStore';
+import type { AreaId } from '../../content/areas';
+import { SCENARIOS } from '../../dev/scenarios';
+import { openArea, seeded } from './sceneHarness';
+
+vi.mock('phaser', async () => (await import('./sceneHarness')).fakePhaser);
+
+const from = (id: string) => SCENARIOS.find((s) => s.id === id)!.state();
+const CASES: [name: string, area: AreaId, state: () => GameState][] = [
+  ['a new farm', 'farm', newGame],
+  ['a ripe farm', 'farm', () => from('harvest')],
+  ['a farm with a visitor', 'farm', () => from('village')],
+  ['a rainy farm', 'farm', () => from('rain')],
+  ['the pasture', 'pasture', () => from('pasture')],
+  ['the lake', 'stream', () => from('fishing')],
+  ['the lake, fished out', 'stream', () => ({ ...from('fishing'), fishLeft: 0 })],
+  ['the grove', 'grove', () => from('honey')],
+  ['the grove with a friend', 'grove', () => ({ ...from('honey'), tengguliCalmed: true })],
+  ['the shallow mine', 'mine', () => ({ ...from('mine'), mineDepth: 1 })],
+  ['the mine', 'mine', () => from('mine')],
+  ['the house', 'house', () => from('house')],
+  ['the kitchen', 'kitchen', () => from('kitchen')],
+];
+
+beforeEach(() => void vi.spyOn(Math, 'random').mockImplementation(seeded()));
+afterEach(() => void vi.restoreAllMocks());
+
+describe.each(CASES)('%s', (_name, area, state) => {
+  it('offers the same things in the same places', async () => {
+    const { offerAt, frames } = await openArea(area, state());
+    frames(30);
+    const offered: Record<string, number> = {};
+    for (let y = 6; y < 288; y += 6) {
+      for (let x = 6; x < 448; x += 6) {
+        const offer = offerAt({ x, y });
+        if (offer) offered[offer] = (offered[offer] ?? 0) + 1;
+      }
+    }
+    expect(offered).toMatchSnapshot();
+  });
+
+  it('stops the player in the same places', async () => {
+    const ends: string[] = [];
+    for (const [x, y] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const { ui, player, frames, fake } = await openArea(area, state());
+      ui.setPad({ x: x!, y: y! });
+      for (let i = 0; i < 400 && !fake.restarts.length; i++) frames(1);
+      const at = player().position;
+      ends.push(fake.restarts.length ? `left ${JSON.stringify(fake.restarts[0])}` : `${Math.round(at.x)},${Math.round(at.y)}`);
+    }
+    expect(ends).toMatchSnapshot();
+  });
+});
+
+describe('the longer activities', () => {
+  it('fishes: cast, wait, bite, pull, land', async () => {
+    const { offerAt, frames, ui, game, fake } = await openArea('stream', from('fishing'));
+    const spot = { x: 310, y: 150 };
+    const story = [offerAt(spot)];
+    ui.interact();
+    for (let i = 0; i < 1200; i++) {
+      frames(1);
+      const label = ui.get().near?.label ?? '';
+      if (label !== story[story.length - 1]!.replace(/( \|.*| !| …)$/, '')) {
+        story.push(label);
+        if (label === 'Reel it in!') ui.interact();
+      }
+      if (/cm/.test(label)) break;
+    }
+    frames(10);
+    const tackle = fake.things.filter((d) => ['(graphics)', 'bobber', 'fish', 'fish-shadow'].includes(d.key) && d.visible);
+    expect({ story, left: game.get().fishLeft, drawn: tackle.map((d) => `${d.key} ${d.ink > 0 ? 'inked ' : ''}${d.frame}`) }).toMatchSnapshot();
+  });
+
+  it('mines: a rock shows each blow, and throws chips', async () => {
+    const { frames, game, fake } = await openArea('mine', from('mine'));
+    const seen: string[] = [];
+    for (let blow = 0; blow < 3; blow++) {
+      const chips = fake.things.filter((d) => d.key === '(rectangle)').length;
+      game.strike(0);
+      frames(1);
+      const rock = fake.things.filter((d) => d.key === 'ore')[0]!;
+      seen.push(`frame ${rock.frame}, ${fake.things.filter((d) => d.key === '(rectangle)').length - chips} chips`);
+    }
+    expect(seen).toMatchSnapshot();
+  });
+
+  it('brings in animals bought while standing there', async () => {
+    const farm = await openArea('farm', { ...from('shop'), chapter: 1 });
+    farm.game.buyHen();
+    farm.frames(1);
+    expect(farm.fake.things.filter((d) => d.key === 'hen')).toHaveLength(5);
+  });
+
+  it('takes down a gate as soon as the land is bought', async () => {
+    const farm = await openArea('farm', { ...from('shop'), areas: ['grove'], chapter: 1 });
+    const gates = () => farm.fake.things.filter((d) => d.key.startsWith('barrier') && d.visible).length;
+    farm.frames(1);
+    const shut = gates();
+    farm.game.buyExpansion('pasture');
+    farm.frames(1);
+    expect([shut, gates()]).toEqual([3, 2]);
+  });
+
+  it('turns in from the bed, and the night waits for the dark', async () => {
+    const { offerAt, ui, game } = await openArea('house', newGame());
+    expect(offerAt({ x: 136, y: 132 })).toBe('Sleep until morning !');
+    ui.interact();
+    expect([ui.get().sleeping, game.get().minutes]).toEqual([true, 360]);
+    ui.darken();
+    expect(game.get().minutes).toBe(1800);
+  });
+});

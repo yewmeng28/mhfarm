@@ -77,6 +77,14 @@ src/
 
 This is a suggested structure, not a requirement to create every folder immediately.
 
+### 3.1 The world scene
+
+*Added 2026-12-23.*
+
+`game/scenes/AreaScene` handles what every area shares: drawing the map, walking, doors and edges, weather, and offering what is in reach. Each area adds its own behaviour through a view in `game/areas/`, made afresh on every visit. Larger moving parts (the ore cart, villagers, Tengguli, the fishing rod and the fish) are in `game/entities/`.
+
+To add an area: describe it in `content/areas.ts`, and add a view only if it needs more than its fixed places. `game/scenes/AreaScene.test.ts` runs the real scene against a stand-in for Phaser and records how each area behaves.
+
 ## 4. Architecture principles
 
 - Phaser owns the game world, scene lifecycle, rendering and game input.

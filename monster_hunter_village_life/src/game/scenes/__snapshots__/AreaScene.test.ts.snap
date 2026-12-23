@@ -1,0 +1,332 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a farm with a visitor > offers the same things in the same places 1`] = `
+{
+  "Clean the pen !": 28,
+  "Deliver 3 eggs (60c) | Deliver 2 Pandan (80c) !": 30,
+  "Fill the feeder !": 32,
+  "Fishing lake: help the village open it (see the board)": 48,
+  "Go inside !": 15,
+  "Hand over 3 eggs (60c) | Talk to Din the innkeeper !": 33,
+  "Honey grove: help the village open it (see the board)": 40,
+  "Look at the pond …": 250,
+  "Look into the well …": 54,
+  "Not your land yet: buy it at the shed (1400c)": 40,
+  "Not your land yet: buy it at the shed (700c)": 40,
+  "Open the shop …": 10,
+  "Pet Azuki !": 24,
+  "Pet Kiku !": 24,
+  "Pet Mochi !": 20,
+  "Pet Momo !": 18,
+  "Pet the cat …": 15,
+  "Plant Pandan seed (8) !": 308,
+  "Read the village board …": 40,
+}
+`;
+
+exports[`a farm with a visitor > stops the player in the same places 1`] = `
+[
+  "96,106",
+  "96,288",
+  "37,116",
+  "285,116",
+]
+`;
+
+exports[`a new farm > offers the same things in the same places 1`] = `
+{
+  "Clean the pen !": 28,
+  "Fill the feeder !": 32,
+  "Fishing lake: help the village open it (see the board)": 48,
+  "Go inside !": 15,
+  "Honey grove: help the village open it (see the board)": 40,
+  "Look at the pond …": 250,
+  "Look into the well …": 54,
+  "No order is ready to deliver": 30,
+  "Not your land yet: buy it at the shed (1400c)": 40,
+  "Not your land yet: buy it at the shed (700c)": 40,
+  "Open the shop …": 10,
+  "Pet Azuki !": 24,
+  "Pet Kiku !": 24,
+  "Pet Mochi !": 20,
+  "Pet Momo !": 18,
+  "Pet the cat …": 15,
+  "Plant Pandan seed (8) !": 308,
+  "Read the village board …": 40,
+  "Talk to Din the innkeeper !": 33,
+}
+`;
+
+exports[`a new farm > stops the player in the same places 1`] = `
+[
+  "96,106",
+  "96,288",
+  "37,116",
+  "285,116",
+]
+`;
+
+exports[`a rainy farm > offers the same things in the same places 1`] = `
+{
+  "Butterfly Pea is growing | Fertilise": 78,
+  "Chilli is growing | Fertilise": 26,
+  "Clean the pen !": 28,
+  "Collect egg !": 43,
+  "Fill the feeder !": 32,
+  "Go inside !": 15,
+  "Harvest Butterfly Pea !": 54,
+  "Harvest Chilli !": 18,
+  "Harvest Pandan !": 24,
+  "Look at the pond …": 250,
+  "Look into the well …": 54,
+  "No order is ready to deliver": 30,
+  "Open the shop …": 10,
+  "Pandan is growing | Fertilise": 108,
+  "Pet Azuki !": 13,
+  "Pet Kiku !": 24,
+  "Pet Mochi !": 8,
+  "Pet Momo !": 18,
+  "Pet the cat …": 15,
+  "Read the village board …": 40,
+  "leaves {"area":"mine","entry":"east"}": 47,
+  "leaves {"area":"pasture","entry":"south"}": 72,
+  "leaves {"area":"stream","entry":"west"}": 47,
+}
+`;
+
+exports[`a rainy farm > stops the player in the same places 1`] = `
+[
+  "96,106",
+  "left {"area":"grove","entry":"north"}",
+  "37,116",
+  "285,116",
+]
+`;
+
+exports[`a ripe farm > offers the same things in the same places 1`] = `
+{
+  "Clean the pen !": 28,
+  "Collect egg !": 43,
+  "Deliver 3 eggs (60c) | Deliver 2 Pandan (80c) !": 30,
+  "Fill the feeder !": 32,
+  "Go inside !": 15,
+  "Hand over 3 eggs (60c) | Talk to Din the innkeeper !": 33,
+  "Harvest Butterfly Pea !": 54,
+  "Harvest Chilli !": 18,
+  "Harvest Pandan !": 24,
+  "Look at the pond …": 250,
+  "Look into the well …": 54,
+  "Open the shop …": 10,
+  "Pet Azuki !": 13,
+  "Pet Kiku !": 24,
+  "Pet Mochi !": 8,
+  "Pet Momo !": 18,
+  "Pet the cat …": 15,
+  "Read the village board …": 40,
+  "Water Butterfly Pea | Fertilise !": 78,
+  "Water Chilli | Fertilise !": 26,
+  "Water Pandan | Fertilise !": 108,
+  "leaves {"area":"mine","entry":"east"}": 47,
+  "leaves {"area":"pasture","entry":"south"}": 72,
+  "leaves {"area":"stream","entry":"west"}": 47,
+}
+`;
+
+exports[`a ripe farm > stops the player in the same places 1`] = `
+[
+  "96,106",
+  "left {"area":"grove","entry":"north"}",
+  "37,116",
+  "285,116",
+]
+`;
+
+exports[`the grove > offers the same things in the same places 1`] = `
+{
+  "Collect Hibiscus honey (2) !": 35,
+  "Collect Jasmine honey (2) !": 42,
+  "Collect Torch ginger honey (2) !": 35,
+  "Collect Wild honey (1) | Plant flowers !": 42,
+  "Empty stand: buy a hive at the shed": 70,
+  "Offer Tengguli a honey cake !": 235,
+  "leaves {"area":"farm","entry":"south"}": 72,
+}
+`;
+
+exports[`the grove > stops the player in the same places 1`] = `
+[
+  "left {"area":"farm","entry":"south"}",
+  "224,287",
+  "5,20",
+  "443,20",
+]
+`;
+
+exports[`the grove with a friend > offers the same things in the same places 1`] = `
+{
+  "Collect Hibiscus honey (2) !": 35,
+  "Collect Jasmine honey (2) !": 42,
+  "Collect Torch ginger honey (2) !": 35,
+  "Collect Wild honey (1) | Plant flowers !": 42,
+  "Empty stand: buy a hive at the shed": 70,
+  "Tengguli is content": 235,
+  "leaves {"area":"farm","entry":"south"}": 72,
+}
+`;
+
+exports[`the grove with a friend > stops the player in the same places 1`] = `
+[
+  "left {"area":"farm","entry":"south"}",
+  "224,287",
+  "5,20",
+  "443,20",
+]
+`;
+
+exports[`the house > offers the same things in the same places 1`] = `
+{
+  "Open the storage chest …": 54,
+  "Sleep until morning !": 90,
+  "leaves {"area":"farm","at":{"x":96,"y":116}}": 6,
+  "leaves {"area":"kitchen","at":{"x":112,"y":168}}": 12,
+}
+`;
+
+exports[`the house > stops the player in the same places 1`] = `
+[
+  "224,173",
+  "left {"area":"farm","at":{"x":96,"y":116}}",
+  "102,232",
+  "346,232",
+]
+`;
+
+exports[`the kitchen > offers the same things in the same places 1`] = `
+{
+  "Cook at the stove …": 72,
+  "leaves {"area":"house","at":{"x":336,"y":168}}": 12,
+}
+`;
+
+exports[`the kitchen > stops the player in the same places 1`] = `
+[
+  "224,189",
+  "224,239",
+  "102,232",
+  "346,232",
+]
+`;
+
+exports[`the lake > offers the same things in the same places 1`] = `
+{
+  "Cast your line | Change bait !": 42,
+  "leaves {"area":"farm","entry":"east"}": 47,
+}
+`;
+
+exports[`the lake > stops the player in the same places 1`] = `
+[
+  "14,7",
+  "14,288",
+  "left {"area":"farm","entry":"east"}",
+  "331,154",
+]
+`;
+
+exports[`the lake, fished out > offers the same things in the same places 1`] = `
+{
+  "No fish stirring: try tomorrow": 42,
+  "leaves {"area":"farm","entry":"east"}": 47,
+}
+`;
+
+exports[`the lake, fished out > stops the player in the same places 1`] = `
+[
+  "14,7",
+  "14,288",
+  "left {"area":"farm","entry":"east"}",
+  "331,154",
+]
+`;
+
+exports[`the longer activities > fishes: cast, wait, bite, pull, land 1`] = `
+{
+  "drawn": [
+    "fish 2",
+    "(graphics) inked 0",
+    "fish-shadow 1",
+    "fish-shadow 1",
+    "fish-shadow 0",
+    "fish-shadow 1",
+    "fish-shadow 0",
+    "fish-shadow 1",
+  ],
+  "left": 5,
+  "story": [
+    "Cast your line | Change bait !",
+    "Casting…",
+    "Waiting for a bite…",
+    "Reel it in!",
+    "Giant Gourami, 54cm! Sold for 35c",
+  ],
+}
+`;
+
+exports[`the longer activities > mines: a rock shows each blow, and throws chips 1`] = `
+[
+  "frame 1, 8 chips",
+  "frame 2, 8 chips",
+  "frame 9, 8 chips",
+]
+`;
+
+exports[`the mine > offers the same things in the same places 1`] = `
+{
+  "Mine Silver (0/3) !": 119,
+  "Mine Tin (0/3) !": 154,
+  "Rockfall: dig deeper at the shed": 35,
+  "leaves {"area":"farm","entry":"west"}": 47,
+}
+`;
+
+exports[`the mine > stops the player in the same places 1`] = `
+[
+  "434,54",
+  "434,233",
+  "140,159",
+  "left {"area":"farm","entry":"west"}",
+]
+`;
+
+exports[`the pasture > offers the same things in the same places 1`] = `
+{
+  "Fill the trough !": 35,
+  "Milk Mossoa | Brush Mossoa !": 57,
+}
+`;
+
+exports[`the pasture > stops the player in the same places 1`] = `
+[
+  "320,66",
+  "left {"area":"farm","entry":"north"}",
+  "6,276",
+  "442,276",
+]
+`;
+
+exports[`the shallow mine > offers the same things in the same places 1`] = `
+{
+  "Mine Tin (0/3) !": 154,
+  "Rockfall: dig deeper at the shed": 35,
+  "leaves {"area":"farm","entry":"west"}": 47,
+}
+`;
+
+exports[`the shallow mine > stops the player in the same places 1`] = `
+[
+  "434,54",
+  "434,233",
+  "237,159",
+  "left {"area":"farm","entry":"west"}",
+]
+`;
