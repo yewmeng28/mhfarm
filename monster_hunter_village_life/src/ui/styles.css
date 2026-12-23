@@ -750,6 +750,34 @@ button:disabled {
   }
 }
 
+/* The fish book. */
+.hud .book-button {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  margin-left: auto;
+  padding: 0;
+}
+
+.fish-art {
+  flex-shrink: 0;
+  width: 64px;
+  height: 36px;
+  background-size: 320px 36px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.fish-art.unknown {
+  filter: brightness(0) opacity(0.45);
+}
+
+.fish-book em {
+  font-style: normal;
+  font-weight: bold;
+}
+
 /* The shed shop. */
 .hud .shop {
   position: absolute;
@@ -811,7 +839,7 @@ button:disabled {
   padding: 4px 0;
 }
 
-.shop li > span:not(.icon) {
+.shop li > span:not(.icon, .fish-art) {
   display: flex;
   flex: 1;
   flex-direction: column;

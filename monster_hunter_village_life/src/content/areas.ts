@@ -40,8 +40,8 @@ export interface Area {
 export const AREA_WIDTH = farmMap.ground[0]!.length * TILE;
 export const AREA_HEIGHT = farmMap.ground.length * TILE;
 
-/** Hive stands in the order hives are bought: nearest the path first. */
-export const HIVE_SPOTS: Point[] = [10.5, 18, 7, 21.5, 3.8, 24.7].map((x) => ({ x: x * TILE, y: 10.8 * TILE }));
+/** Hive stands in the order hives are bought: pairs either side of the path, from the entrance down. */
+export const HIVE_SPOTS: Point[] = [8, 11.5, 15].flatMap((y) => [10.5, 17.5].map((x) => ({ x: x * TILE, y: y * TILE })));
 export const ROCK_SPOTS: Point[] = ROCKS.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
 
 /** The pier starts here and reaches to the column before its end, by level. */

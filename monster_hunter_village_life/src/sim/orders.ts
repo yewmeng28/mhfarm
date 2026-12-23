@@ -4,6 +4,7 @@
  */
 import { FERTILISER_PRICE, MAX_ORDERS, MAX_TRUST, PRICES, TRUST_TIERS, URGENT_MINUTES } from '../content/balance';
 import { CROPS, CROP_IDS, type CropId } from '../content/crops';
+import { COMMON_FISH, type Creel } from '../content/fish';
 import { HONEY, HONEY_IDS, type FlowerId, type HoneyId } from '../content/honey';
 import { ORE_IDS, ORES, type OreId } from '../content/mine';
 import type { ExpansionId } from '../content/shop';
@@ -37,7 +38,8 @@ export interface Business {
   seeds: Readonly<Record<CropId, number>>;
   eggs: number;
   milk: number;
-  fish: number;
+  /** Common fish on hand, by kind. */
+  creel: Creel;
   honey: Readonly<Record<HoneyId, number>>;
   flowersTried: readonly FlowerId[];
   fertiliser: number;
@@ -141,7 +143,7 @@ export const stockOf = (state: Business, item: Item) =>
   : isOre(item) ? state.ore[item]
   : item === 'egg' ? state.eggs
   : item === 'milk' ? state.milk
-  : state.fish;
+  : COMMON_FISH.reduce((sum, fish) => sum + state.creel[fish], 0);
 
 export const canDeliver = (state: Business, order: Order) => stockOf(state, order.item) >= order.quantity;
 
@@ -160,7 +162,11 @@ export function takeStock<S extends Business>(state: S, item: Item, amount: numb
   if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left } };
   if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };
   if (item === 'egg') return { ...state, eggs: left };
-  return item === 'milk' ? { ...state, milk: left } : { ...state, fish: left };
+  if (item === 'milk') return { ...state, milk: left };
+  // Fish come out of whichever basket is fuller, one at a time.
+  const creel = { ...state.creel };
+  for (let i = 0; i < amount; i++) creel[creel.Catfish > creel.Snakehead ? 'Catfish' : 'Snakehead'] -= 1;
+  return { ...state, creel };
 }
 
 export function deliver<S extends Business>(state: S, index: number): S {

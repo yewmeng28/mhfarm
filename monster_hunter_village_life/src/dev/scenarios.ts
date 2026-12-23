@@ -31,7 +31,8 @@ const stocked = (): GameState => ({
   bait: { worm: 5, glow: 3 },
   eggs: 6,
   milk: 6,
-  fish: 6,
+  creel: { Snakehead: 4, Catfish: 2 },
+  fishLog: { Snakehead: { caught: 9, best: 48, day: 2 }, Catfish: { caught: 5, best: 41, day: 2 }, 'Golden Carp': { caught: 1, best: 67, day: 3 } },
   honey: perHoney(() => 6),
   flowersTried: [...FLOWER_IDS],
 });

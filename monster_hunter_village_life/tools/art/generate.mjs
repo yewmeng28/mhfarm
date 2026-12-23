@@ -1065,8 +1065,8 @@ function shadowUnder(t, cx, cy, rx, ry) {
   }
 }
 
-/** Frames: tin (round, tan nuggets), silver (angular, pale veins), sapphire (blue crystals), worked out, rockfall. */
-function oreRock(kind) {
+/** A rock before it is touched: tin (round, tan nuggets), silver (angular, pale veins), sapphire (blue crystals), or rubble. */
+function wholeRock(kind) {
   const t = image(24, 22);
   const stones = (list) => {
     for (const [x, y, r] of list) {
@@ -1106,6 +1106,39 @@ function oreRock(kind) {
     }
     t.outline(INK);
   }
+  return t;
+}
+
+/** What is left after some blows: everything above a ragged line has been knocked off. */
+function chipped(rock, stage) {
+  const t = image(24, 22);
+  const cut = (x) => (stage === 1 ? (x > 11 ? 11 : 7) : 14) + Math.round(Math.abs(Math.sin(x * 1.7)) * 2);
+  for (let x = 0; x < 24; x++) {
+    let top = -1;
+    for (let y = cut(x); y < 22; y++) {
+      if (!rock.has(x, y)) continue;
+      t.d.set(rock.d.subarray((y * 24 + x) * 4, (y * 24 + x) * 4 + 4), (y * 24 + x) * 4);
+      if (top < 0) top = y;
+    }
+    // the fresh break is paler
+    if (top >= 0 && top <= cut(x) + 1) { t.set(x, top, '#b0a5ad'); t.set(x, top + 1, '#cfc4cb'); }
+  }
+  t.outline(INK);
+  return t;
+}
+
+/** Frames: three states of each ore (whole, chipped, a stump), then worked out, then rockfall. */
+function oreRock(frame) {
+  const kind = frame < 9 ? Math.floor(frame / 3) : frame - 6;
+  const stage = frame < 9 ? frame % 3 : 0;
+  const t = stage ? chipped(wholeRock(kind), stage) : wholeRock(kind);
+  // pieces knocked off lie about the foot
+  for (const [x, y] of [[2, 18], [21, 19], [4, 16]].slice(0, stage ? stage + 1 : 0)) {
+    const bit = image(24, 22);
+    bit.oval(x, y, 2, 1.6, '#8f838c');
+    bit.outline(INK);
+    t.paste(bit, 0, 0);
+  }
   shadowUnder(t, 12, 19, 11.5, 3);
   return t;
 }
@@ -1126,6 +1159,77 @@ function honeyReady() {
   t.rect(4, 6, 4, 3, '#f6ecd4');
   t.outline(INK);
   for (const [x, y] of [[11, 2], [11, 3], [11, 4], [10, 3], [12, 3]]) t.set(x, y, '#fff3bd');
+  return t;
+}
+
+// ---------- the lake's fish (32 x 18, facing left), in the order of FISH_IDS ----------
+
+function fishArt(kind) {
+  const t = image(32, 18);
+  const tail = (x, y, h, c) => { for (let i = 0; i < 6; i++) { const half = 1 + Math.round((i * h) / 5); t.rect(x + i, y - half, 1, half * 2, c); } };
+  const eye = (x, y) => { t.rect(x, y, 2, 2, '#ffffff'); t.set(x + 1, y + 1, INK); };
+  if (kind === 0) { // snakehead: long and low, banded
+    t.rect(8, 5, 16, 1, '#4a5a34');
+    t.oval(14, 9, 12, 3.6, '#5c7040');
+    t.oval(14, 10.5, 10, 2, '#c9c48a');
+    for (const x of [9, 13, 17, 21]) t.rect(x, 6, 2, 5, '#33421f');
+    tail(24, 9, 3, '#4a5a34');
+    t.rect(2, 10, 5, 1, '#33421f');
+    eye(4, 7);
+  } else if (kind === 1) { // catfish: broad flat head, whiskers
+    t.oval(10, 9, 8, 5, '#7a6a66');
+    t.oval(19, 9, 8, 3.2, '#7a6a66');
+    t.oval(11, 11, 8, 2.5, '#d9c9b8');
+    t.rect(14, 3, 4, 2, '#5c4d4a');
+    tail(24, 9, 4, '#5c4d4a');
+    for (const [dx, dy] of [[0, 0], [-1, 1], [-2, 2], [-2, 3], [-1, 4]]) t.set(3 + dx, 10 + dy, '#3a2e2c');
+    for (const [dx, dy] of [[0, 0], [-1, -1], [-1, -2], [0, -3]]) t.set(3 + dx, 8 + dy, '#3a2e2c');
+    for (let i = 0; i < 4; i++) t.set(6 + i, 13 + (i >> 1), '#3a2e2c');
+    eye(6, 7);
+  } else if (kind === 2) { // giant gourami: deep and round, long feelers
+    t.oval(14, 8, 10, 7, '#c9b9a0');
+    t.oval(13, 6, 8, 4, '#e8dcc0');
+    t.oval(16, 10, 7, 3.5, '#e39a5a');
+    for (const x of [12, 16, 20]) t.rect(x, 4, 1, 8, '#a98f7a');
+    tail(23, 8, 5, '#b98555');
+    for (let i = 0; i < 9; i++) t.set(9 + i, 14 + Math.min(3, i >> 1), '#e39a5a');
+    t.rect(3, 9, 3, 2, '#a98f7a');
+    eye(7, 5);
+  } else if (kind === 3) { // marble goby: stocky, blotched, two back fins
+    t.oval(13, 10, 11, 5, '#6e4a3a');
+    t.oval(12, 12, 9, 2.5, '#b8966e');
+    for (const [x, y, r] of [[8, 8, 2], [15, 10, 2.6], [20, 8, 1.8], [11, 11, 1.4]]) t.oval(x, y, r, r * 0.7, '#3a2620');
+    for (const [x, y] of [[12, 7], [18, 11], [6, 10]]) t.rect(x, y, 2, 1, '#e8c9a0');
+    t.rect(9, 3, 4, 3, '#8d5c3c');
+    t.rect(16, 4, 5, 2, '#8d5c3c');
+    tail(23, 10, 4, '#8d5c3c');
+    t.rect(2, 11, 4, 1, '#3a2620');
+    eye(5, 7);
+  } else { // golden carp: big scales and a flowing tail
+    t.oval(13, 9, 10, 5.5, '#e3a53a');
+    t.oval(12, 7, 8, 3, '#ffd04a');
+    for (let x = 10; x < 21; x += 4) for (const [dx, y] of [[0, 8], [2, 11]]) { t.set(x + dx, y, '#fff6c0'); t.set(x + dx + 1, y + 1, '#c65c14'); t.set(x + dx, y + 1, '#c65c14'); }
+    for (let i = 0; i < 9; i++) { t.rect(22 + i, 8 - Math.round(i * 0.8), 1, 3, '#ff9d1e'); t.rect(22 + i, 8 + Math.round(i * 0.8), 1, 3, '#ff9d1e'); t.rect(22 + (i >> 1), 8, 1, 3, '#ffd04a'); }
+    t.rect(10, 2, 7, 2, '#ff9d1e');
+    t.rect(2, 11, 3, 1, '#a8641c');
+    for (const [x, y] of [[2, 12], [1, 13], [5, 13]]) t.set(x, y, '#ffd04a');
+    eye(6, 7);
+  }
+  t.outline(INK);
+  return t;
+}
+
+/** A ring spreading on the water and fading, seen nearly edge on. */
+function ripple(frame) {
+  const t = image(14, 5);
+  const half = [2, 4, 5, 6][frame];
+  const alpha = [220, 190, 130, 70][frame];
+  const dot = (x, y) => t.d.set([...rgb('#d8f1ff'), alpha], (y * 14 + x) * 4);
+  for (let x = 7 - half; x < 7 + half; x++) {
+    const inner = frame > 1 && x > 7 - half + 1 && x < 7 + half - 2;
+    if (!inner) dot(x, 2);
+    else { if (frame === 2 || x % 2) { dot(x, 1); dot(x, 3); } }
+  }
   return t;
 }
 
@@ -1192,7 +1296,9 @@ for (const depth of [1, 2, 3]) out(`tilesets/mine-ground-${depth}.png`, ground(m
 for (const name of ['farm', 'pasture', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
-out('sprites/ore.png', strip((f) => oreRock(f), 5, [null]));
+out('sprites/ore.png', strip((f) => oreRock(f), 11, [null]));
+out('sprites/fish.png', strip((f) => fishArt(f), 5, [null]));
+out('sprites/ripple.png', strip((f) => ripple(f), 4, [null]));
 out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
 // frames: end-on twice, then side-on twice
 out('sprites/cart.png', strip((f) => cart(f >= 2, f % 2), 4, [null]));

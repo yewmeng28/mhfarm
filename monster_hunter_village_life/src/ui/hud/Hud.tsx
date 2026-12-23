@@ -2,7 +2,9 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { FarmUiStore } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
 import { ChatPanel } from './ChatPanel';
+import { FishBook } from './FishBook';
 import { FlowerPanel } from './FlowerPanel';
+import { Icon } from './Icon';
 import { ShopPanel } from './ShopPanel';
 import { SleepScreen } from './SleepScreen';
 import { StatusPanel } from './StatusPanel';
@@ -45,6 +47,17 @@ export function Hud({ farm, game, onMenu }: Props) {
     <div className="hud">
       <header>
         <StatusPanel state={state} area={area} />
+        {state.areas.includes('stream') && !sleeping && (
+          <button
+            type="button"
+            className="book-button"
+            title="Fish book"
+            onClick={() => farm.show({ id: 'fishbook', label: 'Fish book', message: 'fishbook' })}
+          >
+            <Icon name="fish" />
+            <span className="sr">Fish book</span>
+          </button>
+        )}
         <button type="button" className="menu-button" title="Main menu" onClick={onMenu}>
           <span className="sr">Main menu</span>
         </button>
@@ -59,6 +72,8 @@ export function Hud({ farm, game, onMenu }: Props) {
           </button>
           {open?.id === 'shop' ? (
             <ShopPanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id === 'fishbook' ? (
+            <FishBook state={state} onClose={() => farm.close()} />
           ) : open?.id === 'village' ? (
             <VillagePanel state={state} game={game} onClose={() => farm.close()} />
           ) : open?.id.startsWith('chat-') ? (

@@ -3,7 +3,10 @@ import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
 import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, villagerPrompt } from '../../app/prompts';
 import { BARRIERS } from '../../content/barriers';
+import { ORE_HITS } from '../../content/balance';
 import { ROCKS } from '../../content/mine';
+import { POND_RIPPLES, waterSpots } from '../../content/water';
+import { FISH_IDS } from '../../content/fish';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
@@ -49,11 +52,14 @@ export class AreaScene extends Phaser.Scene {
   private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
   // Mine
   private rocks: Image[] = [];
+  private struck: number[] = [];
+  private ripples: { image: Image; offset: number }[] = [];
   private mineDepth = 1;
   private cart?: { state: Cart; sprite: Image; shadow: Image; solid: Rect };
   // Stream
   private fishing: Fishing = IDLE;
   private bobber?: Image;
+  private landed?: Image;
   private preview?: (seconds: number, player: Point) => void;
 
   constructor(
@@ -86,9 +92,12 @@ export class AreaScene extends Phaser.Scene {
     this.barriers = [];
     this.hives = [];
     this.rocks = [];
+    this.struck = this.gameStore.get().rocks.map((rock) => rock.hits);
+    this.ripples = [];
     this.cart = undefined;
     this.fishing = IDLE;
     this.bobber = undefined;
+    this.landed = undefined;
     this.milkSign = undefined;
     this.notice = undefined;
     this.visitor = undefined;
@@ -98,6 +107,7 @@ export class AreaScene extends Phaser.Scene {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
     if (id === 'farm') this.createFarm();
+    if (id === 'farm') this.addRipples(POND_RIPPLES, farmMap.objects.find((o) => o.key === 'pond')!.y * TILE + 0.01);
     if (id === 'grove') this.createGrove();
     if (id === 'pasture') this.milkSign = this.add.image(0, 0, 'milk-bottle').setOrigin(0.5, 1).setDepth(10_000);
     const { pier, hives } = this.gameStore.get();
@@ -107,13 +117,16 @@ export class AreaScene extends Phaser.Scene {
       }
       const float = bobberAt(pier);
       this.bobber = this.add.image(float.x, float.y, 'bobber', 0).setDepth(float.y).setVisible(false);
+      this.landed = this.add.image(0, 0, 'fish', 0).setOrigin(0.5, 1).setDepth(10_000).setVisible(false);
+      // Under the ducks and anything else that swims.
+      this.addRipples(waterSpots(map, new Set(pierCells(pier).map(({ x, y }) => `${x},${y}`))), 0.4);
     }
     if (id === 'mine') {
       this.rocks = ROCK_SPOTS.map(({ x, y }, i) =>
         this.add.image(x, y, 'ore', 0).setOrigin(0.5, 1).setDepth(y).setVisible(ROCKS[i]!.depth <= this.mineDepth),
       );
       const fall = rockfallAt(this.mineDepth);
-      if (fall) this.add.image(fall.x, fall.y, 'ore', 4).setOrigin(0.5, 1).setDepth(fall.y);
+      if (fall) this.add.image(fall.x, fall.y, 'ore', 10).setOrigin(0.5, 1).setDepth(fall.y);
       // It starts part way down the track, in the open.
       const state: Cart = { along: 76, heading: 1, rest: 1 };
       this.cart = {
@@ -272,10 +285,35 @@ export class AreaScene extends Phaser.Scene {
     }
   }
 
+  private addRipples(spots: Point[], depth: number): void {
+    this.ripples.push(
+      ...spots.map(({ x, y }, i) => ({ image: this.add.image(x, y, 'ripple', 0).setDepth(depth), offset: i * 4.7 })),
+    );
+  }
+
+  /** Chips of rock and ore fly off with each blow. */
+  private scatter({ x, y }: Point, ore: number): void {
+    const colours = [0xe3b86a, 0xd6e2ee, 0x6f8ff0];
+    for (let i = 0; i < 8; i++) {
+      const chip = this.add.rectangle(x, y - 8, 2, 2, i % 3 ? 0x8f838c : colours[ore]!).setDepth(y + 1);
+      const angle = Math.PI * (1.05 + (i / 7) * 0.9);
+      const reach = 10 + (i % 3) * 5;
+      this.tweens.add({ targets: chip, x: x + Math.cos(angle) * reach, duration: 340, ease: 'Linear' });
+      this.tweens.add({
+        targets: chip,
+        y: y - 8 + Math.sin(angle) * reach,
+        duration: 170,
+        ease: 'Quad.easeOut',
+        yoyo: true,
+        onComplete: () => chip.destroy(),
+      });
+    }
+  }
+
   private createGrove(): void {
     this.hives = HIVE_SPOTS.map(({ x, y }) => ({
       hive: this.add.image(x, y, 'hive', 0).setOrigin(0.5, 1).setDepth(y),
-      flowers: this.add.image(x, y + 38, 'flowerbed', 0).setOrigin(0.5, 1).setDepth(1),
+      flowers: this.add.image(x, y + 15, 'flowerbed', 0).setOrigin(0.5, 1).setDepth(1),
       ready: this.add.image(x, y - 32, 'honey-ready').setOrigin(0.5, 1).setDepth(10_000),
     }));
   }
@@ -314,9 +352,27 @@ export class AreaScene extends Phaser.Scene {
         .setPosition(Math.round(beast.x), Math.round(beast.y - 40 + Math.sin(this.time.now / 300)));
     }
     this.rocks.forEach((rock, i) => {
-      // Frames: the three ores, then a worked-out rock.
-      rock.setFrame(state.rocks[i]!.wait > 0 ? 3 : ORE_IDS.indexOf(ROCKS[i]!.ore));
+      // Frames: whole, chipped and stump for each ore, then a worked-out rock.
+      const { hits, wait } = state.rocks[i]!;
+      rock.setFrame(wait > 0 ? 9 : ORE_IDS.indexOf(ROCKS[i]!.ore) * 3 + hits);
+      const before = this.struck[i]!;
+      this.struck[i] = wait > 0 ? ORE_HITS : hits;
+      if (this.struck[i]! > before) this.scatter(ROCK_SPOTS[i]!, ORE_IDS.indexOf(ROCKS[i]!.ore));
     });
+    for (const { image, offset } of this.ripples) {
+      // Four frames of spreading ring, then still water for a while.
+      const frame = Math.floor(this.time.now / 260 + offset) % 11;
+      image.setVisible(frame < 4).setFrame(Math.min(frame, 3));
+    }
+    // Held up over the player's head for as long as the catch is announced.
+    if (this.landed) {
+      const caught = this.fishing.phase === 'caught' ? this.fishing.fish : null;
+      this.landed.setVisible(caught !== null);
+      if (caught) {
+        const { x, y } = this.player.position;
+        this.landed.setFrame(FISH_IDS.indexOf(caught)).setPosition(Math.round(x), Math.round(y) - 32);
+      }
+    }
     if (this.bobber) {
       const out = this.fishing.phase === 'waiting' || this.fishing.phase === 'bite';
       const bite = this.fishing.phase === 'bite';
@@ -388,7 +444,7 @@ export class AreaScene extends Phaser.Scene {
       () => (this.fishing = cast(Math.random, this.gameStore.useBait())),
       () => {
         this.fishing = reel(this.fishing, Math.random, this.gameStore.get().pier);
-        if (this.fishing.phase === 'caught') this.gameStore.catchFish(this.fishing.fish);
+        if (this.fishing.phase === 'caught') this.gameStore.catchFish(this.fishing.fish, this.fishing.size);
       },
     );
   }

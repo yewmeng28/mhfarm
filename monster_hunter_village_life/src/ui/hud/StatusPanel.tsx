@@ -50,7 +50,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
       label: HONEY[id].name,
       value: state.honey[id],
     })),
-    ...(state.areas.includes('stream') ? [{ icon: 'fish' as const, label: 'Fish', value: state.fish }] : []),
+    ...(state.areas.includes('stream') ? [{ icon: 'fish' as const, label: 'Fish', value: stockOf(state, 'fish') }] : []),
     ...ORE_IDS.filter((id) => (id === 'tin' ? state.areas.includes('mine') : state.ore[id] > 0)).map((id) => ({
       icon: id,
       label: ORES[id].name,

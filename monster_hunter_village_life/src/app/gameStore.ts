@@ -1,11 +1,12 @@
 import { DIG_PRICES, FERTILISER_PRICE, HEN_NAMES, HIVE_PRICES, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../content/crops';
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
-import { GAME_MINUTES_PER_SECOND, morningsBetween, nextMorning, START_MINUTES } from '../sim/clock';
+import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import * as apiary from '../sim/apiary';
 import * as dairy from '../sim/dairy';
 import * as farming from '../sim/farming';
+import { emptyCreel, type FishLog } from '../content/fish';
 import { SALE_PRICES, type Bait, type Fish } from '../sim/fishing';
 import * as mining from '../sim/mining';
 import { perOre, ROCKS } from '../content/mine';
@@ -14,6 +15,8 @@ import * as orders from '../sim/orders';
 import * as village from '../sim/village';
 
 export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, apiary.Apiary, mining.Mine, dairy.Dairy {
+  /** Every species landed so far. */
+  fishLog: FishLog;
   /** How far the pier reaches, 1 to 3. */
   pier: number;
   minutes: number;
@@ -43,7 +46,8 @@ export const newGame = (): GameState =>
       eggs: 0,
       mossoa: { happiness: START_HAPPINESS, fed: false, brushed: false, milkReady: false },
       milk: 0,
-      fish: 0,
+      creel: emptyCreel(),
+      fishLog: {},
       honey: perHoney(() => 0),
       flowersTried: [],
       hives: Array.from({ length: START_HIVES }, () => apiary.emptyHive),
@@ -162,10 +166,19 @@ export function createGameStore() {
       if (bait !== 'none') update({ ...state, bait: { ...state.bait, [bait]: state.bait[bait] - 1 } });
       return bait;
     },
-    catchFish: (fish: Fish) =>
+    catchFish: (fish: Fish, size: number) =>
       act((s) => {
+        const before = s.fishLog[fish];
+        const record = {
+          caught: (before?.caught ?? 0) + 1,
+          best: Math.max(before?.best ?? 0, size),
+          day: before?.day ?? Math.floor(s.minutes / MINUTES_PER_DAY) + 1,
+        };
+        const logged = { ...s, fishLog: { ...s.fishLog, [fish]: record } };
         const price = SALE_PRICES[fish];
-        return price ? { ...s, money: s.money + price } : { ...s, fish: s.fish + 1 };
+        if (price) return { ...logged, money: s.money + price };
+        const kept = fish as keyof typeof s.creel;
+        return { ...logged, creel: { ...s.creel, [kept]: s.creel[kept] + 1 } };
       }),
 
     strike: (index: number) => act((s) => mining.strike(s, index)),

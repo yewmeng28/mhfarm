@@ -425,6 +425,8 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Pacing, agreed 2026-12-23:* the pasture (700c) and old mine (1400c) are bought as land at the shed. No monster encounter gates an area. Delivered or missed orders are replaced the next morning. Gates across paths to land not yet owned cannot be walked through, and the player can run.
 
+*Added 2026-12-23:* ore rocks visibly break down with each blow. A **fish book** shows the basket by species and a trophy catalogue of the three rare fish, with their best lengths. The grove's hives stand in three pairs along its path.
+
 Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression

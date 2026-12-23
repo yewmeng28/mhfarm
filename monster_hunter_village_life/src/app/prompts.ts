@@ -41,7 +41,7 @@ export function fishingPrompt(game: GameStore, fishing: Fishing, start: () => vo
       return { id, label: 'It got away' };
     case 'caught': {
       const price = SALE_PRICES[fishing.fish];
-      return { id, label: price ? `${fishing.fish}! Sold for ${price}c` : `Caught a ${fishing.fish}` };
+      return { id, label: price ? `${fishing.fish}, ${fishing.size}cm! Sold for ${price}c` : `Caught a ${fishing.fish}, ${fishing.size}cm` };
     }
   }
 }

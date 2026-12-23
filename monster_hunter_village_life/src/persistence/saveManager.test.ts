@@ -108,15 +108,15 @@ describe('saving', () => {
 
   /** A save as versions before the shop wrote it: single counts, and crops with no kind. */
   const beforeShop = () => {
-    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, mossoa: _mo, milk: _mi, chapter: _ch, given: _g, ...state } = createGameStore().get();
+    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, mossoa: _mo, milk: _mi, chapter: _ch, given: _g, creel: _cr, fishLog: _fl, ...state } = createGameStore().get();
     const hives = [...state.hives, ...state.hives].map(({ progress, honey, flowers }) => ({ progress, honey, flowers }));
     return { ...state, honey: 0, hives, seeds: 3, produce: 1, plots: { '3,11': { stage: 2, watered: false, progress: 0 } } };
   };
 
   it('brings a version 2 save up to date, keeping its progress', () => {
-    const { fish: _fish, honey: _honey, hives: _hives, orders: _orders, ...old } = beforeShop();
+    const { honey: _honey, hives: _hives, orders: _orders, ...old } = beforeShop();
     const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
-    expect(save).toMatchObject({ version: 10, money: 777, fish: 0, honey: { wild: 0 }, areas: [] });
+    expect(save).toMatchObject({ version: 10, money: 777, creel: { Snakehead: 0 }, honey: { wild: 0 }, areas: [] });
     expect(save.hives).toHaveLength(2);
   });
 

@@ -1,6 +1,7 @@
 /** Cast, wait, one well-timed pull. Pure; randomness is passed in. */
+import { FISH, type Fish } from '../content/fish';
 import type { BaitId } from '../content/shop';
-export type Fish = 'Snakehead' | 'Catfish' | 'Giant Gourami' | 'Marble Goby' | 'Golden Carp';
+export type { Fish };
 
 /** These are bought on the spot by a passing angler; the others are kept for orders. */
 export const SALE_PRICES: Partial<Record<Fish, number>> = { 'Giant Gourami': 35, 'Marble Goby': 80, 'Golden Carp': 60 };
@@ -14,7 +15,7 @@ export type Fishing =
   | { phase: 'idle' }
   | { phase: 'waiting' | 'bite'; left: number; bait: Bait }
   | { phase: 'missed'; left: number }
-  | { phase: 'caught'; left: number; fish: Fish };
+  | { phase: 'caught'; left: number; fish: Fish; size: number };
 
 /** How long until a bite, [shortest, spread], and the chance it is a Golden Carp. */
 const EFFECTS: Record<Bait, { wait: [number, number]; golden: number }> = {
@@ -54,5 +55,6 @@ export function reel(fishing: Fishing, random: () => number, pier = 1): Fishing 
     : rest < goby + gourami ? 'Giant Gourami'
     : rest < (1 + goby + gourami) / 2 ? 'Snakehead'
     : 'Catfish';
-  return { phase: 'caught', left: RESULT_SECONDS, fish };
+  const [min, max] = FISH[fish].size;
+  return { phase: 'caught', left: RESULT_SECONDS, fish, size: Math.round(min + random() * (max - min)) };
 }

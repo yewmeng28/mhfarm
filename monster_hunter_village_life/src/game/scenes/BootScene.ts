@@ -29,6 +29,8 @@ import shadowWide from '../../assets/sprites/shadow-wide.png';
 import board from '../../assets/sprites/board.png';
 import notice from '../../assets/sprites/notice.png';
 import villagers from '../../assets/sprites/villagers.png';
+import fish from '../../assets/sprites/fish.png';
+import ripple from '../../assets/sprites/ripple.png';
 import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
 import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
 import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
@@ -58,7 +60,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);

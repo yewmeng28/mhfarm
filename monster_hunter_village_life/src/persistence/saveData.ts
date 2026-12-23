@@ -4,6 +4,7 @@ import { HEN_NAMES, MAX_HIVES, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, 
 import { CROP_IDS, CROPS, perCrop, type CropId } from '../content/crops';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import { ORE_IDS, perOre, ROCKS } from '../content/mine';
+import { COMMON_FISH, emptyCreel, FISH_IDS, type FishLog } from '../content/fish';
 import { BAIT_IDS, EXPANSION_IDS } from '../content/shop';
 import { farmPlots } from '../content/farmArt';
 import type { Hive } from '../sim/apiary';
@@ -101,6 +102,17 @@ function readGiven(value: unknown): Partial<Record<Gift, number>> {
     throw new SaveError('The save has a damaged village project.');
   }
   return { ...(value as Partial<Record<Gift, number>>) };
+}
+
+function readFishLog(value: unknown): FishLog {
+  const damaged = () => new SaveError('The save has a damaged fish book.');
+  if (!isRecord(value)) throw damaged();
+  return Object.fromEntries(
+    Object.entries(value).map(([fish, record]) => {
+      if (!oneOf(FISH_IDS, fish) || !isRecord(record) || !isCount(record.caught) || !isCount(record.best) || !isCount(record.day)) throw damaged();
+      return [fish, { caught: record.caught, best: record.best, day: record.day }];
+    }),
+  );
 }
 
 function readHives(value: unknown): Hive[] {
@@ -241,12 +253,14 @@ function toVersion9(raw: Record<string, unknown>): Record<string, unknown> {
   return { ...next, chapter, given: {}, version: 9 };
 }
 
-/** Version 10 made the lake the second chapter, so a lake already owned counts as that done. */
+/** Version 10 made the lake the second chapter, and sorted the fish by kind. */
 function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion9(raw);
   if (next.version !== 9) return next;
   const ownsLake = Array.isArray(next.areas) && next.areas.includes('stream');
-  return { ...next, ...(ownsLake ? { chapter: 2, given: {} } : {}), version: SAVE_VERSION };
+  const { fish, ...rest } = next;
+  // Fish already caught go into the basket as snakehead.
+  return { ...rest, ...(ownsLake ? { chapter: 2, given: {} } : {}), creel: { ...emptyCreel(), Snakehead: fish ?? 0 }, fishLog: {}, version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -262,11 +276,11 @@ export function parseSave(text: string): SaveData {
   if (!isRecord(parsed) || !isCount(parsed.version)) throw new SaveError('That is not a save file.');
   if (parsed.version > SAVE_VERSION) throw new SaveError('This save is from a newer version of the game.', true);
   const raw = migrate(parsed);
-  const { savedAt, minutes, seeds, produce, plots, fertiliser, fedToday, penDirty, nestEggs, eggs, money, orderCount, trust, fish, honey } = raw;
+  const { savedAt, minutes, seeds, produce, plots, fertiliser, fedToday, penDirty, nestEggs, eggs, money, orderCount, trust, honey } = raw;
   if (
     raw.version !== SAVE_VERSION ||
     !isTimestamp(savedAt) || !isAmount(minutes) || !isRecord(plots) ||
-    !isCount(fertiliser) || !isCount(eggs) || !isCount(raw.milk) || !isCount(money) || !isCount(orderCount) || !isCount(fish) ||
+    !isCount(fertiliser) || !isCount(eggs) || !isCount(raw.milk) || !isCount(money) || !isCount(orderCount) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
@@ -305,7 +319,8 @@ export function parseSave(text: string): SaveData {
     trust,
     chapter: raw.chapter,
     given: readGiven(raw.given),
-    fish,
+    creel: readCounts(COMMON_FISH, raw.creel),
+    fishLog: readFishLog(raw.fishLog),
     honey: readCounts(HONEY_IDS, honey),
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
     hives: readHives(raw.hives),
