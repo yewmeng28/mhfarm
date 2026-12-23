@@ -44,14 +44,15 @@ export function fishingPrompt(game: GameStore, fishing: Fishing, start: () => vo
 }
 
 export function orePrompt(game: GameStore, index: number): Prompt {
-  const { rocks, mineDepth } = game.get();
-  const { ore, depth } = ROCKS[index]!;
+  const { rocks } = game.get();
+  const { ore } = ROCKS[index]!;
   const { hits, wait } = rocks[index]!;
   const id = `rock-${index}`;
-  if (depth > mineDepth) return { id, label: 'Rockfall: dig deeper at the shed' };
   if (wait > 0) return { id, label: 'Mined out for now' };
   return { id, label: `Mine ${ORES[ore].name} (${hits}/${ORE_HITS})`, act: () => game.strike(index) };
 }
+
+export const rockfallPrompt: Prompt = { id: 'rockfall', label: 'Rockfall: dig deeper at the shed' };
 
 /** Shown at the edge of the farm where an expansion has not been bought. */
 export function lockedPrompt(id: ExpansionId): Prompt {

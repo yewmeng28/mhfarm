@@ -1,5 +1,7 @@
 {
   "margin": 256,
+  "west": [13, 7, 3],
+  "track": {"x": 266, "y": 144, "turn": 16, "end": 338},
   "ground": [
     "cccccccccccccccccccccccccccc",
     "cccccccccccccccccccccccccccc",

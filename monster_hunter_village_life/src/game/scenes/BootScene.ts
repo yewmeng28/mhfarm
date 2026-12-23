@@ -26,7 +26,10 @@ import honeyReady from '../../assets/sprites/honey-ready.png';
 import shadow from '../../assets/sprites/shadow.png';
 import shadowSmall from '../../assets/sprites/shadow-small.png';
 import shadowWide from '../../assets/sprites/shadow-wide.png';
-import mineGround from '../../assets/tilesets/mine-ground.png';
+import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
+import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
+import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
+import cart from '../../assets/sprites/cart.png';
 import groveGround from '../../assets/tilesets/grove-ground.png';
 import streamGround from '../../assets/tilesets/stream-ground.png';
 import barrierSide from '../../assets/sprites/barrier-side.png';
@@ -52,13 +55,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);
     this.load.image('stream-ground', streamGround);
     this.load.image('grove-ground', groveGround);
-    this.load.image('mine-ground', mineGround);
+    [mineGround1, mineGround2, mineGround3].forEach((url, i) => this.load.image(`mine-ground-${i + 1}`, url));
     this.load.image('pasture-ground', pastureGround);
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
     this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });

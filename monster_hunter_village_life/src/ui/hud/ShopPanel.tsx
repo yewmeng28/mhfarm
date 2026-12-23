@@ -58,7 +58,7 @@ function sections(state: GameState, game: GameStore): { title: string; items: It
       items: [
         upgrade(state, 'grove', `Another hive (${state.hives.length} of ${MAX_HIVES})`, 'More honey each day', HIVE_PRICES[state.hives.length - START_HIVES], () => game.buyHive()),
         upgrade(state, 'stream', `Longer pier (${state.pier} of ${MAX_LEVEL})`, state.pier === 1 ? 'Reaches Giant Gourami' : 'Reaches Marble Goby', PIER_PRICES[state.pier - 1], () => game.extendPier()),
-        upgrade(state, 'mine', `Dig deeper (${state.mineDepth} of ${MAX_LEVEL})`, state.mineDepth === 1 ? 'Opens silver' : 'Opens sapphire', DIG_PRICES[state.mineDepth - 1], () => game.digDeeper()),
+        upgrade(state, 'mine', `Dig deeper (${state.mineDepth} of ${MAX_LEVEL})`, state.mineDepth === 1 ? 'Opens a new chamber with silver' : 'Opens a new chamber with sapphire', DIG_PRICES[state.mineDepth - 1], () => game.digDeeper()),
       ],
     },
     {

@@ -8,6 +8,7 @@ export const ANIMAL_SHEETS = {
   bee: { frameWidth: 8, frameHeight: 8, columns: 2 },
   hive: { frameWidth: 24, frameHeight: 30, columns: 3 },
   ore: { frameWidth: 24, frameHeight: 22, columns: 5 },
+  cart: { frameWidth: 24, frameHeight: 24, columns: 4 },
   plank: { frameWidth: 16, frameHeight: 20, columns: 2 },
   flowerbed: { frameWidth: 32, frameHeight: 16, columns: 4 },
   bobber: { frameWidth: 12, frameHeight: 16, columns: 2 },

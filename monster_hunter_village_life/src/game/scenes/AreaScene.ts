@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt } from '../../app/prompts';
+import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt } from '../../app/prompts';
 import { ROCKS } from '../../content/mine';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
-import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, pierCells, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
+import mineMap from '../../content/mineMap.json';
+import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
 import { farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
 import { EGG_SPOTS } from '../../content/farmLife';
@@ -14,6 +15,7 @@ import { cameraFor } from '../../sim/camera';
 import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
+import { cartFootprint, cartPose, roll, type Cart } from '../../sim/rail';
 import type { DevHooks } from '../devHooks';
 import { AreaLife } from '../entities/AreaLife';
 import { Player } from '../entities/Player';
@@ -41,6 +43,8 @@ export class AreaScene extends Phaser.Scene {
   private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
   // Mine
   private rocks: Image[] = [];
+  private mineDepth = 1;
+  private cart?: { state: Cart; sprite: Image; shadow: Image; solid: Rect };
   // Stream
   private fishing: Fishing = IDLE;
   private bobber?: Image;
@@ -64,7 +68,10 @@ export class AreaScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { map, id, name } = this.area;
+    const { id, name } = this.area;
+    this.mineDepth = this.gameStore.get().mineDepth;
+    // The mine is dug out further at each depth.
+    const map = id === 'mine' ? mineMapFor(this.mineDepth) : this.area.map;
     this.ui.reset(name);
     this.plots = new Map();
     this.cursor = undefined;
@@ -73,11 +80,12 @@ export class AreaScene extends Phaser.Scene {
     this.barriers = [];
     this.hives = [];
     this.rocks = [];
+    this.cart = undefined;
     this.fishing = IDLE;
     this.bobber = undefined;
     this.milkSign = undefined;
 
-    this.add.image(-map.margin, -map.margin, this.area.ground).setOrigin(0);
+    this.add.image(-map.margin, -map.margin, id === 'mine' ? `mine-ground-${this.mineDepth}` : this.area.ground).setOrigin(0);
     for (const { frame, x, y, depth } of farmTiles(map)) {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
@@ -93,7 +101,20 @@ export class AreaScene extends Phaser.Scene {
       this.bobber = this.add.image(float.x, float.y, 'bobber', 0).setDepth(float.y).setVisible(false);
     }
     if (id === 'mine') {
-      this.rocks = ROCK_SPOTS.map(({ x, y }) => this.add.image(x, y, 'ore', 0).setOrigin(0.5, 1).setDepth(y));
+      this.rocks = ROCK_SPOTS.map(({ x, y }, i) =>
+        this.add.image(x, y, 'ore', 0).setOrigin(0.5, 1).setDepth(y).setVisible(ROCKS[i]!.depth <= this.mineDepth),
+      );
+      const fall = rockfallAt(this.mineDepth);
+      if (fall) this.add.image(fall.x, fall.y, 'ore', 4).setOrigin(0.5, 1).setDepth(fall.y);
+      // It starts part way down the track, in the open.
+      const state: Cart = { along: 76, heading: 1, rest: 1 };
+      this.cart = {
+        state,
+        sprite: this.add.image(0, 0, 'cart', 0).setOrigin(0.5, 1),
+        shadow: this.add.image(0, 0, 'shadow').setDepth(0.5),
+        solid: cartFootprint(cartPose(mineMap.track, state.along)),
+      };
+      this.drawCart();
     }
     // Lower objects are nearer the viewer, so their base line sets the depth.
     for (const { key, x, y } of map.objects) {
@@ -107,7 +128,10 @@ export class AreaScene extends Phaser.Scene {
       (this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : Object.values(this.area.entries)[0]!);
     this.preview = (this.area.id === this.dev?.area && this.dev.create(this)) || undefined;
     const planked = new Set(id === 'stream' ? pierCells(pier).map(({ x, y }) => `${x},${y}`) : []);
-    this.player = new Player(this, spawn, [...solidsFor(map, planked), ...this.extraSolids()], farmBounds);
+    const solids = [...solidsFor(map, planked), ...this.extraSolids()];
+    // The cart's footprint is moved along with it.
+    if (this.cart) solids.push(this.cart.solid);
+    this.player = new Player(this, spawn, solids, farmBounds);
 
     // No key capture, so arrow keys still behave normally on the menus.
     this.keys = this.input.keyboard!.addKeys(
@@ -145,11 +169,26 @@ export class AreaScene extends Phaser.Scene {
     const seconds = Math.min(delta / 1000, 1);
     this.gameStore.tick(seconds);
     this.life.update(Math.min(delta / 1000, 0.1), this.player.position);
+    if (this.cart) {
+      this.cart.state = roll(this.cart.state, Math.min(delta / 1000, 0.1), mineMap.track, this.player.position);
+      this.drawCart();
+    }
     this.preview?.(Math.min(delta / 1000, 0.1), this.player.position);
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.redraw();
     this.ui.setNear(this.promptHere());
+  }
+
+  private drawCart(): void {
+    const { state, sprite, shadow, solid } = this.cart!;
+    const pose = cartPose(mineMap.track, state.along);
+    const x = Math.round(pose.x);
+    const y = Math.round(pose.y);
+    // The wheels turn with the distance covered.
+    sprite.setPosition(x, y).setDepth(y).setAlpha(pose.visible).setFrame((pose.side ? 2 : 0) + (Math.floor(state.along / 3) % 2));
+    shadow.setPosition(x, y - 1).setAlpha(pose.visible);
+    Object.assign(solid, cartFootprint(pose));
   }
 
   private createFarm(): void {
@@ -179,7 +218,11 @@ export class AreaScene extends Phaser.Scene {
 
   private extraSolids(): Rect[] {
     if (this.area.id === 'grove') return HIVE_SPOTS.map(({ x, y }) => ({ x: x - 9, y: y - 9, width: 18, height: 9 }));
-    if (this.area.id === 'mine') return ROCK_SPOTS.map(({ x, y }) => ({ x: x - 10, y: y - 10, width: 20, height: 10 }));
+    if (this.area.id === 'mine') {
+      const fall = rockfallAt(this.mineDepth);
+      const standing = [...ROCK_SPOTS.filter((_, i) => ROCKS[i]!.depth <= this.mineDepth), ...(fall ? [fall] : [])];
+      return standing.map(({ x, y }) => ({ x: x - 10, y: y - 10, width: 20, height: 10 }));
+    }
     return [];
   }
 
@@ -204,9 +247,8 @@ export class AreaScene extends Phaser.Scene {
         .setPosition(Math.round(beast.x), Math.round(beast.y - 40 + Math.sin(this.time.now / 300)));
     }
     this.rocks.forEach((rock, i) => {
-      // Frames: the three ores, a worked-out rock, a rockfall.
-      const { ore, depth } = ROCKS[i]!;
-      rock.setFrame(depth > state.mineDepth ? 4 : state.rocks[i]!.wait > 0 ? 3 : ORE_IDS.indexOf(ore));
+      // Frames: the three ores, then a worked-out rock.
+      rock.setFrame(state.rocks[i]!.wait > 0 ? 3 : ORE_IDS.indexOf(ROCKS[i]!.ore));
     });
     if (this.bobber) {
       const out = this.fishing.phase === 'waiting' || this.fishing.phase === 'bite';
@@ -228,9 +270,13 @@ export class AreaScene extends Phaser.Scene {
     if (onPlot) return plotPrompt(this.gameStore, plot);
 
     const state = this.gameStore.get();
-    const places = this.area.id === 'stream' ? [fishingSpot(state.pier)] : this.area.interactables;
+    const places =
+      this.area.id === 'stream' ? [fishingSpot(state.pier)]
+      : this.area.id === 'mine' ? mineInteractables(this.mineDepth)
+      : this.area.interactables;
     const item = nearby(position, places);
     if (item?.id === 'fishing') return this.fishingHere();
+    if (item?.id === 'rockfall') return rockfallPrompt;
     if (item?.id.startsWith('rock-')) return orePrompt(this.gameStore, Number(item.id.slice(5)));
     if (item?.id.startsWith('hive-')) {
       const hive = Number(item.id.slice(5));

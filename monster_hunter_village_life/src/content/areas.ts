@@ -8,6 +8,7 @@ import groveMap from './groveMap.json';
 import mineMap from './mineMap.json';
 import pastureMap from './pastureMap.json';
 import { ROCKS } from './mine';
+import { MAX_LEVEL } from './balance';
 import streamMap from './streamMap.json';
 
 export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine';
@@ -131,13 +132,36 @@ export const AREAS: Record<AreaId, Area> = {
     id: 'mine',
     name: 'Old mine',
     map: mineMap,
-    ground: 'mine-ground',
+    // The full-depth mine; AreaScene swaps in the one for the depth reached.
+    ground: 'mine-ground-3',
     exits: { east: 'farm' },
-    entries: { east: { x: AREA_WIDTH - 14, y: 10 * TILE - 6 } },
+    // Low on the path, so a cart resting at the buffer is not in the way in.
+    entries: { east: { x: AREA_WIDTH - 14, y: 10 * TILE - 1 } },
     interactables: ROCK_SPOTS.map((spot, i) => ({ id: `rock-${i}`, label: 'Rock', message: '', zones: [around(spot)] })),
     animals: [],
   },
 };
+
+/** The mine as it stands at a depth: the chamber reaches further west the deeper it is dug. */
+export function mineMapFor(depth: number): AreaMap {
+  const west = mineMap.west[depth - 1]!;
+  return {
+    ...mineMap,
+    ground: mineMap.ground.map((row, y) => (y >= 3 && y < 16 ? 'c'.repeat(west) + row.slice(west) : row)),
+    objects: mineMap.objects.filter((o) => o.key !== 'lantern' || o.x >= west + 1),
+  };
+}
+/** The fallen rock against the far wall, until there is nothing left to dig. */
+export const rockfallAt = (depth: number): Point | null =>
+  depth < MAX_LEVEL ? { x: mineMap.west[depth - 1]! * TILE + 13, y: 10 * TILE } : null;
+/** The rocks reached at this depth, and the rockfall beyond them. */
+export function mineInteractables(depth: number): Interactable[] {
+  const rocks = ROCK_SPOTS.flatMap((spot, i) =>
+    ROCKS[i]!.depth <= depth ? [{ id: `rock-${i}`, label: 'Rock', message: '', zones: [around(spot)] }] : [],
+  );
+  const fall = rockfallAt(depth);
+  return fall ? [...rocks, { id: 'rockfall', label: 'Rockfall', message: '', zones: [around(fall)] }] : rocks;
+}
 
 export const beesFor = ({ x, y }: Point): Animal[] => [
   flier('bee', roam(x - 22, y - 8, 44, 24)),

@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nearby } from '../sim/interaction';
 import { blocked, move, type Point } from '../sim/movement';
-import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, fishingSpot, HIVE_SPOTS, pierCells, type Edge } from './areas';
+import { AREAS, AREA_HEIGHT, AREA_WIDTH, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, pierCells, ROCK_SPOTS, type Edge } from './areas';
 import { TILE } from './farmArt';
+import { ROCKS } from './mine';
 import { farmBounds, solidsFor } from './farmCollision';
 
 /** Every spot reachable on foot from a starting point. */
@@ -75,6 +76,22 @@ describe('the pier', () => {
     expect(spots.some((p) => nearby(p, [fishingSpot(level)]))).toBe(true);
     // A longer pier cannot be fished from a shorter one.
     if (level < 3) expect(spots.some((p) => nearby(p, [fishingSpot(level + 1)]))).toBe(false);
+  });
+});
+
+describe('the mine', () => {
+  it.each([1, 2, 3])('has its rocks and way out within reach at depth %i', (depth) => {
+    const map = mineMapFor(depth);
+    const standing = ROCK_SPOTS.filter((_, i) => ROCKS[i]!.depth <= depth).map(({ x, y }) => ({ x: x - 10, y: y - 10, width: 20, height: 10 }));
+    const spots = walkable(AREAS.mine.entries.east!, [...solidsFor(map), ...standing]);
+    for (const item of mineInteractables(depth)) expect(spots.some((p) => nearby(p, [item])), item.id).toBe(true);
+    expect(spots.some((p) => exitAt(AREAS.mine, p)?.to === 'farm')).toBe(true);
+    // Rocks still to be reached are inside the wall, not on the floor.
+    for (const [i, { x, y }] of ROCK_SPOTS.entries()) {
+      if (ROCKS[i]!.depth > depth) expect(map.ground[Math.floor((y - 1) / TILE)]![Math.floor(x / TILE)], `rock ${i}`).toBe('c');
+    }
+    // Lanterns are never left standing in the rock.
+    for (const o of map.objects) expect(map.ground[Math.floor(o.y)]![Math.floor(o.x)], o.key).not.toBe('c');
   });
 });
 

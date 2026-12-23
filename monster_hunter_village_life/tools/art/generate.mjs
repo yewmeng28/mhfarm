@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { livestockSheets } from './livestock.mjs';
+import { mineAtDepth, paintMine } from './mine.mjs';
 import { monsterSheets } from './monsters.mjs';
 import { encodePng } from './png.mjs';
 
@@ -66,7 +67,7 @@ const SHADOWS = {
   signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
 };
 
-function ground(map) {
+function ground(map, depth) {
   const rows = map.ground;
   const W = rows[0].length * 16, H = rows.length * 16;
   // The painting runs past the farm on every side, so wide and tall screens have no bars.
@@ -76,6 +77,13 @@ function ground(map) {
     set: (x, y, c) => canvas.set(x + M, y + M, c),
     paste: (src, x, y) => canvas.paste(src, x + M, y + M),
     shade: (x, y, rx, ry) => canvas.shade(x + M, y + M, rx, ry),
+    /** Mixes a colour into what is already there. */
+    tint: (x, y, c, k) => {
+      const px = x + M, py = y + M;
+      if (px < 0 || py < 0 || px >= canvas.w || py >= canvas.h) return;
+      const i = (py * canvas.w + px) * 4;
+      rgb(c).forEach((v, j) => { canvas.d[i + j] = Math.round(canvas.d[i + j] * (1 - k) + v * k); });
+    },
   };
   const cell = (x, y) => rows[Math.max(0, Math.min(rows.length - 1, Math.floor(y / 16)))][Math.max(0, Math.min(rows[0].length - 1, Math.floor(x / 16)))];
   // Sampling the map through noise gives paths a ragged, worn edge.
@@ -120,20 +128,7 @@ function ground(map) {
     const ripple = hash(Math.floor((x + y) / 9), y) > 0.94;
     s.set(x, y, shallow ? '#2f5d80' : ripple ? '#8cc4e4' : noise(x / 14, y / 30) > 0.6 ? '#5aa3d4' : '#4f95c9');
   }
-  // mine floor and the cliff around it
-  for (let y = -M; y < H + M; y++) for (let x = -M; x < W + M; x++) {
-    const here = cell(x + (noise(x / 8, y / 8 + 3) - 0.5) * 8, y + (noise(x / 8 + 9, y / 8) - 0.5) * 8);
-    if (here === 'r') {
-      const n = noise(x / 13, y / 11);
-      s.set(x, y, hash(x, y) > 0.96 ? '#b9ac9c' : n > 0.6 ? '#9a8d80' : n < 0.35 ? '#766a63' : '#887c72');
-    }
-    if (here === 'c') {
-      // stacked ledges, lit on top
-      const ledge = (y + Math.floor(noise(x / 17, y / 29) * 14) + 1600) % 16;
-      const block = noise(x / 9 + Math.floor((y + 1600) / 16) * 7, 2);
-      s.set(x, y, ledge < 2 ? '#8a7a72' : ledge > 13 ? '#2f2630' : block > 0.55 ? '#5c4d55' : '#4b3f49');
-    }
-  }
+  if (depth) paintMine(s, map, depth, { W, H, M });
 
   rows.forEach((row, ty) => [...row].forEach((c, tx) => { if (c === 's') s.paste(soil(), tx * 16, ty * 16); }));
 
@@ -504,6 +499,50 @@ function haystack() {
     if (t.has(x, y) && t.has(x + 1, y + 1)) { const c = r() > 0.5 ? '#f6e6a8' : '#8c6428'; t.set(x, y, c); t.set(x + 1, y + 1, c); }
   }
   t.outline(INK);
+  return t;
+}
+
+/**
+ * A cart of broken rock. Seen end-on for track running up and down, with its wheels on the two
+ * rails, or from the side for track running across. `turn` is the second step of the rolling wheels.
+ */
+function cart(side, turn) {
+  const t = image(24, 24);
+  const lumps = (list) => {
+    for (const [x, y, c] of list) { t.rect(x, y + 1, 6, 5, INK); t.rect(x + 1, y + 2, 4, 4, c); t.rect(x + 2, y + 2, 2, 1, '#e3b86a'); }
+  };
+  if (side) {
+    lumps([[5, 4, '#8f838c'], [10, 2, '#a5909a'], [15, 5, '#77656f']]);
+    t.rect(2, 9, 20, 11, INK);
+    t.rect(3, 10, 18, 9, '#8d5c3c');
+    t.rect(3, 10, 18, 2, '#b9b5c0');
+    t.rect(3, 14, 18, 1, '#5c3a2c');
+    for (const x of [5, 17]) t.rect(x, 12, 2, 7, '#6c6676');
+    for (const x of [4, 15]) {
+      t.rect(x, 18, 5, 5, INK);
+      t.rect(x + 1, 19, 3, 3, '#6c6676');
+      // two spokes that swap over as the wheel turns
+      for (const [dx, dy] of turn ? [[3, 1], [1, 3]] : [[1, 1], [3, 3]]) t.set(x + dx, 18 + dy, '#d9d3dc');
+    }
+    return t;
+  }
+  // the wheels first, edge on, so the body sits over them
+  for (const x of [5, 15]) {
+    t.rect(x, 17, 5, 7, INK);
+    t.rect(x + 1, 18, 3, 5, '#6c6676');
+    for (let y = turn ? 19 : 18; y < 23; y += 2) t.rect(x + 1, y, 3, 1, '#d9d3dc');
+  }
+  // looking down into the open top: iron rim, dark inside, heaped rock
+  t.rect(3, 4, 18, 11, INK);
+  t.rect(4, 5, 16, 9, '#b9b5c0');
+  t.rect(6, 7, 12, 6, '#3a2a2c');
+  lumps([[6, 3, '#8f838c'], [12, 2, '#77656f'], [9, 6, '#a5909a']]);
+  // the near end
+  t.rect(3, 13, 18, 8, INK);
+  t.rect(4, 14, 16, 6, '#8d5c3c');
+  t.rect(4, 14, 16, 1, '#b98555');
+  t.rect(4, 17, 16, 1, '#5c3a2c');
+  for (const x of [6, 16]) t.rect(x, 14, 2, 6, '#6c6676');
   return t;
 }
 
@@ -1076,11 +1115,14 @@ const out = (path, img) => {
   writeFileSync(fileURLToPath(url), encodePng(img.w, img.h, img.d));
 };
 out('tilesets/farm-tiles.png', sheet);
-for (const name of ['farm', 'pasture', 'stream', 'grove', 'mine']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
+for (const depth of [1, 2, 3]) out(`tilesets/mine-ground-${depth}.png`, ground(mineAtDepth(loadMap('mine'), depth), depth));
+for (const name of ['farm', 'pasture', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
 out('sprites/ore.png', strip((f) => oreRock(f), 5, [null]));
 out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
+// frames: end-on twice, then side-on twice
+out('sprites/cart.png', strip((f) => cart(f >= 2, f % 2), 4, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 out('sprites/farmer.png', farmer());
