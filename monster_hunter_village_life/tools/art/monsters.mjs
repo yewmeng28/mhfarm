@@ -129,44 +129,62 @@ const side = (pts, s, k = 1) => pts.map(([x, y, w], i) => {
 });
 
 // =====================================================================
-// TENGGULI: dark mahogany plates, a crest of set amber and an amber tail club
+// TENGGULI: overlapping mahogany scales tipped with amber, a crest of set amber and an amber tail club
 // =====================================================================
 const PLATE = ['#22102a', '#43193a', '#6c2a42', '#96424a', '#e39a72'];
 const AMBER = ['#6e2416', '#c65c14', '#ff9d1e', '#ffd04a', '#fff6c0'];
 const CREAM = ['#5a3048', '#c08c84', '#ecc9a8', '#fce6c8', '#fff8e8'];
 const CREAM_FAR = ['#3c2138', '#7c5464', '#a47874', '#a47874', '#a47874'];
 
-/** Body clad in a few large plates. Spine runs from the neck to the tail tip. */
-function armour(t, spine) {
+/**
+ * One pointed scale lying along (dx, dy), its free end towards the tail. A light rim runs round
+ * the point, a shadow falls behind it, and the very tip is amber.
+ */
+function scale(t, x, y, dx, dy, len, wide, within) {
+  const P = (along, across) => [x + dx * along * len - dy * across * wide, y + dy * along * len + dx * across * wide];
+  const m = maskOf([P(-0.5, -0.5), P(0.12, -0.52), P(0.42, -0.3), P(0.66, 0), P(0.42, 0.3), P(0.12, 0.52), P(-0.5, 0.5)]);
+  const sx = Math.round(dx * 2), sy = Math.round(dy * 2) + 1;
+  for (let py = 0; py < CH; py++) for (let px = 0; px < CW; px++)
+    if (!at(m, px, py) && at(m, px - sx, py - sy) && at(within, px, py)) t.set(px, py, PLATE[0]);
+  const inside = (px, py, d) => at(m, px + d, py) && at(m, px - d, py) && at(m, px, py + d) && at(m, px, py - d);
+  for (let py = 0; py < CH; py++) for (let px = 0; px < CW; px++) {
+    if (!at(m, px, py) || !at(within, px, py)) continue; // nothing pokes out past the outline
+    const along = ((px + 0.5 - x) * dx + (py + 0.5 - y) * dy) / len, across = (-(px + 0.5 - x) * dy + (py + 0.5 - y) * dx) / wide;
+    const free = along > -0.1; // the end that shows; the root is hidden by the row in front
+    let c = across > 0.14 ? PLATE[2] : PLATE[3];
+    if (free && !inside(px, py, 2)) c = PLATE[4];
+    if (along > 0.4) c = across < 0 ? AMBER[3] : AMBER[2];
+    if (free && !inside(px, py, 1)) c = PLATE[0];
+    t.set(px, py, c);
+  }
+}
+/**
+ * Rows of scales over the roots of any spikes. Spine runs from the neck to the tail tip. `within`
+ * keeps them on a limb, with no edge of their own.
+ */
+function armour(t, spine, spikes = [], within) {
   const pts = curve(spine);
-  const body = part(t, [...side(pts, -1), ...side(pts, 1).reverse()], PLATE, { sharp: true, line: false });
+  const body = part(t, [...side(pts, -1), ...side(pts, 1).reverse()], PLATE, { sharp: true, line: false, clip: within });
+  const size = (w) => Math.max(8, Math.min(15, w * 0.9));
   const stops = [];
   let travelled = 99;
   for (let i = 0; i < pts.length; i++) {
     if (i) travelled += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    if (travelled >= Math.max(5, Math.min(8, pts[i][2] * 0.55))) { stops.push(i); travelled = 0; }
+    if (travelled >= size(pts[i][2]) * 0.72) { stops.push(i); travelled = 0; }
   }
-  for (let r = stops.length - 1; r >= 0; r--) { // tail first, so plates nearer the head lie on top
+  if (!within) outline(t, body, INK);
+  for (const spike of spikes) crest(t, body, spike);
+  for (let r = stops.length - 1; r >= 0; r--) { // tail first, so each row lies over the one behind
     const i = stops[r], [x, y, w] = pts[i], [dx, dy] = direction(pts, i);
-    const size = Math.max(5, Math.min(11, w * 0.75));
-    const count = Math.max(1, Math.round((w * 2) / size));
-    for (let c = count - 1; c >= 0; c--) {
-      const s = ((c + 0.5 + (r % 2 ? 0.25 : -0.25)) / count) * 2 - 1;
-      const cx = x - dy * s * w, cy = y + dx * s * w;
-      const half = size * 0.58;
-      const P = (along, across) => [cx + dx * along - dy * across, cy + dy * along + dx * across];
-      const shield = [P(-size * 0.6, -half), P(size * 0.35, -half), [...P(size * 0.95, 0), 1], P(size * 0.35, half), P(-size * 0.6, half)];
-      const tone = s < -0.35 ? 3 : s > 0.4 ? 1 : 2;
-      const sm = maskOf(smooth(shield));
-      for (let py = 0; py < CH; py++) for (let px = 0; px < CW; px++) {
-        if (!at(sm, px, py) || !at(body, px, py)) continue;
-        const edge = !at(sm, px + 1, py) || !at(sm, px - 1, py) || !at(sm, px, py + 1) || !at(sm, px, py - 1);
-        const rim = !edge && (!at(sm, px + 2, py + 1) || !at(sm, px + 1, py + 2));
-        t.set(px, py, edge ? PLATE[0] : rim && tone > 1 ? PLATE[tone + 1] : PLATE[tone]);
-      }
+    const len = size(w), wide = len * 0.78;
+    // alternate rows are offset by half a scale, like roof tiles
+    const count = Math.max(1, Math.round((w * 2) / wide) - (r % 2));
+    for (let c = count - 1; c >= 0; c--) { // and belly first, so upper ones lie over lower
+      const offset = count === 1 ? 0 : (c / (count - 1)) * 2 - 1;
+      const s = offset * (1 - (wide * 0.42) / w);
+      scale(t, x - dy * s * w, y + dx * s * w, dx, dy, len, wide, body);
     }
   }
-  outline(t, body, INK);
   return body;
 }
 /** A blade of set honey: two facets, a bright core and a white glint. */
@@ -227,7 +245,7 @@ function comb(t, x, y) {
 function toes(t, x, y, n, w = 2.6) {
   for (let i = 0; i < n; i++) claw(t, [x + i * 5, y], [x - 3 + i * 5, y], [x - 4 + i * 5, y + 4], w);
 }
-/** Long pale face with a dark mask through the eye, so the head reads first. */
+/** A long narrow face in strict profile, facing left, with scales over the crown. */
 function pangolinHead(t, ox, oy, alert, blink = false) {
   const P = (list) => list.map(([x, y, s]) => [x + ox, y + oy, s]);
   if (alert) {
@@ -235,20 +253,19 @@ function pangolinHead(t, ox, oy, alert, blink = false) {
     part(t, P([[4, 19, 1], [21, 15, 1], [22, 20], [7, 23]]), ['#200d22', '#4a1830', '#6a2038', '#6a2038', '#6a2038'], { depth: [1, 1] });
     line(t, P([[17, 20], [9, 21], [3, 22], [-1, 26], [0, 30]]), '#f0708a');
   }
-  part(t, P([[0, 18], [2, 14], [10, 10], [17, 3], [27, 1], [34, 6], [33, 17], [24, 19], [14, 19], [3, 22]]), CREAM, { depth: [2, 3], light: [P([[3, 16], [12, 11], [18, 5], [24, 4], [17, 9], [12, 14]])] });
-  // eye mask and helmet of plates
-  part(t, P([[9, 12, 1], [17, 8], [27, 8], [34, 11, 1], [27, 16], [17, 15]]), PLATE, { line: false, depth: [1, 1] });
-  part(t, P([[15, 6, 1], [19, 1], [28, -1], [36, 4], [37, 14, 1], [31, 8], [24, 5]]), PLATE, {});
+  const skull = part(t, P([[0, 18], [3, 15], [11, 13], [19, 8], [28, 6], [35, 10], [36, 18], [27, 21], [14, 21], [3, 22]]), CREAM, { depth: [2, 3], light: [P([[3, 16], [11, 14], [18, 9], [15, 14], [8, 17]])] });
+  // the dark stripe through the eye
+  part(t, P([[10, 15, 1], [17, 11], [25, 11], [31, 14, 1], [24, 16], [15, 17]]), ['#3a1830', '#5c2740', '#5c2740', '#5c2740', '#5c2740'], { line: false, depth: [1, 1] });
+  for (const [x, y, len] of [[34, 12, 11], [31, 7, 11], [23, 7, 10]]) scale(t, ox + x, oy + y, 0.96, 0.28, len, len * 0.76, skull);
   stamp(t, ox + 1, oy + 17, [' nn', 'nhnn', ' nn'], { n: '#321c30', h: '#9a7088' });
-  if (alert) {
-    stamp(t, ox + 16, oy + 9, ['kkkkk', ' wyyk', ' yyk'], { k: INK, y: '#ffd04a', w: '#fff6c8' });
-    line(t, P([[14, 6], [19, 8], [23, 9]]), INK);
-  } else {
-    if (blink) stamp(t, ox + 16, oy + 10, ['c     c', ' ccccc'], { c: CREAM[3] });
-    else stamp(t, ox + 16, oy + 8, [' kkkk ', 'kwwyyk', 'kwyyyk', ' kkkk '], { k: INK, y: '#ffd04a', w: '#ffffff' });
-    line(t, P([[5, 20], [13, 18]]), CREAM[0]);
+  if (!alert && blink) stamp(t, ox + 16, oy + 13, ['c   c', ' ccc'], { c: CREAM[3] });
+  else {
+    stamp(t, ox + 16, oy + 11, [' kkk', 'kwyyk', 'kyyyk', ' kkk'], { k: INK, y: '#ffd04a', w: '#ffffff' });
+    if (alert) line(t, P([[15, 9], [20, 11]]), INK);
   }
-  part(t, P([[27, 11], [32, 8], [34, 13], [30, 16]]), CREAM, { depth: [1, 1] });
+  if (!alert) line(t, P([[5, 20], [14, 18]]), CREAM[0]);
+  // a small round ear behind the eye
+  part(t, P([[25, 18, 1], [28, 13], [31, 12, 1], [30, 17], [28, 19]]), CREAM_FAR, { depth: [1, 1] });
 }
 /**
  * One leg from hip to foot. The foot swings `dx` forwards or back and lifts by `lift`,
@@ -256,8 +273,8 @@ function pangolinHead(t, ox, oy, alert, blink = false) {
  */
 function leg(t, hip, dx, lift, far) {
   const foot = hip + dx, floor = 84 - lift - (far ? 2 : 0), ramp = far ? CREAM_FAR : CREAM;
-  part(t, [[hip - 6, 58], [hip + 7, 58], [foot + 6, floor - 7], [foot + 6, floor], [foot - 6, floor], [foot - 5, floor - 8]], ramp, {});
-  if (!far) armour(t, [[hip, 53, 6], [hip + dx * 0.25, 63, 8], [hip + dx * 0.55, 72 - lift, 3]]);
+  const limb = part(t, [[hip - 6, 52], [hip + 7, 52], [foot + 5, floor - 8], [foot + 4, floor], [foot - 9, floor], [foot - 9, floor - 4], [foot - 4, floor - 8]], ramp, {});
+  if (!far) armour(t, [[hip, 53, 6], [hip + dx * 0.25, 63, 8], [hip + dx * 0.55, 72 - lift, 3]], [], limb);
   toes(t, foot - 5, floor - 3, far ? 2 : 3);
 }
 /** A diagonal walk: the near foreleg moves with the far hind leg. [swing, lift] per step. */
@@ -272,18 +289,20 @@ function pangolin(alert, step = null, blink = false) {
     const [bx, by] = walking ? GAIT[(step + 2) % 4] : [0, 0];
     // the body rises as the legs pass each other
     const rise = walking && step % 2 ? 1 : 0;
-    const body = image(CW, CH);
+    const belly = image(CW, CH), body = image(CW, CH);
     // a shallow belly that stays between the legs' tops
-    part(body, [[30, 55], [42, 60], [56, 64], [70, 63], [79, 58], [76, 67], [60, 70], [44, 68], [32, 63]], CREAM, {});
-    const back = armour(body, [[27, 52, 7], [40, 45, 15], [56, 44, 20], [72, 50, 17], [83, 61, 11], [91, 71, 8], [98, 75, 5]]);
-    for (const spike of [[36, 36, -1.95, 13, 10], [49, 27, -1.55, 17, 13], [63, 27, -1.15, 18, 14], [76, 36, -0.75, 16, 12], [85, 50, -0.45, 12, 9]]) crest(body, back, spike);
+    part(belly, [[30, 55], [42, 60], [56, 64], [70, 63], [79, 58], [76, 67], [60, 70], [44, 68], [32, 63]], CREAM, {});
+    armour(body, [[29, 53, 4], [40, 45, 15], [56, 44, 20], [72, 50, 17], [83, 61, 11], [91, 71, 8], [98, 75, 5]],
+      [[36, 36, -1.95, 13, 10], [49, 27, -1.55, 17, 13], [63, 27, -1.15, 18, 14], [76, 36, -0.75, 16, 12], [85, 50, -0.45, 12, 9]]);
     club(body, 101, 72 - (walking && step % 2 ? 3 : 0), 8, -0.55);
 
     leg(t, 48, bx, by, true);
     leg(t, 80, ax, ay, true);
-    t.paste(body, 0, -rise);
+    t.paste(belly, 0, -rise);
     leg(t, 68, bx, by, false);
     leg(t, 36, ax, ay, false);
+    // the legs come out from under the scales
+    t.paste(body, 0, -rise);
     const head = image(CW, CH);
     pangolinHead(head, 4, walking ? 40 : 44, false, blink);
     t.paste(head, 0, -rise);
@@ -293,20 +312,20 @@ function pangolin(alert, step = null, blink = false) {
       line(t, [[5, 65], [2, 68], [2, 74], [5, 77], [7, 80]], '#8a2f4c');
     }
   } else {
-    // reared, crest standing straight out, club raised over its back
+    // reared, club raised over its back
     part(t, [[62, 62], [76, 62], [78, 76], [80, 83], [64, 84], [66, 74]], CREAM_FAR, {});
     toes(t, 66, 82, 3);
     part(t, [[40, 38], [50, 44], [40, 49], [31, 46], [30, 41]], CREAM_FAR, {});
     claw(t, [32, 44], [26, 42], [24, 48], 3);
     part(t, [[34, 26], [48, 30], [62, 46], [62, 66], [50, 70], [40, 60], [34, 42]], CREAM, {});
-    const back = armour(t, [[34, 22, 8], [50, 30, 14], [64, 42, 17], [70, 58, 15], [80, 70, 9], [92, 70, 7], [101, 60, 6], [103, 43, 5], [101, 28, 4]]);
-    for (const spike of [[47, 21, -1.75, 14, 11], [60, 27, -1.15, 17, 13], [72, 38, -0.7, 18, 13], [80, 52, -0.25, 15, 11], [84, 66, 0.15, 12, 9]]) crest(t, back, spike);
+    armour(t, [[34, 22, 8], [50, 30, 14], [64, 42, 17], [70, 58, 15], [80, 70, 9], [92, 70, 7], [101, 60, 6], [103, 43, 5], [101, 28, 4]],
+      [[47, 21, -1.75, 14, 11], [60, 27, -1.15, 17, 13], [72, 38, -0.7, 18, 13], [80, 52, -0.25, 15, 11], [84, 66, 0.15, 12, 9]]);
     club(t, 95, 19, 9, -2.3);
-    part(t, [[48, 60], [62, 60], [65, 72], [59, 78], [60, 83], [42, 85], [42, 79], [54, 75]], CREAM, {});
-    armour(t, [[50, 53, 6], [56, 63, 10], [57, 74, 5]]);
+    const haunch = part(t, [[48, 60], [62, 60], [65, 72], [59, 78], [60, 83], [42, 85], [42, 79], [54, 75]], CREAM, {});
+    armour(t, [[50, 53, 6], [56, 63, 10], [57, 74, 5]], [], haunch);
     toes(t, 45, 82, 3, 3);
-    part(t, [[44, 38], [54, 46], [44, 56], [32, 58], [20, 54], [20, 46], [32, 46]], CREAM, {});
-    armour(t, [[49, 40, 7], [42, 48, 8], [34, 52, 4]]);
+    const arm = part(t, [[44, 38], [54, 46], [44, 56], [32, 58], [20, 54], [20, 46], [32, 46]], CREAM, {});
+    armour(t, [[49, 40, 7], [42, 48, 8], [34, 52, 4]], [], arm);
     for (const [x, y] of [[21, 48], [22, 52], [26, 55]]) claw(t, [x, y], [x - 9, y - 3], [x - 11, y + 6], 3.8);
     pangolinHead(t, 8, 8, true);
     for (const [x, y] of [[108, 5], [80, 5], [108, 31]]) stamp(t, x, y, [' g ', 'ggg', ' g '], { g: AMBER[3] });
@@ -382,12 +401,21 @@ function serpentHead(t, ox, oy, alert, blink = false) {
   crescent(t, ox + 32, oy + 9, 8, 0.85);
   crescent(t, ox + 33, oy + 19, 6, 1.9);
   if (alert) {
-    part(t, P([[2, 22], [8, 25], [20, 23], [30, 16], [34, 22], [25, 30], [13, 33], [5, 29]]), SERPENT, {});
-    part(t, P([[3, 20, 1], [26, 13, 1], [28, 20], [21, 25], [8, 26]]), ['#200d22', '#4a1232', '#701c3c', '#701c3c', '#701c3c'], { depth: [1, 1] });
-    part(t, P([[8, 24], [14, 21], [21, 22], [16, 25]]), CORAL, { line: false });
-    part(t, P([[0, 17], [3, 12], [12, 10], [17, 5], [26, 2], [33, 6], [36, 14], [31, 18], [24, 15], [13, 17], [4, 21]]), SERPENT, { light: [P([[4, 13], [13, 11], [19, 5], [27, 4], [18, 10], [12, 14]])] });
-    stamp(t, ox + 4, oy + 19, ['w w w w w w', 'w     w'], { w: IVORY[3] });
-    stamp(t, ox + 7, oy + 24, ['w w w w', 'w'], { w: IVORY[2] });
+    // jaws hinged under the eye and open towards the front, so the gape shows in outline
+    const gape = ['#1c0a1f', '#45102c', '#66193a', '#8c2a48', '#8c2a48'];
+    part(t, P([[8, 18, 1], [27, 18], [29, 23], [22, 28], [12, 29, 1], [14, 25], [13, 21]]), gape, { line: false });
+    const jaw = part(t, P([[25, 19], [33, 17], [35, 23], [28, 29], [18, 33], [8, 33], [4, 30, 1], [8, 28], [18, 26]]), SERPENT, {});
+    part(t, P([[5, 31], [14, 31], [24, 28], [34, 22], [31, 29], [20, 34], [8, 34]]), BELLY, { clip: jaw, line: false });
+    // forked tongue lying along the lower jaw and lifting at the tip
+    line(t, P([[23, 25], [18, 27], [12, 27], [7, 25]]), CORAL[2]);
+    line(t, P([[23, 26], [18, 28], [12, 28]]), CORAL[1]);
+    line(t, P([[7, 25], [3, 25]]), CORAL[2]);
+    line(t, P([[7, 25], [5, 22]]), CORAL[2]);
+    part(t, P([[0, 15], [3, 11], [12, 9], [17, 4], [26, 1], [33, 5], [36, 13], [32, 19], [26, 20], [16, 18], [5, 19], [1, 18]]), SERPENT, { light: [P([[4, 12], [13, 10], [19, 4], [27, 3], [18, 9], [12, 13]])] });
+    const fang = { k: INK, w: IVORY[4], s: IVORY[2] };
+    stamp(t, ox + 5, oy + 19, ['kwwsk', 'kwwsk', 'kwsk', ' kwk', '  k'], fang);
+    stamp(t, ox + 8, oy + 24, [' k', 'kwk', 'kwsk', 'kwwsk'], fang);
+    stamp(t, ox + 13, oy + 19, ['www  www', ' w    w'], { w: IVORY[3] });
     stamp(t, ox + 18, oy + 7, ['kkk', ' kkkkkk', ' kyywyk', '  yykk', '   kk'], { k: '#14081e', y: '#ffd24a', w: '#fffbe0' });
   } else {
     part(t, P([[3, 22], [13, 21], [28, 19], [33, 22], [27, 28], [14, 28], [6, 27]]), SERPENT, {});
@@ -400,8 +428,8 @@ function serpentHead(t, ox, oy, alert, blink = false) {
     line(t, P([[17, 9], [21, 8], [25, 10]]), SERPENT[4]);
   }
   claw(t, [ox + 7, oy + (alert ? 13 : 16)], [ox - 1, oy + (alert ? 7 : 10)], [ox + 3, oy + (alert ? -3 : 0)], 5, PEARL);
-  t.set(ox + 3, oy + (alert ? 16 : 19), '#14081e'); t.set(ox + 4, oy + (alert ? 15 : 18), '#14081e');
-  const b = alert ? [[10, 18], [6, 25], [-3, 25], [-7, 18]] : [[10, 20], [7, 27], [1, 30], [-3, 27]];
+  t.set(ox + 3, oy + (alert ? 15 : 19), '#14081e'); t.set(ox + 4, oy + (alert ? 14 : 18), '#14081e');
+  const b = alert ? [[4, 16], [-2, 17], [-7, 14], [-8, 9]] : [[10, 20], [7, 27], [1, 30], [-3, 27]];
   line(t, P(b), CORAL[3]);
   line(t, P(b.map(([x, y]) => [x, y + 1])), CORAL[1]);
 }

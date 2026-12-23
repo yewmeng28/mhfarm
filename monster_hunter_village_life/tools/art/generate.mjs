@@ -1112,7 +1112,15 @@ function wholeRock(kind) {
 /** What is left after some blows: everything above a ragged line has been knocked off. */
 function chipped(rock, stage) {
   const t = image(24, 22);
-  const cut = (x) => (stage === 1 ? (x > 11 ? 11 : 7) : 14) + Math.round(Math.abs(Math.sin(x * 1.7)) * 2);
+  // a few straight breaks, as stone splits, given as [x, y] corners
+  const corners = stage === 1
+    ? [[0, 8], [8, 7], [12, 13], [18, 11], [23, 14]]
+    : [[0, 15], [7, 13], [13, 16], [19, 14], [23, 17]];
+  const cut = (x) => {
+    const i = corners.findIndex(([cx]) => cx >= x) || 1;
+    const [ax, ay] = corners[i - 1], [bx, by] = corners[i];
+    return Math.round(ay + ((by - ay) * (x - ax)) / (bx - ax));
+  };
   for (let x = 0; x < 24; x++) {
     let top = -1;
     for (let y = cut(x); y < 22; y++) {
@@ -1120,8 +1128,8 @@ function chipped(rock, stage) {
       t.d.set(rock.d.subarray((y * 24 + x) * 4, (y * 24 + x) * 4 + 4), (y * 24 + x) * 4);
       if (top < 0) top = y;
     }
-    // the fresh break is paler
-    if (top >= 0 && top <= cut(x) + 1) { t.set(x, top, '#b0a5ad'); t.set(x, top + 1, '#cfc4cb'); }
+    // the fresh face is one flat, paler tone
+    if (top >= 0 && top <= cut(x) + 1) { t.set(x, top, '#b0a5ad'); t.set(x, top + 1, '#9d929b'); }
   }
   t.outline(INK);
   return t;
