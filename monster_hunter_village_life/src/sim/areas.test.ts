@@ -30,7 +30,9 @@ describe('fishing', () => {
   const half = () => 0.5;
 
   it('catches only during the bite', () => {
-    const waiting = cast(half);
+    // The line is thrown before there is any waiting to do.
+    const waiting = step(cast(half), 1);
+    expect(waiting.phase).toBe('waiting');
     expect(reel(waiting, half)).toBe(waiting);
     const bite = step(waiting, 10);
     expect(bite.phase).toBe('bite');
@@ -38,7 +40,7 @@ describe('fishing', () => {
   });
 
   it('loses the fish when too slow, then is ready again', () => {
-    const missed = step(step(cast(half), 10), BITE_SECONDS);
+    const missed = step(step(step(cast(half), 1), 10), BITE_SECONDS);
     expect(missed.phase).toBe('missed');
     expect(step(missed, 10)).toBe(IDLE);
   });

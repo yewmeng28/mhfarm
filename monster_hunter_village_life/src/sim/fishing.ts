@@ -13,6 +13,7 @@ export type Bait = 'none' | BaitId;
 
 export type Fishing =
   | { phase: 'idle' }
+  | { phase: 'casting'; left: number; wait: number; bait: Bait }
   | { phase: 'waiting' | 'bite'; left: number; bait: Bait }
   | { phase: 'missed'; left: number }
   | { phase: 'caught'; left: number; fish: Fish; size: number };
@@ -24,19 +25,22 @@ const EFFECTS: Record<Bait, { wait: [number, number]; golden: number }> = {
   glow: { wait: [2, 3], golden: 0.4 },
 };
 
+/** Winding back and throwing the line out. */
+export const CAST_SECONDS = 0.9;
 export const BITE_SECONDS = 1.4;
-const RESULT_SECONDS = 2;
+export const RESULT_SECONDS = 2;
 export const IDLE: Fishing = { phase: 'idle' };
 
 export function cast(random: () => number, bait: Bait = 'none'): Fishing {
   const [shortest, spread] = EFFECTS[bait].wait;
-  return { phase: 'waiting', left: shortest + random() * spread, bait };
+  return { phase: 'casting', left: CAST_SECONDS, wait: shortest + random() * spread, bait };
 }
 
 export function step(fishing: Fishing, seconds: number): Fishing {
   if (fishing.phase === 'idle') return fishing;
   const left = fishing.left - seconds;
   if (left > 0) return { ...fishing, left };
+  if (fishing.phase === 'casting') return { phase: 'waiting', left: fishing.wait, bait: fishing.bait };
   if (fishing.phase === 'waiting') return { phase: 'bite', left: BITE_SECONDS, bait: fishing.bait };
   if (fishing.phase === 'bite') return { phase: 'missed', left: RESULT_SECONDS };
   return IDLE;

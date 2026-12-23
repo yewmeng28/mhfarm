@@ -35,6 +35,8 @@ export const HIVE_PRICES = [150, 220, 300, 400];
 export const PIER_PRICES = [300, 600];
 export const DIG_PRICES = [300, 600];
 export const MAX_LEVEL = 3;
+/** Fish to be had in a day, by pier length. */
+export const FISH_PER_DAY = [6, 8, 10];
 /** Blows to break a rock, and game minutes before it can be mined again. */
 export const ORE_HITS = 3;
 export const ORE_REGROW_MINUTES = 12 * 60;

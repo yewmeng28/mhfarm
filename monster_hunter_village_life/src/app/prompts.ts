@@ -31,11 +31,14 @@ export function fishingPrompt(game: GameStore, fishing: Fishing, start: () => vo
   switch (fishing.phase) {
     case 'idle': {
       const state = game.get();
+      if (state.fishLeft < 1) return { id, label: 'No fish stirring: try tomorrow' };
       const bait = baitToUse(state);
       const label = bait === 'none' ? 'Cast your line' : `Cast with ${BAITS[bait].name} (${state.bait[bait]})`;
       const owned = state.bait.worm + state.bait.glow > 0;
       return { id, label, act: start, alt: owned ? { label: 'Change bait', act: () => game.changeBait() } : undefined };
     }
+    case 'casting':
+      return { id, label: 'Casting…' };
     case 'waiting':
       return { id, label: 'Waiting for a bite…' };
     case 'bite':

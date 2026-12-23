@@ -22,6 +22,7 @@ import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
 import { cartFootprint, cartPose, roll, type Cart } from '../../sim/rail';
+import { rodPose } from '../../sim/rod';
 import { canGive } from '../../sim/village';
 import { createWanderer, wander, type Wanderer } from '../../sim/wander';
 import { hasArrived, isVisitingHour, ROAD_END, VISIT_SPOT, walk, wantedVisitor, type Visitor } from '../../sim/visitor';
@@ -65,6 +66,9 @@ export class AreaScene extends Phaser.Scene {
   private fishing: Fishing = IDLE;
   private bobber?: Image;
   private landed?: Image;
+  private tackle?: Phaser.GameObjects.Graphics;
+  private shoal: { state: Wanderer; sprite: Image }[] = [];
+  private biter?: { state: Wanderer; sprite: Image };
   private preview?: (seconds: number, player: Point) => void;
 
   constructor(
@@ -104,6 +108,9 @@ export class AreaScene extends Phaser.Scene {
     this.fishing = IDLE;
     this.bobber = undefined;
     this.landed = undefined;
+    this.tackle = undefined;
+    this.shoal = [];
+    this.biter = undefined;
     this.milkSigns = [];
     this.notice = undefined;
     this.visitor = undefined;
@@ -124,7 +131,8 @@ export class AreaScene extends Phaser.Scene {
       }
       const float = bobberAt(pier);
       this.bobber = this.add.image(float.x, float.y, 'bobber', 0).setDepth(float.y).setVisible(false);
-      this.landed = this.add.image(0, 0, 'fish', 0).setOrigin(0.5, 1).setDepth(10_000).setVisible(false);
+      this.landed = this.add.image(0, 0, 'fish', 0).setOrigin(0.5, 0.5).setDepth(10_000).setVisible(false);
+      this.tackle = this.add.graphics().setDepth(9_999);
       // Under the ducks and anything else that swims.
       this.addRipples(waterSpots(map, new Set(pierCells(pier).map(({ x, y }) => `${x},${y}`))), 0.4);
     }
@@ -217,6 +225,7 @@ export class AreaScene extends Phaser.Scene {
     this.moveTengguli(Math.min(delta / 1000, 0.1), this.player.position);
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
+    this.moveShoal(Math.min(delta / 1000, 0.1));
     this.redraw();
     this.ui.setNear(this.promptHere());
   }
@@ -437,23 +446,97 @@ export class AreaScene extends Phaser.Scene {
       const frame = Math.floor(this.time.now / 260 + offset) % 11;
       image.setVisible(frame < 4).setFrame(Math.min(frame, 3));
     }
-    // Held up over the player's head for as long as the catch is announced.
-    if (this.landed) {
-      const caught = this.fishing.phase === 'caught' ? this.fishing.fish : null;
-      this.landed.setVisible(caught !== null);
-      if (caught) {
-        const { x, y } = this.player.position;
-        this.landed.setFrame(FISH_IDS.indexOf(caught)).setPosition(Math.round(x), Math.round(y) - 32);
+    this.drawTackle(state.pier);
+  }
+
+  /** The rod in hand, the line, and the float or the fish on the end of it. */
+  private drawTackle(pier: number): void {
+    const { tackle, bobber, landed } = this;
+    if (!tackle || !bobber || !landed) return;
+    const { x, y } = this.player.position;
+    const hand = { x: Math.round(x) + 4, y: Math.round(y) - 10 };
+    const pose = rodPose(this.fishing, hand, bobberAt(pier), this.time.now / 1000);
+    tackle.clear();
+    const fish = this.fishing.phase === 'caught' ? this.fishing.fish : null;
+    bobber.setVisible(pose !== null && fish === null);
+    landed.setVisible(fish !== null);
+    if (!pose) return;
+    // Facing the water, the rod held out that way.
+    this.player.face('right');
+    const flying = this.fishing.phase === 'casting';
+    bobber
+      .setFrame(this.fishing.phase === 'bite' ? 1 : 0)
+      .setPosition(Math.round(pose.lure.x), Math.round(pose.lure.y))
+      // Behind the player while it hangs back over the shoulder.
+      .setDepth(!flying ? pose.lure.y : pose.lure.x < x ? y - 1 : 9_999);
+    if (fish) landed.setFrame(FISH_IDS.indexOf(fish)).setPosition(Math.round(pose.lure.x), Math.round(pose.lure.y) + 6);
+
+    /** A curve from a to b through a pull towards c, one world pixel at a time. */
+    const curve = (a: Point, c: Point, b: Point, colour: number, size: number, to = 1) => {
+      const off = size > 2 ? -1 : 0; // wide strokes sit centred on the line
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 1.5) + 4;
+      tackle.fillStyle(colour);
+      for (let i = 0; i <= to * steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        tackle.fillRect(off + Math.round(u * u * a.x + 2 * u * t * c.x + t * t * b.x), off + Math.round(u * u * a.y + 2 * u * t * c.y + t * t * b.y), size, size);
       }
+    };
+    const grip = { x: hand.x - 3, y: hand.y + 2 };
+    const rod = { x: (hand.x + pose.tip.x) / 2, y: (hand.y + pose.tip.y) / 2 - pose.bend };
+    // pale bamboo in a dark outline, so it shows against the planks, and a red grip
+    curve(grip, rod, pose.tip, 0x2b1f33, 3);
+    curve(grip, rod, pose.tip, 0xf6e6a8, 1);
+    curve(grip, rod, pose.tip, 0xd5533f, 2, 0.16);
+    const sag = { x: (pose.tip.x + pose.lure.x) / 2, y: (pose.tip.y + pose.lure.y) / 2 + pose.sag };
+    curve(pose.tip, sag, { x: pose.lure.x, y: pose.lure.y - 3 }, 0xeaf8ff, 1);
+  }
+
+  /** A shadow for each fish still to be had today; one comes up to take the bait. */
+  private moveShoal(seconds: number): void {
+    if (this.area.id !== 'stream') return;
+    const { fishLeft, pier } = this.gameStore.get();
+    const float = bobberAt(pier);
+    // Open water off the end of the pier.
+    const water = { x: float.x - 6, y: 64, width: Math.min(64, AREA_WIDTH - 6 - float.x), height: 160 };
+    while (this.shoal.length < fishLeft) {
+      const state = createWanderer(water, Math.random);
+      this.shoal.push({ state, sprite: this.add.image(state.x, state.y, 'fish-shadow', 0).setAlpha(0.5).setDepth(0.35) });
     }
-    if (this.bobber) {
-      const out = this.fishing.phase === 'waiting' || this.fishing.phase === 'bite';
-      const bite = this.fishing.phase === 'bite';
-      this.bobber
-        .setVisible(out)
-        .setFrame(bite ? 1 : 0)
-        .setY(bobberAt(state.pier).y + (bite ? 0 : Math.round(Math.sin(this.time.now / 300))));
+    while (this.shoal.length > fishLeft) {
+      // The one just caught goes; failing that, any.
+      const gone = this.biter && this.shoal.includes(this.biter) ? this.biter : this.shoal[this.shoal.length - 1]!;
+      this.shoal.splice(this.shoal.indexOf(gone), 1);
+      gone.sprite.destroy();
+      this.biter = undefined;
     }
+
+    const fishing = this.fishing;
+    const nibbling = fishing.phase === 'bite' || (fishing.phase === 'waiting' && fishing.left < 1.2);
+    if (nibbling && !this.biter) {
+      const distance = ({ state }: { state: Wanderer }) => Math.hypot(state.x - float.x, state.y - float.y);
+      this.biter = [...this.shoal].sort((a, b) => distance(a) - distance(b))[0];
+    } else if (!nibbling && this.biter && fishing.phase !== 'caught') {
+      // Scared off: it darts for somewhere else.
+      this.biter.state = { ...this.biter.state, target: createWanderer(water, Math.random), rest: 0 };
+      this.biter = undefined;
+    }
+
+    this.shoal.forEach((shadow, i) => {
+      const before = shadow.state;
+      if (shadow === this.biter) {
+        const dx = float.x + 7 - before.x;
+        const dy = float.y + 3 - before.y;
+        const far = Math.hypot(dx, dy);
+        const pace = Math.min(far, seconds * (fishing.phase === 'bite' ? 90 : 45));
+        if (far > 0.5) shadow.state = { ...before, x: before.x + (dx / far) * pace, y: before.y + (dy / far) * pace };
+      } else shadow.state = wander(before, seconds, water, 11, Math.random);
+      const { x, y } = shadow.state;
+      // Drawn facing left; the one at the float looks to the float.
+      if (shadow === this.biter) shadow.sprite.setFlipX(false);
+      else if (Math.abs(x - before.x) > 0.01) shadow.sprite.setFlipX(x > before.x);
+      shadow.sprite.setPosition(Math.round(x), Math.round(y)).setFrame(Math.floor(this.time.now / 320 + i) % 2);
+    });
   }
 
   /** Plots first, then fixed places, then eggs, then hens. */

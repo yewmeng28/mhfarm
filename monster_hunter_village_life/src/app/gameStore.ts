@@ -1,4 +1,4 @@
-import { DIG_PRICES, FERTILISER_PRICE, HEN_NAMES, HEN_PRICE, HIVE_PRICES, MAX_HENS, MAX_MOSSOAS, MOSSOA_PRICE, START_HENS, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
+import { DIG_PRICES, FERTILISER_PRICE, FISH_PER_DAY, HEN_NAMES, HEN_PRICE, HIVE_PRICES, MAX_HENS, MAX_MOSSOAS, MOSSOA_PRICE, START_HENS, MAX_HIVES, MAX_LEVEL, PIER_PRICES, START_HIVES, START_FERTILISER, START_HAPPINESS, START_MONEY } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../content/crops';
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
@@ -20,6 +20,8 @@ import * as village from '../sim/village';
 export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, apiary.Apiary, mining.Mine, dairy.Dairy {
   /** Tengguli has taken a gift and become a friend. */
   tengguliCalmed: boolean;
+  /** How many are still about in the lake today. */
+  fishLeft: number;
   /** Every species landed so far. */
   fishLog: FishLog;
   /** How far the pier reaches, 1 to 3. */
@@ -55,6 +57,7 @@ export const newGame = (): GameState =>
       tengguliCalmed: false,
       creel: emptyCreel(),
       fishLog: {},
+      fishLeft: FISH_PER_DAY[0]!,
       honey: perHoney(() => 0),
       flowersTried: [],
       hives: Array.from({ length: START_HIVES }, () => apiary.emptyHive),
@@ -87,8 +90,8 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
     next = husbandry.newDay(next, away);
     if (next.areas.includes('pasture')) next = dairy.newDay(next, away);
   }
-  // The day's new orders.
-  return mornings > 0 ? orders.fillOrders(next, now) : next;
+  // The day's new orders, and the lake is full again.
+  return mornings > 0 ? orders.fillOrders({ ...next, fishLeft: FISH_PER_DAY[next.pier - 1]! }, now) : next;
 }
 
 /** The seed that will be planted: the chosen one if there is any left, else another. */
@@ -175,13 +178,14 @@ export function createGameStore() {
     },
     catchFish: (fish: Fish, size: number) =>
       act((s) => {
+        if (s.fishLeft < 1) return s;
         const before = s.fishLog[fish];
         const record = {
           caught: (before?.caught ?? 0) + 1,
           best: Math.max(before?.best ?? 0, size),
           day: before?.day ?? Math.floor(s.minutes / MINUTES_PER_DAY) + 1,
         };
-        const logged = { ...s, fishLog: { ...s.fishLog, [fish]: record } };
+        const logged = { ...s, fishLeft: s.fishLeft - 1, fishLog: { ...s.fishLog, [fish]: record } };
         const price = SALE_PRICES[fish];
         if (price) return { ...logged, money: s.money + price };
         const kept = fish as keyof typeof s.creel;
@@ -234,7 +238,9 @@ export function createGameStore() {
       }),
     extendPier: () =>
       act((s) =>
-        !s.areas.includes('stream') || s.pier >= MAX_LEVEL ? s : spend(s, PIER_PRICES[s.pier - 1]!, (paid) => ({ ...paid, pier: paid.pier + 1 })),
+        !s.areas.includes('stream') || s.pier >= MAX_LEVEL
+          ? s
+          : spend(s, PIER_PRICES[s.pier - 1]!, (paid) => ({ ...paid, pier: paid.pier + 1, fishLeft: paid.fishLeft + FISH_PER_DAY[paid.pier]! - FISH_PER_DAY[paid.pier - 1]! })),
       ),
     digDeeper: () =>
       act((s) =>

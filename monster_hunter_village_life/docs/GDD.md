@@ -433,6 +433,8 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Tengguli's visit, added 2026-12-23:* once the honey grove is open, Tengguli is found there, wary. A honey cake calms it for good; it then calls by day and the bees fill their combs half as fast again. It never gates an area.
 
+*Fishing, added 2026-12-23:* the line is cast with a rod. Each day holds a set number of fish (6, 8 or 10 by pier length), seen as shadows under the water; only a catch uses one up.
+
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression

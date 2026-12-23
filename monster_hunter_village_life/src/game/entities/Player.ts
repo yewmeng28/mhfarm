@@ -29,6 +29,11 @@ export class Player {
     this.sprite = scene.add.sprite(spawn.x, spawn.y, 'farmer', 0).setOrigin(0.5, 1).setDepth(spawn.y);
   }
 
+  /** Turns to face a way while standing still. */
+  face(facing: Facing): void {
+    this.facing = facing;
+  }
+
   update(dx: number, dy: number, seconds: number, running = false): void {
     const pace = running ? SPRINT : 1;
     const next = move(this.position, dx, dy, seconds * pace, this.solids, this.bounds);

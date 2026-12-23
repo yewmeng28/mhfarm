@@ -1383,6 +1383,17 @@ function fishArt(kind) {
   return t;
 }
 
+/** A fish seen as a dark shape under the water, facing left; the tail swings between frames. */
+function fishShadow(frame) {
+  const t = image(18, 9);
+  const dark = '#14304a';
+  t.oval(7, 4.5, 6, 3, dark);
+  const swing = frame ? 1 : -1;
+  for (let i = 0; i < 5; i++) t.rect(12 + i, 4 - (i >> 1) + (i > 1 ? swing : 0), 1, 1 + i, dark);
+  t.set(4, 1, dark);
+  return t;
+}
+
 /** A ring spreading on the water and fading, seen nearly edge on. */
 function ripple(frame) {
   const t = image(14, 5);
@@ -1464,6 +1475,7 @@ out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
 out('sprites/ore.png', strip((f) => oreRock(f), 11, [null]));
 out('sprites/fish.png', strip((f) => fishArt(f), 5, [null]));
+out('sprites/fish-shadow.png', strip((f) => fishShadow(f), 2, [null]));
 out('sprites/ripple.png', strip((f) => ripple(f), 4, [null]));
 out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
 // frames: end-on twice, then side-on twice

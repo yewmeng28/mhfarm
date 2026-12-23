@@ -1,6 +1,6 @@
 /** The save file format, and the only place that reads untrusted save data. */
 import { newGame, type GameState } from '../app/gameStore';
-import { HEN_NAMES, MAX_HENS, MAX_HIVES, MAX_MOSSOAS, START_HENS, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
+import { FISH_PER_DAY, HEN_NAMES, MAX_HENS, MAX_HIVES, MAX_MOSSOAS, START_HENS, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, type CropId } from '../content/crops';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import { ORE_IDS, perOre, ROCKS } from '../content/mine';
@@ -17,7 +17,7 @@ import type { Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -269,12 +269,20 @@ function toVersion10(raw: Record<string, unknown>): Record<string, unknown> {
   return { ...rest, ...(ownsLake ? { chapter: 2, given: {} } : {}), creel: { ...emptyCreel(), Snakehead: fish ?? 0 }, fishLog: {}, version: 10 };
 }
 
-/** Version 11 let the herd grow. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+/** Version 11 let the herd grow, and added the kitchen and Tengguli. */
+function toVersion11(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion10(raw);
   if (next.version !== 10) return next;
   const { mossoa, ...rest } = next;
-  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], dishes: perDish(() => 0), tengguliCalmed: false, version: SAVE_VERSION };
+  return { ...rest, mossoas: [mossoa ?? newGame().mossoas[0]], dishes: perDish(() => 0), tengguliCalmed: false, version: 11 };
+}
+
+/** Version 12 limited the day's fish. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion11(raw);
+  if (next.version !== 11) return next;
+  const pier = typeof next.pier === 'number' ? next.pier : 1;
+  return { ...next, fishLeft: FISH_PER_DAY[pier - 1] ?? FISH_PER_DAY[0], version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -299,7 +307,7 @@ export function parseSave(text: string): SaveData {
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
     typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof penDirty !== 'boolean' ||
-    !isLevel(raw.pier) || !isLevel(raw.mineDepth) ||
+    !isLevel(raw.pier) || !isLevel(raw.mineDepth) || !isCount(raw.fishLeft) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
   ) {
     throw new SaveError('The save is damaged.');
@@ -341,6 +349,7 @@ export function parseSave(text: string): SaveData {
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
     hives: readHives(raw.hives),
     pier: raw.pier,
+    fishLeft: raw.fishLeft,
     mineDepth: raw.mineDepth,
     rocks: readRocks(raw.rocks),
     ore: readCounts(ORE_IDS, raw.ore),
