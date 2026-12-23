@@ -7,7 +7,8 @@ import { CROP_IDS, CROPS } from '../../content/crops';
 import { HONEY, HONEY_IDS } from '../../content/honey';
 import { ORE_IDS, ORES } from '../../content/mine';
 import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
-import { readyOrders, stockOf, tierFor } from '../../sim/orders';
+import { dayOf, weatherOn } from '../../sim/daily';
+import { payFor, readyOrders, stockOf, tierFor } from '../../sim/orders';
 import { Icon } from './Icon';
 
 const KEY = 'mhfarm.hud';
@@ -70,7 +71,8 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
       <button type="button" className="summary" aria-expanded={!collapsed} onClick={toggle}>
         <span>{area}</span>
         <span>
-          <Icon name={hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
+          <Icon name={weatherOn(dayOf(minutes)) === 'rain' ? 'rain' : hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
+          {weatherOn(dayOf(minutes)) === 'rain' && <span className="sr">Rain </span>}
           {clock}
         </span>
         <span>
@@ -89,6 +91,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
 
       {!collapsed && (
         <>
+          {state.market && <p className="market">Market day: {itemName(state.market, 2)} pay double</p>}
           <ul className="chips">
             {resources.map(({ icon, label, value }) => (
               <li key={icon} title={label}>
@@ -111,7 +114,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
                         {`${order.quantity} ${itemName(order.item, order.quantity)} for ${order.client}`}
                       </span>
                       <span className="order-detail">
-                        {have}/{order.quantity} · {due(order)} · {order.reward}c
+                        {have}/{order.quantity} · {due(order)} · {payFor(state, order)}c{order.item === state.market && ' ×2 today'}
                       </span>
                       <span className="bar">
                         <span style={{ width: `${(have / order.quantity) * 100}%` }} />

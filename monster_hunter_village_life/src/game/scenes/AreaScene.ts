@@ -22,6 +22,7 @@ import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
 import { cartFootprint, cartPose, roll, type Cart } from '../../sim/rail';
+import { carpStirring, dayOf, weatherOn } from '../../sim/daily';
 import { rodPose } from '../../sim/rod';
 import { canGive } from '../../sim/village';
 import { createWanderer, wander, type Wanderer } from '../../sim/wander';
@@ -67,6 +68,7 @@ export class AreaScene extends Phaser.Scene {
   private bobber?: Image;
   private landed?: Image;
   private tackle?: Phaser.GameObjects.Graphics;
+  private rain?: { shade: Phaser.GameObjects.Rectangle; drops: Phaser.GameObjects.TileSprite };
   private shoal: { state: Wanderer; sprite: Image }[] = [];
   private biter?: { state: Wanderer; sprite: Image };
   private preview?: (seconds: number, player: Point) => void;
@@ -109,6 +111,7 @@ export class AreaScene extends Phaser.Scene {
     this.bobber = undefined;
     this.landed = undefined;
     this.tackle = undefined;
+    this.rain = undefined;
     this.shoal = [];
     this.biter = undefined;
     this.milkSigns = [];
@@ -179,6 +182,7 @@ export class AreaScene extends Phaser.Scene {
       false,
     ) as Record<Direction, Phaser.Input.Keyboard.Key>;
 
+    this.createRain();
     this.fitCamera();
     this.cameras.main.startFollow(this.player.sprite, true);
     this.cameras.main.fadeIn(250);
@@ -226,6 +230,7 @@ export class AreaScene extends Phaser.Scene {
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.moveShoal(Math.min(delta / 1000, 0.1));
+    this.weather(Math.min(delta / 1000, 0.1));
     this.redraw();
     this.ui.setNear(this.promptHere());
   }
@@ -242,6 +247,44 @@ export class AreaScene extends Phaser.Scene {
         this.milkSigns.push(this.add.image(0, 0, 'milk-bottle').setOrigin(0.5, 1).setDepth(10_000));
       }
     }
+  }
+
+  /** Open-air areas get the rain; indoors and down the mine it is dry. */
+  private outdoors(): boolean {
+    return this.area.id === 'farm' || this.area.id === 'pasture' || this.area.id === 'stream' || this.area.id === 'grove';
+  }
+
+  private createRain(): void {
+    if (!this.outdoors()) return;
+    const { margin } = this.area.map;
+    const width = AREA_WIDTH + margin * 2;
+    const height = AREA_HEIGHT + margin * 2;
+    if (!this.textures.exists('raindrops')) {
+      // A tile of slanted streaks, drawn once.
+      const tile = this.make.graphics({}, false);
+      tile.fillStyle(0xcfe8ff, 0.75);
+      for (let i = 0; i < 26; i++) {
+        const x = (i * 37) % 64;
+        const y = (i * 23) % 64;
+        for (let k = 0; k < 5; k++) tile.fillRect((x + 64 - k) % 64, (y + k * 2) % 64, 1, 2);
+      }
+      tile.generateTexture('raindrops', 64, 64);
+      tile.destroy();
+    }
+    this.rain = {
+      shade: this.add.rectangle(-margin, -margin, width, height, 0x1c2c48, 0.22).setOrigin(0).setDepth(9_000),
+      drops: this.add.tileSprite(-margin, -margin, width, height, 'raindrops').setOrigin(0).setDepth(9_001).setAlpha(0.55),
+    };
+  }
+
+  private weather(seconds: number): void {
+    const { minutes } = this.gameStore.get();
+    const raining = weatherOn(dayOf(minutes)) === 'rain';
+    if (!this.rain) return;
+    this.rain.shade.setVisible(raining);
+    this.rain.drops.setVisible(raining);
+    this.rain.drops.tilePositionX += seconds * 80;
+    this.rain.drops.tilePositionY -= seconds * 170;
   }
 
   private drawVisitor(seconds: number): void {
@@ -605,7 +648,8 @@ export class AreaScene extends Phaser.Scene {
       this.fishing,
       () => (this.fishing = cast(Math.random, this.gameStore.useBait())),
       () => {
-        this.fishing = reel(this.fishing, Math.random, this.gameStore.get().pier);
+        const state = this.gameStore.get();
+        this.fishing = reel(this.fishing, Math.random, state.pier, carpStirring(state, state.minutes));
         if (this.fishing.phase === 'caught') this.gameStore.catchFish(this.fishing.fish, this.fishing.size);
       },
     );

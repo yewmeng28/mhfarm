@@ -1057,6 +1057,11 @@ const icons = [
   icon((t) => { for (let i = 0; i < 8; i++) t.rect(2 + i, 9 - (i >> 1), 1, 2 + (i >> 1), '#e3a53a'); t.rect(2, 9, 8, 1, '#a9713f'); t.rect(6, 5, 4, 1, '#ffd66b'); t.set(9, 3, '#ffcf4a'); }),
   icon((t) => { t.rect(3, 3, 6, 8, '#d9eef8'); t.rect(4, 5, 4, 5, '#5a74e0'); t.rect(4, 5, 4, 1, '#93a8ff'); t.rect(7, 1, 1, 4, '#d5533f'); }),
   icon((t) => { t.oval(6, 8, 5, 2.6, '#f1e4c6'); t.oval(5, 7, 3, 1.6, '#b98555'); t.rect(8, 6, 2, 2, '#b98555'); t.set(4, 6, '#d5352f'); t.set(6, 5, '#d5352f'); t.set(7, 8, '#d5352f'); t.set(3, 8, '#4f9a45'); }),
+  // weather and sound
+  icon((t) => { t.oval(6, 4, 4.5, 3, '#b9c4d8'); t.oval(4, 4, 2.6, 2.4, '#e6eef4'); for (const [x, y] of [[3, 8], [6, 9], [9, 8]]) t.rect(x, y, 1, 3, '#6fa8d0'); }),
+  icon((t) => { t.rect(2, 4, 2, 4, '#e8d5a8'); for (let i = 0; i < 4; i++) t.rect(4 + i, 4 - i, 1, 4 + i * 2, '#f6ecd4'); t.rect(9, 4, 1, 4, '#ffd66b'); }),
+  icon((t) => { t.rect(2, 4, 2, 4, '#8d80a6'); for (let i = 0; i < 4; i++) t.rect(4 + i, 4 - i, 1, 4 + i * 2, '#a99cc0'); for (const [x, y] of [[8, 4], [9, 5], [10, 6], [10, 4], [8, 6]]) t.set(x, y, '#ff8a5c'); }),
+  icon((t) => { t.rect(5, 2, 1, 7, '#f6ecd4'); t.rect(5, 2, 5, 2, '#f6ecd4'); t.rect(9, 3, 1, 5, '#f6ecd4'); t.oval(4, 9, 2, 1.6, '#ffd66b'); t.oval(8, 8, 2, 1.6, '#ffd66b'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
 icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));

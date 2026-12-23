@@ -190,7 +190,7 @@ button:focus-visible {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  background-size: 624px 24px;
+  background-size: 720px 24px;
   image-rendering: pixelated;
 }
 
@@ -756,8 +756,31 @@ button:disabled {
   display: grid;
   place-items: center;
   width: 44px;
-  margin-left: auto;
   padding: 0;
+}
+
+.hud .tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.news h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--cream);
+}
+
+.status-panel .market {
+  margin: 0;
+  padding: 2px 10px;
+  font-weight: bold;
+  color: var(--ink);
+  background: #ffd66b;
+  border-radius: 8px;
 }
 
 .fish-art {

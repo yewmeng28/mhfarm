@@ -36,6 +36,8 @@ export interface Business {
   orderCount: number;
   trust: number;
   money: number;
+  /** What orders pay double for today, on a market day. */
+  market: Item | null;
   produce: Readonly<Record<CropId, number>>;
   seeds: Readonly<Record<CropId, number>>;
   eggs: number;
@@ -155,6 +157,9 @@ export const stockOf = (state: Business, item: Item): number =>
   : item === 'milk' ? state.milk
   : COMMON_FISH.reduce((sum, fish) => sum + state.creel[fish], 0);
 
+/** What delivering an order brings in today. */
+export const payFor = (state: Business, order: Order) => order.reward * (order.item === state.market ? 2 : 1);
+
 export const canDeliver = (state: Business, order: Order) => stockOf(state, order.item) >= order.quantity;
 
 /** Positions of the orders that stock can fill now, the soonest due first. */
@@ -186,7 +191,7 @@ export function deliver<S extends Business>(state: S, index: number): S {
   return {
     ...takeStock(state, order.item, order.quantity),
     orders: state.orders.filter((_, i) => i !== index),
-    money: state.money + order.reward,
+    money: state.money + payFor(state, order),
     trust: Math.min(MAX_TRUST, state.trust + 1),
   };
 }

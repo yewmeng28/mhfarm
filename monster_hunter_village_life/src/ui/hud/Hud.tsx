@@ -6,6 +6,7 @@ import { FishBook } from './FishBook';
 import { FlowerPanel } from './FlowerPanel';
 import { Icon } from './Icon';
 import { KitchenPanel } from './KitchenPanel';
+import { NewsPanel } from './NewsPanel';
 import { ShopPanel } from './ShopPanel';
 import { SleepScreen } from './SleepScreen';
 import { StatusPanel } from './StatusPanel';
@@ -23,14 +24,18 @@ export function Hud({ farm, game, onMenu }: Props) {
   const { near, open, sleeping, running, area } = useSyncExternalStore(farm.subscribe, farm.get);
   const state = useSyncExternalStore(game.subscribe, game.get);
   const { minutes } = state;
-  const wake = useCallback(() => farm.setSleeping(false), [farm]);
+  // Waking brings the day's news.
+  const wake = useCallback(() => {
+    farm.setSleeping(false);
+    farm.show({ id: 'news', label: 'Morning news', message: 'news' });
+  }, [farm]);
   const darken = useCallback(() => farm.darken(), [farm]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (farm.get().sleeping) {
-        if (event.key === 'Escape') farm.setSleeping(false);
+        if (event.key === 'Escape') wake();
         return;
       }
       if (event.key === 'Escape') farm.close();
@@ -43,26 +48,28 @@ export function Hud({ farm, game, onMenu }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [farm]);
+  }, [farm, wake]);
 
   return (
     <div className="hud">
       <header>
         <StatusPanel state={state} area={area} />
-        {state.areas.includes('stream') && !sleeping && (
-          <button
-            type="button"
-            className="book-button"
-            title="Fish book"
-            onClick={() => farm.show({ id: 'fishbook', label: 'Fish book', message: 'fishbook' })}
-          >
-            <Icon name="fish" />
-            <span className="sr">Fish book</span>
+        <div className="tools">
+          {state.areas.includes('stream') && !sleeping && (
+            <button
+              type="button"
+              className="book-button"
+              title="Fish book"
+              onClick={() => farm.show({ id: 'fishbook', label: 'Fish book', message: 'fishbook' })}
+            >
+              <Icon name="fish" />
+              <span className="sr">Fish book</span>
+            </button>
+          )}
+          <button type="button" className="menu-button" title="Main menu" onClick={onMenu}>
+            <span className="sr">Main menu</span>
           </button>
-        )}
-        <button type="button" className="menu-button" title="Main menu" onClick={onMenu}>
-          <span className="sr">Main menu</span>
-        </button>
+        </div>
       </header>
       {sleeping ? (
         <SleepScreen minutes={minutes} onDark={darken} onWake={wake} />
@@ -74,6 +81,8 @@ export function Hud({ farm, game, onMenu }: Props) {
           </button>
           {open?.id === 'shop' ? (
             <ShopPanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id === 'news' ? (
+            <NewsPanel state={state} onClose={() => farm.close()} />
           ) : open?.id === 'kitchen' ? (
             <KitchenPanel state={state} game={game} onClose={() => farm.close()} />
           ) : open?.id === 'storage' ? (

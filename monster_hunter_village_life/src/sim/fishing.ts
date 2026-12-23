@@ -46,10 +46,11 @@ export function step(fishing: Fishing, seconds: number): Fishing {
   return IDLE;
 }
 
-export function reel(fishing: Fishing, random: () => number, pier = 1): Fishing {
+/** `stirring`: the news says Golden Carp are about. */
+export function reel(fishing: Fishing, random: () => number, pier = 1, stirring = false): Fishing {
   if (fishing.phase !== 'bite') return fishing;
   const roll = random();
-  const { golden } = EFFECTS[fishing.bait];
+  const golden = Math.max(EFFECTS[fishing.bait].golden, stirring ? 0.25 : 0);
   // Golden Carp first, then whatever the deeper water adds, then the everyday two.
   const [gourami, goby] = DEEP[pier]!;
   const rest = (roll - golden) / (1 - golden);

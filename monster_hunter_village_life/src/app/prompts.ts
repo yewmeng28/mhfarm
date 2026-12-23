@@ -8,7 +8,7 @@ import { BAITS, EXPANSIONS, type ExpansionId } from '../content/shop';
 import { VILLAGERS } from '../content/villagers';
 import { formatTime, MINUTES_PER_DAY } from '../sim/clock';
 import { SALE_PRICES, type Fishing } from '../sim/fishing';
-import { canDeliver, readyOrders, type Item, type Order } from '../sim/orders';
+import { canDeliver, payFor, readyOrders, type Item, type Order } from '../sim/orders';
 import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
@@ -167,7 +167,7 @@ export function villagerPrompt(game: GameStore, who: string, say: (line: string)
   if (!order || !canDeliver(state, order)) return { id, ...talk };
   return {
     id,
-    label: `Hand over ${order.quantity} ${itemName(order.item, order.quantity)} (${order.reward}c)`,
+    label: `Hand over ${order.quantity} ${itemName(order.item, order.quantity)} (${payFor(state, order)}c)`,
     act: () => {
       // Looked up again: the list may have changed since the button was drawn.
       const now = orderFrom(game.get(), who);
@@ -208,7 +208,7 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
       const offer = (index: number) => {
         const order = state.orders[index]!;
         return {
-          label: `Deliver ${order.quantity} ${itemName(order.item, order.quantity)} (${order.reward}c)`,
+          label: `Deliver ${order.quantity} ${itemName(order.item, order.quantity)} (${payFor(state, order)}c)`,
           act: () => game.deliver(index),
         };
       };

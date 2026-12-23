@@ -7,6 +7,7 @@ import { perDish, type DishId } from '../content/recipes';
 import { FRIENDLY_BEES } from '../content/tengguli';
 import * as apiary from '../sim/apiary';
 import * as cooking from '../sim/cooking';
+import * as daily from '../sim/daily';
 import * as dairy from '../sim/dairy';
 import * as farming from '../sim/farming';
 import { emptyCreel, type FishLog } from '../content/fish';
@@ -66,6 +67,7 @@ export const newGame = (): GameState =>
       rocks: ROCKS.map(() => mining.freshRock),
       ore: perOre(() => 0),
       money: START_MONEY,
+      market: null,
       orders: [],
       orderCount: 0,
       trust: 0,
@@ -90,8 +92,12 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
     next = husbandry.newDay(next, away);
     if (next.areas.includes('pasture')) next = dairy.newDay(next, away);
   }
-  // The day's new orders, and the lake is full again.
-  return mornings > 0 ? orders.fillOrders({ ...next, fishLeft: FISH_PER_DAY[next.pier - 1]! }, now) : next;
+  if (mornings > 0) {
+    // A new day: its orders, its market and a lake restocked.
+    const day = daily.dayOf(now);
+    next = orders.fillOrders({ ...next, fishLeft: daily.fishFor(next.pier, day), market: daily.marketOn(next, day) }, now);
+  }
+  return daily.rainOn(next, now);
 }
 
 /** The seed that will be planted: the chosen one if there is any left, else another. */

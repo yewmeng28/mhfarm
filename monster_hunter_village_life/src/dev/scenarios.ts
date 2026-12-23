@@ -4,6 +4,7 @@ import { CROP_IDS, CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import type { AreaId } from '../content/areas';
+import { newsOn, weatherOn } from '../sim/daily';
 
 export interface Scenario {
   id: string;
@@ -58,7 +59,12 @@ const fullHives = (): GameState => ({
   }),
 });
 
+/** The first day that is both wet and a market day. */
+const WET_MARKET_DAY = Array.from({ length: 400 }, (_, i) => i + 1).find((day) => weatherOn(day) === 'rain' && newsOn(day) === 'market')!;
+const rainy = (): GameState => ({ ...ripe(), minutes: (WET_MARKET_DAY - 1) * 1440 + 8 * 60, market: 'egg', orders: [] });
+
 export const SCENARIOS: Scenario[] = [
+  { id: 'rain', title: 'A rainy market day', area: 'farm', state: rainy },
   { id: 'pangolin', title: 'Tengguli in the honey grove, with cake to offer', area: 'grove', state: fullHives },
   { id: 'serpent', title: 'Nawabulan in the lake, coming ashore now and then', area: 'stream', monster: 'nawabulan', state: stocked },
   { id: 'serpent-land', title: 'Nawabulan on land', area: 'stream', monster: 'nawabulan', ashore: true, state: stocked },

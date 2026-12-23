@@ -13,11 +13,11 @@ import type { Mossoa } from '../sim/dairy';
 import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
 import type { Rock } from '../sim/mining';
-import type { Order } from '../sim/orders';
+import type { Item, Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -101,6 +101,7 @@ function readMossoa(value: unknown): Mossoa {
   return { happiness: value.happiness, fed: value.fed, brushed: value.brushed, milkReady: value.milkReady };
 }
 
+const ITEMS: readonly Item[] = [...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, ...DISH_IDS, 'egg', 'milk', 'fish'];
 const GIFTS: readonly Gift[] = [...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, ...DISH_IDS, 'egg', 'milk', 'fish', 'coins'];
 
 function readGiven(value: unknown): Partial<Record<Gift, number>> {
@@ -155,7 +156,7 @@ function readOrder(value: unknown): Order {
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
-    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, ...DISH_IDS, 'egg', 'milk', 'fish'] as const, value.item) ||
+    !oneOf(ITEMS, value.item) ||
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
@@ -278,11 +279,18 @@ function toVersion11(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 12 limited the day's fish. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion12(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion11(raw);
   if (next.version !== 11) return next;
   const pier = typeof next.pier === 'number' ? next.pier : 1;
-  return { ...next, fishLeft: FISH_PER_DAY[pier - 1] ?? FISH_PER_DAY[0], version: SAVE_VERSION };
+  return { ...next, fishLeft: FISH_PER_DAY[pier - 1] ?? FISH_PER_DAY[0], version: 12 };
+}
+
+/** Version 13 added market days. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion12(raw);
+  if (next.version !== 12) return next;
+  return { ...next, market: null, version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -307,6 +315,7 @@ export function parseSave(text: string): SaveData {
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
     typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof penDirty !== 'boolean' ||
+    !(raw.market === null || oneOf(ITEMS, raw.market)) ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) || !isCount(raw.fishLeft) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
   ) {
@@ -338,6 +347,7 @@ export function parseSave(text: string): SaveData {
     tengguliCalmed: raw.tengguliCalmed,
     milk: raw.milk,
     money,
+    market: raw.market,
     orders: readOrders(raw.orders),
     orderCount,
     trust,
