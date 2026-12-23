@@ -185,35 +185,35 @@ exports[`the grove with a friend > stops the player in the same places 1`] = `
 
 exports[`the house > offers the same things in the same places 1`] = `
 {
-  "Open the storage chest …": 54,
-  "Sleep until morning !": 90,
-  "leaves {"area":"farm","at":{"x":96,"y":116}}": 6,
-  "leaves {"area":"kitchen","at":{"x":112,"y":168}}": 12,
+  "Open the storage chest …": 66,
+  "Sleep until morning !": 132,
+  "leaves {"area":"farm","at":{"x":96,"y":116}}": 12,
+  "leaves {"area":"kitchen","at":{"x":82,"y":184}}": 12,
 }
 `;
 
 exports[`the house > stops the player in the same places 1`] = `
 [
-  "224,173",
+  "224,114",
   "left {"area":"farm","at":{"x":96,"y":116}}",
-  "102,232",
-  "346,232",
+  "70,248",
+  "358,248",
 ]
 `;
 
 exports[`the kitchen > offers the same things in the same places 1`] = `
 {
-  "Cook at the stove …": 72,
-  "leaves {"area":"house","at":{"x":336,"y":168}}": 12,
+  "Cook at the stove …": 112,
+  "leaves {"area":"house","at":{"x":366,"y":184}}": 12,
 }
 `;
 
 exports[`the kitchen > stops the player in the same places 1`] = `
 [
-  "224,189",
-  "224,239",
-  "102,232",
-  "346,232",
+  "224,114",
+  "224,255",
+  "70,248",
+  "378,248",
 ]
 `;
 

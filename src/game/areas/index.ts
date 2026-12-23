@@ -2,6 +2,7 @@ import type { Area, AreaId } from '../../content/areas';
 import { FarmView } from './farm';
 import { GroveView } from './grove';
 import { HouseView } from './house';
+import { KitchenView } from './kitchen';
 import { LakeView } from './lake';
 import { MineView } from './mine';
 import { PastureView } from './pasture';
@@ -16,8 +17,7 @@ const VIEWS: Record<AreaId, typeof AreaView> = {
   grove: GroveView,
   mine: MineView,
   house: HouseView,
-  // Everything in the kitchen is a fixed place, so it needs nothing of its own.
-  kitchen: AreaView,
+  kitchen: KitchenView,
 };
 
 export const createView = (area: Area, context: AreaContext): AreaView => new VIEWS[area.id](context, area);

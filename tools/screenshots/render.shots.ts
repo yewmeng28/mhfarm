@@ -162,8 +162,8 @@ interface Shot {
 
 const SHOTS: Shot[] = [
   { name: 'farm', area: 'farm', scenario: 'harvest', stand: [338, 148, 'left'] },
-  { name: 'home', area: 'house', scenario: 'house', stand: [150, 132, 'down'] },
-  { name: 'kitchen', area: 'kitchen', scenario: 'kitchen', stand: [164, 128, 'up'] },
+  { name: 'home', area: 'house', scenario: 'house', stand: [176, 164, 'down'] },
+  { name: 'kitchen', area: 'kitchen', scenario: 'kitchen', stand: [160, 150, 'up'] },
   {
     name: 'lake',
     area: 'stream',

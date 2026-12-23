@@ -36,12 +36,23 @@ import houseGround from '../../assets/tilesets/house-ground.png';
 import kitchenGround from '../../assets/tilesets/kitchen-ground.png';
 import bed from '../../assets/sprites/bed.png';
 import chest from '../../assets/sprites/chest.png';
-import table from '../../assets/sprites/table.png';
-import stove from '../../assets/sprites/stove.png';
 import counter from '../../assets/sprites/counter.png';
-import jar from '../../assets/sprites/jar.png';
 import tengguli from '../../assets/monsters/tengguli.png';
 import { TENGGULI } from '../../content/tengguli';
+import nightstand from '../../assets/sprites/nightstand.png';
+import tansu from '../../assets/sprites/tansu.png';
+import irori from '../../assets/sprites/irori.png';
+import teatable from '../../assets/sprites/teatable.png';
+import plant from '../../assets/sprites/plant.png';
+import kamado from '../../assets/sprites/kamado.png';
+import barrel from '../../assets/sprites/barrel.png';
+import sacks from '../../assets/sprites/sacks.png';
+import firewood from '../../assets/sprites/firewood.png';
+import dining from '../../assets/sprites/dining.png';
+import basket from '../../assets/sprites/basket.png';
+import crates from '../../assets/sprites/crates.png';
+import flame from '../../assets/sprites/flame.png';
+import steam from '../../assets/sprites/steam.png';
 import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
 import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
 import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
@@ -62,7 +73,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { bed, chest, table, stove, counter, jar, board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
+const sprites = { bed, chest, counter, nightstand, tansu, irori, teatable, plant, kamado, barrel, sacks, firewood, dining, basket, crates, board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -71,7 +82,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish, 'fish-shadow': fishShadow })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish, flame, steam, 'fish-shadow': fishShadow })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);

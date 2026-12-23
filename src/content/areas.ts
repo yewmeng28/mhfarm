@@ -72,7 +72,7 @@ export const bobberAt = (level: number): Point => ({ x: (PIER_END[level]! + 0.5)
 const TROUGH: Point = (({ x, y }) => ({ x: x * TILE, y: y * TILE }))(pastureMap.objects.find((o) => o.key === 'feeder')!);
 
 /** Where the player stands on first coming indoors, and on coming back out. */
-export const HOUSE_ENTRY: Point = { x: 14 * TILE, y: 14.5 * TILE };
+export const HOUSE_ENTRY: Point = { x: 14 * TILE, y: 15.5 * TILE };
 const HOUSE_STEP: Point = { x: 6 * TILE, y: 7.25 * TILE };
 
 /** Anywhere around a piece of furniture of this footprint. */
@@ -126,12 +126,12 @@ export const AREAS: Record<AreaId, Area> = {
     exits: {},
     entries: {},
     doors: [
-      { rect: { x: 13 * TILE, y: 15 * TILE + 8, width: 2 * TILE, height: 8 }, to: 'farm', at: HOUSE_STEP },
-      { rect: { x: 22 * TILE + 6, y: 9 * TILE, width: 10, height: 2 * TILE }, to: 'kitchen', at: { x: 7 * TILE, y: 10.5 * TILE } },
+      { rect: { x: 13 * TILE, y: 16 * TILE + 8, width: 2 * TILE, height: 8 }, to: 'farm', at: HOUSE_STEP },
+      { rect: { x: 24 * TILE + 6, y: 10 * TILE, width: 10, height: 2 * TILE }, to: 'kitchen', at: { x: 5 * TILE + 2, y: 11.5 * TILE } },
     ],
     interactables: [
-      furniture('bed', 'Sleep until morning', beside(houseMap, 'bed', 34, 34)),
-      furniture('chest', 'Storage chest', beside(houseMap, 'chest', 26, 12)),
+      furniture('bed', 'Sleep until morning', beside(houseMap, 'bed', 42, 50)),
+      furniture('chest', 'Storage chest', beside(houseMap, 'chest', 36, 14)),
     ],
     animals: [],
   },
@@ -142,8 +142,8 @@ export const AREAS: Record<AreaId, Area> = {
     ground: 'kitchen-ground',
     exits: {},
     entries: {},
-    doors: [{ rect: { x: 5 * TILE, y: 9 * TILE, width: 10, height: 2 * TILE }, to: 'house', at: { x: 21 * TILE, y: 10.5 * TILE } }],
-    interactables: [furniture('stove', 'Stove', beside(kitchenMap, 'stove', 46, 16))],
+    doors: [{ rect: { x: 3 * TILE, y: 10 * TILE, width: 10, height: 2 * TILE }, to: 'house', at: { x: 23 * TILE - 2, y: 11.5 * TILE } }],
+    interactables: [furniture('stove', 'Stove', beside(kitchenMap, 'kamado', 74, 18))],
     animals: [],
   },
   stream: {

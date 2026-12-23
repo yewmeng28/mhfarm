@@ -2,6 +2,7 @@
 // Run `npm run art` after editing this file or farmMap.json; output is deterministic.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { flames, furniture, room, steam } from './interior.mjs';
 import { livestockSheets } from './livestock.mjs';
 import { mineAtDepth, paintMine } from './mine.mjs';
 import { monsterSheets } from './monsters.mjs';
@@ -64,7 +65,7 @@ const SHADOWS = {
   farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
   feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
-  bed: [20, 4, 3], chest: [15, 4, 2], table: [20, 5, 3], stove: [26, 5, 3], counter: [25, 4, 2], jar: [9, 3, 2], board: [17, 3, 2], signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
+  board: [17, 3, 2], signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
 };
 
 function ground(map, depth) {
@@ -162,157 +163,6 @@ function ground(map, depth) {
     }
   }
   return canvas;
-}
-
-/**
- * A room seen from the front and above: dark all round, a tall back wall, thin side walls and the
- * floor. 'f' cells are floor; the walls are painted round the main rectangle of it.
- */
-function interior(map, kitchen) {
-  const M = map.margin, W = 448, H = 288;
-  const canvas = image(W + M * 2, H + M * 2);
-  const rect = (x, y, w, h, c) => canvas.rect(x + M, y + M, w, h, c);
-  const set = (x, y, c) => canvas.set(x + M, y + M, c);
-  rect(-M, -M, W + M * 2, H + M * 2, '#1a1420');
-  const L = 96, R = 352, T = 64, B = 240;
-
-  const floor = (x0, y0, x1, y1) => {
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      if (kitchen) {
-        const grout = x % 16 === 0 || y % 16 === 0;
-        const tone = hash(Math.floor(x / 16), Math.floor(y / 16));
-        set(x, y, grout ? '#5c5460' : tone > 0.66 ? '#9a929c' : tone < 0.33 ? '#857d88' : '#8f8791');
-      } else {
-        const board = Math.floor(y / 8), joint = (x + Math.floor(hash(board, 3) * 64)) % 64 === 0;
-        set(x, y, y % 8 === 0 || joint ? '#7a5135' : hash(board, Math.floor((x + hash(board, 3) * 64) / 64)) > 0.5 ? '#b98555' : '#a9713f');
-      }
-    }
-  };
-  floor(L, T, R, B);
-  map.ground.forEach((row, ty) => [...row].forEach((c, tx) => {
-    if (c === 'f' && (tx < 6 || tx > 21 || ty > 14)) floor(tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16);
-  }));
-
-  // back wall: plaster between posts, a beam above and a skirting below
-  rect(L - 8, 8, R - L + 16, T - 8, kitchen ? '#d9c6a2' : '#ead9b4');
-  rect(L - 8, 8, R - L + 16, 6, '#5c3a2c');
-  rect(L - 8, 14, R - L + 16, 2, '#8d5c3c');
-  rect(L, T - 6, R - L, 6, '#6b4330');
-  for (let x = L - 8; x <= R; x += 66) { rect(x, 8, 8, T - 8, '#6b4330'); rect(x, 8, 2, T - 8, '#8d5c3c'); }
-  if (kitchen) {
-    // shelves of jars, and bunches of herbs hung to dry
-    for (const x of [108, 186]) {
-      rect(x, 36, 44, 3, '#8d5c3c');
-      [['#d5533f', 4], ['#e3b23f', 14], ['#7fae4e', 24], ['#4a63d8', 34]].forEach(([c, dx]) => { rect(x + dx, 28, 7, 8, c); rect(x + dx + 1, 26, 5, 2, '#f1e4c6'); });
-    }
-    for (const x of [250, 262, 274, 318, 330]) { rect(x + 3, 16, 1, 8, '#8c6428'); rect(x, 24, 7, 10, '#4a8448'); rect(x + 1, 26, 5, 10, '#3f7446'); }
-  } else {
-    for (const x of [142, 262]) { // paper windows
-      rect(x - 2, 22, 48, 32, '#5c3a2c');
-      rect(x, 24, 44, 28, '#fbf1d6');
-      for (let i = x + 10; i < x + 44; i += 11) rect(i, 24, 1, 28, '#a87f57');
-      rect(x, 37, 44, 1, '#a87f57');
-    }
-  }
-  // side walls, and the low wall nearest the viewer with the way out
-  for (const x of [L - 8, R]) { rect(x, T, 8, B - T + 8, '#6b4330'); rect(x, T, 2, B - T + 8, '#8d5c3c'); }
-  rect(L - 8, B, R - L + 16, 8, '#6b4330');
-  rect(L - 8, B, R - L + 16, 2, '#8d5c3c');
-  // shadow along the foot of the back and left walls
-  for (let x = L; x < R; x++) for (let d = 0; d < 6; d++) if (d < 4 || (x + d) % 2) canvas.shade(x + M, T + d + M, 0.5, 0.5);
-  for (let y = T; y < B; y++) for (let d = 0; d < 4; d++) if (d < 3 || (y + d) % 2) canvas.shade(L + d + M, y + M, 0.5, 0.5);
-
-  // openings in the walls, with a half curtain over the side ones
-  const open = (x, y) => map.ground[Math.floor(y / 16)][Math.floor(x / 16)] === 'f';
-  for (const x of [88, 352]) {
-    if (!open(x + 4, 152)) continue;
-    floor(x, 144, x + 8, 176);
-    rect(x, 136, 8, 10, '#3d5a8a'); rect(x, 136, 8, 2, '#2c3f6b');
-  }
-  if (open(216, 248)) {
-    floor(208, 240, 240, 256);
-    rect(206, 240, 2, 16, '#6b4330'); rect(240, 240, 2, 16, '#6b4330');
-    rect(210, 244, 28, 10, '#c9a45a'); for (let x = 212; x < 238; x += 4) rect(x, 244, 1, 10, '#8c6428');
-  }
-  // a rug in the living room
-  if (!kitchen) {
-    rect(176, 128, 96, 68, '#8c2f35'); rect(180, 132, 88, 60, '#b3454a'); rect(186, 138, 76, 48, '#8c2f35');
-    for (let x = 178; x < 272; x += 4) { set(x, 127, '#f1e4c6'); set(x, 196, '#f1e4c6'); }
-  }
-  for (const { key, x, y } of map.objects) {
-    const [rx, ry, lift] = SHADOWS[key];
-    canvas.shade(x * 16 + 3 + M, y * 16 - lift + M, rx, ry);
-  }
-  return canvas;
-}
-
-// ---------- furniture ----------
-
-function bed() {
-  const t = image(36, 48);
-  t.rect(2, 4, 32, 42, '#8d5c3c'); // the frame
-  t.rect(2, 4, 32, 6, '#6b4330');
-  t.rect(4, 8, 28, 36, '#f1e4c6'); // the mattress
-  t.rect(8, 10, 20, 9, '#fbf6e6'); t.rect(8, 17, 20, 2, '#d9c6a2'); // pillow
-  t.rect(4, 22, 28, 22, '#3d5a8a'); // quilt
-  t.rect(4, 22, 28, 4, '#5478a8');
-  for (let y = 30; y < 44; y += 7) for (let x = 8; x < 30; x += 8) t.rect(x, y, 2, 2, '#f1e4c6');
-  t.rect(2, 44, 32, 2, '#5c3a2c');
-  t.outline(INK);
-  return t;
-}
-function chest() {
-  const t = image(28, 24);
-  t.rect(2, 9, 24, 13, '#8d5c38');
-  t.oval(14, 10, 12, 6, '#a9713f');
-  t.rect(2, 9, 24, 3, '#b98555');
-  t.rect(2, 12, 24, 2, '#5c3a2c');
-  for (const x of [5, 20]) t.rect(x, 5, 3, 17, '#c9a45a');
-  t.rect(12, 11, 5, 6, '#e3b23f'); t.rect(14, 13, 1, 2, INK);
-  t.outline(INK);
-  return t;
-}
-function table() {
-  const t = image(40, 26);
-  for (const x of [4, 33]) t.rect(x, 12, 3, 12, '#6b4330');
-  t.oval(20, 9, 18, 8, '#8d5c3c');
-  t.oval(20, 7, 18, 7, '#b98555');
-  t.oval(14, 6, 4, 2.5, '#e6eef4'); t.oval(27, 8, 3.5, 2, '#d5533f');
-  t.outline(INK);
-  return t;
-}
-/** A clay hearth with a pot on the fire. */
-function stove() {
-  const t = image(48, 40);
-  t.rect(2, 20, 44, 18, '#a8624a');
-  t.rect(2, 20, 44, 4, '#c98a6a');
-  for (let x = 6; x < 44; x += 10) t.rect(x, 28, 7, 1, '#7f4432');
-  t.rect(16, 26, 16, 12, '#2a1a1c'); // the fire mouth
-  t.oval(24, 36, 6, 3, '#ff9d1e'); t.oval(24, 36, 3, 2, '#ffd66b');
-  t.oval(24, 14, 13, 9, '#4b4a58'); t.oval(20, 11, 6, 4, '#6e6e7e');
-  t.rect(10, 6, 28, 3, '#6e6e7e'); t.rect(22, 3, 4, 3, '#8d5c3c');
-  for (const x of [40, 42]) t.rect(x, 8, 1, 12, '#8d5c3c'); // ladle
-  t.outline(INK);
-  return t;
-}
-function counter() {
-  const t = image(48, 28);
-  t.rect(2, 10, 44, 16, '#8d5c3c');
-  t.rect(2, 10, 44, 3, '#dcab72');
-  for (const x of [16, 31]) t.rect(x, 13, 1, 13, '#5c3a2c');
-  for (const x of [8, 23, 38]) t.rect(x, 17, 3, 2, '#c9a45a');
-  t.rect(6, 7, 12, 3, '#d9c6a2'); t.rect(8, 6, 5, 2, '#4f9a45'); // board and greens
-  t.oval(30, 8, 5, 3, '#e6eef4'); t.oval(30, 7, 3, 1.5, '#e3b23f'); // bowl
-  t.outline(INK);
-  return t;
-}
-function jar() {
-  const t = image(18, 22);
-  t.oval(9, 14, 7, 7, '#7a5135'); t.oval(7, 12, 3, 4, '#a9713f');
-  t.rect(5, 4, 8, 4, '#7a5135'); t.rect(4, 3, 10, 2, '#a9713f');
-  t.oval(9, 4, 3, 1.5, '#4f95c9');
-  t.outline(INK);
-  return t;
 }
 
 // ---------- tiles drawn over the ground ----------
@@ -1473,8 +1323,11 @@ const out = (path, img) => {
 };
 out('tilesets/farm-tiles.png', sheet);
 for (const depth of [1, 2, 3]) out(`tilesets/mine-ground-${depth}.png`, ground(mineAtDepth(loadMap('mine'), depth), depth));
-out('tilesets/house-ground.png', interior(loadMap('house'), false));
-out('tilesets/kitchen-ground.png', interior(loadMap('kitchen'), true));
+out('tilesets/house-ground.png', room(image, loadMap('house'), false));
+out('tilesets/kitchen-ground.png', room(image, loadMap('kitchen'), true));
+for (const [name, make] of Object.entries(furniture(image))) out(`sprites/${name}.png`, make());
+out('sprites/flame.png', flames(image));
+out('sprites/steam.png', steam(image));
 for (const name of ['farm', 'pasture', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
@@ -1493,7 +1346,7 @@ for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${na
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, notice, bed, chest, table, stove, counter, jar };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, notice };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

@@ -110,7 +110,7 @@ describe('the longer activities', () => {
 
   it('turns in from the bed, and the night waits for the dark', async () => {
     const { offerAt, ui, game } = await openArea('house', newGame());
-    expect(offerAt({ x: 136, y: 132 })).toBe('Sleep until morning !');
+    expect(offerAt({ x: 132, y: 140 })).toBe('Sleep until morning !');
     ui.interact();
     expect([ui.get().sleeping, game.get().minutes]).toEqual([true, 360]);
     ui.darken();

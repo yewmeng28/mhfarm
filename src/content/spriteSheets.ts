@@ -10,6 +10,8 @@ export const ANIMAL_SHEETS = {
   ore: { frameWidth: 24, frameHeight: 22, columns: 11 },
   fish: { frameWidth: 32, frameHeight: 18, columns: 5 },
   'fish-shadow': { frameWidth: 18, frameHeight: 9, columns: 2 },
+  flame: { frameWidth: 14, frameHeight: 12, columns: 3 },
+  steam: { frameWidth: 14, frameHeight: 22, columns: 4 },
   ripple: { frameWidth: 14, frameHeight: 5, columns: 4 },
   cart: { frameWidth: 24, frameHeight: 24, columns: 4 },
   plank: { frameWidth: 16, frameHeight: 20, columns: 2 },
