@@ -539,6 +539,15 @@ function submerge(still, wl, alert, phase = 0) {
   return out;
 }
 
+/** The calm swimmer lowered by `sink` rows, so that less and less of it shows. */
+function sinking(sink) {
+  const low = image(CW, CH);
+  low.paste(serpentSwim(false), 0, sink);
+  return submerge(low, WATER, false, 0);
+}
+/** How far down it is in each frame of a dive. Played backwards, it surfaces. */
+const DIVE = [4, 9, 14, 19, 24, 29, 35, 42, 50];
+
 // =====================================================================
 // game sheets
 // =====================================================================
@@ -568,10 +577,11 @@ export const monsterSheets = () => ({
     serpentLand(false), breathe(serpentLand(false)), serpentLand(false, true),
     serpentLand(true), breathe(serpentLand(true)),
   ]),
-  // calm (3), blink, alert (3)
+  // calm (3), blink, alert (3), diving (9)
   'nawabulan-swim': strip([
     ...[0, 1, 2].map((phase) => submerge(serpentSwim(false), WATER, false, phase)),
     submerge(serpentSwim(false, true), WATER, false, 1),
     ...[0, 1, 2].map((phase) => submerge(serpentSwim(true), WATER, true, phase)),
+    ...DIVE.map(sinking),
   ]),
 });

@@ -35,6 +35,9 @@ export const HABITATS = {
   },
 } satisfies Record<string, Habitat>;
 
+/** Where the dive frames start in the swim sheet, and how many there are. */
+export const DIVE = { first: 7, count: 9 };
+
 /** Everywhere a monster's picture can reach while in this habitat. */
 export function reach({ area }: Habitat): Rect {
   return {
