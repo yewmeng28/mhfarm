@@ -4,6 +4,7 @@ import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/sho
 import { GAME_MINUTES_PER_SECOND, morningsBetween, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import * as apiary from '../sim/apiary';
+import * as dairy from '../sim/dairy';
 import * as farming from '../sim/farming';
 import { SALE_PRICES, type Bait, type Fish } from '../sim/fishing';
 import * as mining from '../sim/mining';
@@ -11,7 +12,7 @@ import { perOre, ROCKS } from '../content/mine';
 import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary, mining.Mine {
+export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary, mining.Mine, dairy.Dairy {
   /** How far the pier reaches, 1 to 3. */
   pier: number;
   minutes: number;
@@ -39,6 +40,8 @@ export const newGame = (): GameState =>
       penDirty: true,
       nestEggs: 0,
       eggs: 0,
+      mossoa: { happiness: START_HAPPINESS, fed: false, brushed: false, milkReady: false },
+      milk: 0,
       fish: 0,
       honey: perHoney(() => 0),
       flowersTried: [],
@@ -66,7 +69,10 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
   if (next.areas.includes('grove')) next = apiary.growHives(next, minutes);
   next = orders.expire(mining.settle(next, minutes), now);
   const mornings = morningsBetween(state.minutes, now);
-  for (let i = 0; i < mornings; i++) next = husbandry.newDay(next, away);
+  for (let i = 0; i < mornings; i++) {
+    next = husbandry.newDay(next, away);
+    if (next.areas.includes('pasture')) next = dairy.newDay(next, away);
+  }
   return next;
 }
 
@@ -136,6 +142,9 @@ export function createGameStore() {
     feed: () => act(husbandry.feed),
     clean: () => act(husbandry.clean),
     collectEgg: () => act(husbandry.collectEgg),
+    fillTrough: () => act(dairy.fillTrough),
+    brush: () => act(dairy.brush),
+    milk: () => act(dairy.milk),
     collectHoney: (index: number) => act((s) => apiary.collectHoney(s, index)),
     plantFlowers: (index: number, flower: FlowerId) => act((s) => apiary.plantFlowers(s, index, flower)),
 

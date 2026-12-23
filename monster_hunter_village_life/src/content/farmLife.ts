@@ -3,7 +3,7 @@ import type { Rect } from '../sim/movement';
 import { farmMap, TILE } from './farmArt';
 
 export interface Animal {
-  texture: 'hen' | 'duck' | 'butterfly' | 'bee';
+  texture: 'hen' | 'mossoa' | 'duck' | 'butterfly' | 'bee';
   /** Where it may roam, in map pixels. */
   area: Rect;
   speed: number;
@@ -11,6 +11,8 @@ export interface Animal {
   variant: number;
   /** Stands still for the player. */
   tame: boolean;
+  /** How close the player may come before a tame one stops; larger animals need more. */
+  calm?: number;
   /** Fixed drawing layer, for swimmers that must sit above a sprite. */
   depth?: number;
 }

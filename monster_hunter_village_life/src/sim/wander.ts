@@ -22,8 +22,9 @@ export function wander(
   speed: number,
   random: () => number,
   visitor?: Point,
+  calm = CALM_RADIUS,
 ): Wanderer {
-  if (visitor && Math.hypot(w.x - visitor.x, w.y - visitor.y) < CALM_RADIUS) return w;
+  if (visitor && Math.hypot(w.x - visitor.x, w.y - visitor.y) < calm) return w;
   if (w.rest > 0) return { ...w, rest: w.rest - seconds };
 
   const dx = w.target.x - w.x;

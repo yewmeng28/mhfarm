@@ -36,6 +36,11 @@ export class AreaLife {
     return found;
   }
 
+  /** Where the Mossoa stands, if this area has one. */
+  get mossoa(): Point | null {
+    return this.animals.find(({ kind }) => kind.texture === 'mossoa')?.state ?? null;
+  }
+
   update(seconds: number, player: Point): void {
     this.time += seconds;
     this.cat?.setFrame(this.time % 4 < 0.6 ? 1 : 0);
@@ -43,7 +48,7 @@ export class AreaLife {
     this.animals.forEach((animal, index) => {
       const { kind, sprite } = animal;
       const before = animal.state;
-      const next = wander(before, seconds, kind.area, kind.speed, Math.random, kind.tame ? player : undefined);
+      const next = wander(before, seconds, kind.area, kind.speed, Math.random, kind.tame ? player : undefined, kind.calm);
       animal.state = next;
       const first = kind.variant * ANIMAL_SHEETS[kind.texture].columns;
       const moving = next.x !== before.x || next.y !== before.y;
@@ -54,6 +59,10 @@ export class AreaLife {
       let frame = 0;
       let lift = 0;
       if (kind.texture === 'hen') frame = moving ? Math.floor(beat * 8) % 2 : beat % 2.4 < 0.5 ? 2 : 0;
+      // Frames: standing, breathing, blinking, then three of walking.
+      if (kind.texture === 'mossoa') {
+        frame = moving ? [3, 4, 5, 4][Math.floor(beat * 5) % 4]! : beat % 4 < 0.16 ? 2 : Math.floor(beat * 1.2) % 2;
+      }
       if (kind.texture === 'duck') frame = Math.floor(beat * 1.5) % 2;
       if (flying) {
         frame = Math.floor(beat * (kind.texture === 'bee' ? 18 : 9)) % 2;

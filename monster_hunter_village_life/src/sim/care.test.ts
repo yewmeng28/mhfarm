@@ -15,7 +15,7 @@ const coop: CoopState = {
 };
 const none = perCrop(() => 0);
 const shop: Business = {
-  orders: [], orderCount: 0, trust: 0, money: 0, produce: none, seeds: { ...none, herb: 8 },
+  milk: 0, orders: [], orderCount: 0, trust: 0, money: 0, produce: none, seeds: { ...none, herb: 8 },
   eggs: 0, fish: 0, honey: perHoney(() => 0), flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
 };
 

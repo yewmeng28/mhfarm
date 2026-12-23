@@ -2,6 +2,7 @@
 // Run `npm run art` after editing this file or farmMap.json; output is deterministic.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { livestockSheets } from './livestock.mjs';
 import { monsterSheets } from './monsters.mjs';
 import { encodePng } from './png.mjs';
 
@@ -62,7 +63,7 @@ const SHADOWS = {
   farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
   feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
-  signpost: [8, 2, 1], rock: [13, 4, 2],
+  signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
 };
 
 function ground(map) {
@@ -459,6 +460,42 @@ function lantern() {
   return t;
 }
 
+/** An open-fronted stall under thatch, for the pasture. */
+function shelter() {
+  const t = image(68, 48);
+  t.rect(8, 18, 52, 24, '#5c3a2c'); // the shaded back wall
+  for (let x = 13; x < 60; x += 7) t.rect(x, 18, 1, 24, '#4a2e26');
+  t.rect(8, 37, 52, 6, '#a9843f'); // straw bedding
+  for (let x = 10; x < 58; x += 4) t.rect(x, 37 + (x % 3), 3, 1, '#e3c46a');
+  for (const x of [6, 58]) { t.rect(x, 18, 4, 28, '#8d5c3c'); t.rect(x, 18, 1, 28, '#b98555'); t.rect(x + 3, 18, 1, 28, '#5c3a2c'); }
+  for (let y = 3; y <= 21; y++) {
+    const half = Math.round(18 + 15 * ((y - 3) / 18) ** 0.7);
+    for (let x = 34 - half; x < 34 + half; x++) {
+      const strand = hash(x, Math.floor((y + (x % 3)) / 5));
+      t.set(x, y, strand > 0.72 ? '#e8c96c' : strand < 0.25 ? '#8c6428' : x > 50 ? '#a9843f' : '#c9a45a');
+    }
+  }
+  for (let x = 2; x < 66; x += 3) t.rect(x, 21, 2, 2 + (x % 2), '#8c6428'); // ragged eaves
+  t.rect(17, 2, 34, 3, '#6b4330');
+  t.rect(17, 2, 34, 1, '#a9713f');
+  t.outline(INK);
+  return t;
+}
+
+function haystack() {
+  const t = image(26, 22);
+  t.oval(13, 14, 11.5, 7.5, '#c9a45a');
+  t.oval(12, 10, 8.5, 6.5, '#c9a45a');
+  t.oval(10, 9, 5.5, 4, '#e8c96c');
+  const r = random(29);
+  for (let i = 0; i < 46; i++) {
+    const x = Math.floor(3 + r() * 19), y = Math.floor(5 + r() * 15);
+    if (t.has(x, y) && t.has(x + 1, y + 1)) { const c = r() > 0.5 ? '#f6e6a8' : '#8c6428'; t.set(x, y, c); t.set(x + 1, y + 1, c); }
+  }
+  t.outline(INK);
+  return t;
+}
+
 // ---------- the player, drawn pixel by pixel (20 x 30) ----------
 
 const FARMER = {
@@ -528,25 +565,6 @@ function farmer() {
 }
 
 // ---------- farm life (ordinary animals; facing right) ----------
-
-/** Frames: stand, step, peck. */
-function hen(frame, [body, shade, wing]) {
-  const t = image(16, 16);
-  const peck = frame === 2 ? 4 : 0;
-  t.rect(6 + (frame === 1 ? -1 : 0), 12, 1, 3, '#d9913f');
-  t.rect(9 + (frame === 1 ? 1 : 0), 12, 1, 3, '#d9913f');
-  t.oval(7.5, 9.5, 5, 3.8, body);
-  t.oval(8, 11, 4, 2.2, shade);
-  t.rect(1, 6, 3, 3, shade);
-  t.oval(11, 5.5 + peck, 2.6, 2.6, body);
-  t.oval(6.5, 9.5, 2.8, 2, wing);
-  t.rect(10, 2 + peck, 2, 1, '#d5533f');
-  t.set(11, 5 + peck, INK);
-  t.rect(13, 6 + peck, 2, 1, '#e8a94a');
-  t.set(12, 8 + peck, '#d5533f');
-  t.outline(INK);
-  return t;
-}
 
 /** Frames: two bobbing positions with a ripple. */
 function duck(frame) {
@@ -643,14 +661,6 @@ function crate() {
   return t;
 }
 
-function egg() {
-  const t = image(8, 9);
-  t.oval(4, 4.8, 2.6, 3.4, '#f6ecd4');
-  t.oval(3.4, 3.8, 1, 1.4, '#fffaf0');
-  t.outline(INK);
-  return t;
-}
-
 /** The sleep screen picture, two frames: the blanket and the cat rise as they breathe. */
 function sleeper(breath) {
   const t = image(64, 40);
@@ -718,6 +728,7 @@ const icons = [
   icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#c9b9a0'); t.set(5, 6, '#fbf3e0'); }),
   icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#d6e2ee'); t.set(5, 6, '#ffffff'); }),
   icon((t) => { t.oval(6, 7, 4.5, 3.6, '#6e626c'); for (let i = 0; i < 4; i++) t.rect(4 + i, 6 - Math.min(i, 3 - i), 1, 3 + Math.min(i, 3 - i), '#3f62d8'); t.set(5, 6, '#9fc0ff'); }),
+  icon((t) => { t.rect(4, 2, 4, 2, '#a06436'); t.rect(3, 4, 6, 7, '#9cc8dc'); t.rect(4, 5, 4, 5, '#fbf6ea'); t.rect(4, 7, 4, 2, '#4ca4c4'); }),
 ];
 const iconSheet = image(icons.length * 12, 12);
 icons.forEach((i, n) => iconSheet.paste(i, n * 12, 0));
@@ -957,7 +968,7 @@ const out = (path, img) => {
   writeFileSync(fileURLToPath(url), encodePng(img.w, img.h, img.d));
 };
 out('tilesets/farm-tiles.png', sheet);
-for (const name of ['farm', 'stream', 'grove', 'mine']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
+for (const name of ['farm', 'pasture', 'stream', 'grove', 'mine']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
 out('sprites/ore.png', strip((f) => oreRock(f), 5, [null]));
@@ -965,11 +976,11 @@ out('sprites/plank.png', strip((f) => plank(f === 1), 2, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 out('sprites/farmer.png', farmer());
-out('sprites/hen.png', strip(hen, 3, [['#fbf6e6', '#d9ccb4', '#efe4cc'], ['#b9713f', '#8d4f30', '#d08f52']]));
+for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${name}.png`, sheet);
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, egg };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: house, shed, well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

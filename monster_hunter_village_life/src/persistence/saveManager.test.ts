@@ -86,7 +86,7 @@ describe('saving', () => {
   it('brings a version 1 save up to date, keeping its crops', () => {
     const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
     const save = parseSave(old);
-    expect(save).toMatchObject({ version: 7, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
+    expect(save).toMatchObject({ version: 8, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
     expect(save.plots['3,11']?.stage).toBe(2);
     expect(save.hens).toHaveLength(4);
     expect(save.orders[0]!.dueAt).toBeGreaterThan(3000);
@@ -108,7 +108,7 @@ describe('saving', () => {
 
   /** A save as versions before the shop wrote it: single counts, and crops with no kind. */
   const beforeShop = () => {
-    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, ...state } = createGameStore().get();
+    const { areas: _a, discovered: _d, seedChoice: _s, baitChoice: _c, bait: _b, flowersTried: _f, pier: _p, mineDepth: _m, rocks: _r, ore: _o, mossoa: _mo, milk: _mi, ...state } = createGameStore().get();
     const hives = [...state.hives, ...state.hives].map(({ progress, honey, flowers }) => ({ progress, honey, flowers }));
     return { ...state, honey: 0, hives, seeds: 3, produce: 1, plots: { '3,11': { stage: 2, watered: false, progress: 0 } } };
   };
@@ -116,8 +116,14 @@ describe('saving', () => {
   it('brings a version 2 save up to date, keeping its progress', () => {
     const { fish: _fish, honey: _honey, hives: _hives, orders: _orders, ...old } = beforeShop();
     const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
-    expect(save).toMatchObject({ version: 7, money: 777, fish: 0, honey: { wild: 0 }, areas: [] });
+    expect(save).toMatchObject({ version: 8, money: 777, fish: 0, honey: { wild: 0 }, areas: [] });
     expect(save.hives).toHaveLength(2);
+  });
+
+  it('gives a version 7 save an untouched pasture', () => {
+    const { mossoa: _mossoa, milk: _milk, ...old } = createGameStore().get();
+    const save = parseSave(JSON.stringify({ ...old, money: 500, areas: ['grove'], version: 7, savedAt: 0 }));
+    expect(save).toMatchObject({ money: 500, areas: ['grove'], milk: 0, mossoa: { fed: false, milkReady: false } });
   });
 
   it('keeps the single order from a version 3 save and fills the rest', () => {

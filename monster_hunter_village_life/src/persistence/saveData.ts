@@ -7,12 +7,13 @@ import { ORE_IDS, perOre, ROCKS } from '../content/mine';
 import { BAIT_IDS, EXPANSION_IDS } from '../content/shop';
 import { farmPlots } from '../content/farmArt';
 import type { Hive } from '../sim/apiary';
+import type { Mossoa } from '../sim/dairy';
 import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
 import type { Rock } from '../sim/mining';
 import type { Order } from '../sim/orders';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -81,6 +82,16 @@ function readHens(value: unknown): Hen[] {
   });
 }
 
+function readMossoa(value: unknown): Mossoa {
+  if (
+    !isRecord(value) || !isAmount(value.happiness) || value.happiness > 100 ||
+    typeof value.fed !== 'boolean' || typeof value.brushed !== 'boolean' || typeof value.milkReady !== 'boolean'
+  ) {
+    throw new SaveError('The save has a damaged pasture.');
+  }
+  return { happiness: value.happiness, fed: value.fed, brushed: value.brushed, milkReady: value.milkReady };
+}
+
 function readHives(value: unknown): Hive[] {
   if (!Array.isArray(value) || value.length < START_HIVES || value.length > MAX_HIVES) throw new SaveError('The save has damaged hives.');
   return value.map((hive: unknown) => {
@@ -115,7 +126,7 @@ function readOrder(value: unknown): Order {
   if (
     !isRecord(value) ||
     typeof value.client !== 'string' ||
-    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'fish'] as const, value.item) ||
+    !oneOf([...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'milk', 'fish'] as const, value.item) ||
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
@@ -191,7 +202,7 @@ function toVersion6(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 7 added the pier lengths and the mine. An old pier was already the middle length. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion7(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion6(raw);
   if (next.version !== 6) return next;
   return {
@@ -200,8 +211,15 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
     mineDepth: 1,
     rocks: ROCKS.map(() => ({ hits: 0, wait: 0 })),
     ore: perOre(() => 0),
-    version: SAVE_VERSION,
+    version: 7,
   };
+}
+
+/** Version 8 added the pasture and its Mossoa. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion7(raw);
+  if (next.version !== 7) return next;
+  return { ...next, mossoa: newGame().mossoa, milk: 0, version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -221,7 +239,7 @@ export function parseSave(text: string): SaveData {
   if (
     raw.version !== SAVE_VERSION ||
     !isTimestamp(savedAt) || !isAmount(minutes) || !isRecord(plots) ||
-    !isCount(fertiliser) || !isCount(eggs) || !isCount(money) || !isCount(orderCount) || !isCount(fish) ||
+    !isCount(fertiliser) || !isCount(eggs) || !isCount(raw.milk) || !isCount(money) || !isCount(orderCount) || !isCount(fish) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     typeof fedToday !== 'boolean' || typeof penDirty !== 'boolean' ||
@@ -251,6 +269,8 @@ export function parseSave(text: string): SaveData {
     penDirty,
     nestEggs,
     eggs,
+    mossoa: readMossoa(raw.mossoa),
+    milk: raw.milk,
     money,
     orders: readOrders(raw.orders),
     orderCount,

@@ -19,7 +19,7 @@ export const TRUST_TIERS = [
   { name: 'Favourite', from: 4, extra: 2, rate: 1.5 },
 ];
 export const URGENT_MINUTES = 6 * 60;
-export const PRICES = { egg: 20, fish: 30 };
+export const PRICES = { egg: 20, fish: 30, milk: 70 };
 
 export const START_HIVES = 2;
 export const MAX_HIVES = 6;

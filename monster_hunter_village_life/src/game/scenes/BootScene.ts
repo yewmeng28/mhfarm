@@ -17,6 +17,11 @@ import rock from '../../assets/sprites/rock.png';
 import signpost from '../../assets/sprites/signpost.png';
 import ore from '../../assets/sprites/ore.png';
 import plank from '../../assets/sprites/plank.png';
+import pastureGround from '../../assets/tilesets/pasture-ground.png';
+import haystack from '../../assets/sprites/haystack.png';
+import milkBottle from '../../assets/sprites/milk-bottle.png';
+import mossoa from '../../assets/sprites/mossoa.png';
+import shelter from '../../assets/sprites/shelter.png';
 import mineGround from '../../assets/tilesets/mine-ground.png';
 import groveGround from '../../assets/tilesets/grove-ground.png';
 import streamGround from '../../assets/tilesets/stream-ground.png';
@@ -34,7 +39,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well };
+const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -43,13 +48,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, ore, plank })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('farm-ground', groundUrl);
     this.load.image('stream-ground', streamGround);
     this.load.image('grove-ground', groveGround);
     this.load.image('mine-ground', mineGround);
+    this.load.image('pasture-ground', pastureGround);
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
     this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     for (const [key, url] of Object.entries(sprites)) this.load.image(key, url);

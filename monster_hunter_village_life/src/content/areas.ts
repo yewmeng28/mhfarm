@@ -6,10 +6,11 @@ import { farmInteractables } from './farmInteractables';
 import { farmAnimals, type Animal } from './farmLife';
 import groveMap from './groveMap.json';
 import mineMap from './mineMap.json';
+import pastureMap from './pastureMap.json';
 import { ROCKS } from './mine';
 import streamMap from './streamMap.json';
 
-export type AreaId = 'farm' | 'stream' | 'grove' | 'mine';
+export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine';
 export type Edge = 'north' | 'south' | 'east' | 'west';
 
 export interface AreaMap {
@@ -57,6 +58,8 @@ export const fishingSpot = (level: number): Interactable => ({
 /** Where the float lands, off the end of the pier. */
 export const bobberAt = (level: number): Point => ({ x: (PIER_END[level]! + 0.5) * TILE, y: 9 * TILE });
 
+const TROUGH: Point = (({ x, y }) => ({ x: x * TILE, y: y * TILE }))(pastureMap.objects.find((o) => o.key === 'feeder')!);
+
 const around = ({ x, y }: Point): Rect => ({ x: x - 16, y: y - 16, width: 32, height: 28 });
 const roam = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
 const duck = (area: Rect): Animal => ({ texture: 'duck', area, speed: 7, variant: 0, tame: false });
@@ -70,14 +73,29 @@ export const AREAS: Record<AreaId, Area> = {
     name: 'Farm',
     map: farmMap,
     ground: 'farm-ground',
-    exits: { east: 'stream', south: 'grove', west: 'mine' },
+    exits: { north: 'pasture', east: 'stream', south: 'grove', west: 'mine' },
     entries: {
+      north: { x: 20 * TILE, y: 18 },
       east: { x: AREA_WIDTH - 14, y: 10 * TILE - 6 },
       south: { x: 14 * TILE, y: AREA_HEIGHT - 12 },
       west: { x: 14, y: 10 * TILE - 6 },
     },
     interactables: farmInteractables,
     animals: farmAnimals,
+  },
+  pasture: {
+    id: 'pasture',
+    name: 'Pasture',
+    map: pastureMap,
+    ground: 'pasture-ground',
+    exits: { south: 'farm' },
+    entries: { south: { x: 20 * TILE, y: AREA_HEIGHT - 12 } },
+    interactables: [{ id: 'trough', label: 'Feed trough', message: '', zones: [around(TROUGH)] }],
+    animals: [
+      { texture: 'mossoa', area: roam(5 * TILE, 8.5 * TILE, 13 * TILE, 3.5 * TILE), speed: 9, variant: 0, tame: true, calm: 44 },
+      flier('butterfly', roam(3 * TILE, 14 * TILE, 8 * TILE, 3 * TILE), 1),
+      flier('butterfly', roam(23 * TILE, 5 * TILE, 3 * TILE, 6 * TILE)),
+    ],
   },
   stream: {
     id: 'stream',

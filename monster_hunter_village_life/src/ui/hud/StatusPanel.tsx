@@ -43,6 +43,7 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
   const resources = [
     ...CROP_IDS.filter((id) => state.discovered.includes(id)).map((id) => ({ icon: id, label: CROPS[id].name, value: state.produce[id] })),
     { icon: 'egg' as const, label: 'Eggs', value: state.eggs },
+    ...(state.areas.includes('pasture') ? [{ icon: 'milk' as const, label: 'Milk', value: state.milk }] : []),
     // Wild honey once there is a grove; the others once there is some.
     ...HONEY_IDS.filter((id) => (id === 'wild' ? state.areas.includes('grove') : state.honey[id] > 0)).map((id) => ({
       icon: id,

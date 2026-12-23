@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, orePrompt, placePrompt, plotPrompt } from '../../app/prompts';
+import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt } from '../../app/prompts';
 import { ROCKS } from '../../content/mine';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
@@ -35,6 +35,8 @@ export class AreaScene extends Phaser.Scene {
   private drawn?: GameState['plots'];
   private eggs: Image[] = [];
   private barriers: { area: ExpansionId; image: Image }[] = [];
+  // Pasture
+  private milkSign?: Image;
   // Grove
   private hives: { hive: Image; flowers: Image }[] = [];
   // Mine
@@ -73,6 +75,7 @@ export class AreaScene extends Phaser.Scene {
     this.rocks = [];
     this.fishing = IDLE;
     this.bobber = undefined;
+    this.milkSign = undefined;
 
     this.add.image(-map.margin, -map.margin, this.area.ground).setOrigin(0);
     for (const { frame, x, y, depth } of farmTiles(map)) {
@@ -80,6 +83,7 @@ export class AreaScene extends Phaser.Scene {
     }
     if (id === 'farm') this.createFarm();
     if (id === 'grove') this.createGrove();
+    if (id === 'pasture') this.milkSign = this.add.image(0, 0, 'milk-bottle').setOrigin(0.5, 1).setDepth(10_000);
     const { pier, hives } = this.gameStore.get();
     if (id === 'stream') {
       for (const cell of pierCells(pier)) {
@@ -157,6 +161,7 @@ export class AreaScene extends Phaser.Scene {
     // Outlines the plot the player is standing on.
     this.cursor = this.add.rectangle(0, 0, TILE, TILE).setOrigin(0).setStrokeStyle(1, 0xf4e3b2).setVisible(false);
     this.barriers = [
+      { area: 'pasture', image: this.add.image(20 * TILE, 22, 'barrier').setOrigin(0.5, 1).setDepth(20) },
       { area: 'mine', image: this.add.image(10, 10 * TILE + 2, 'barrier-side').setOrigin(0.5, 1).setDepth(10 * TILE) },
       { area: 'stream', image: this.add.image(AREA_WIDTH - 10, 10 * TILE + 2, 'barrier-side').setOrigin(0.5, 1).setDepth(10 * TILE) },
       { area: 'grove', image: this.add.image(14 * TILE, AREA_HEIGHT - 4, 'barrier').setOrigin(0.5, 1).setDepth(AREA_HEIGHT) },
@@ -190,6 +195,12 @@ export class AreaScene extends Phaser.Scene {
       hive.setFrame(!owned ? 2 : owned.honey > 0 ? 1 : 0);
       flowers.setVisible(owned !== undefined).setFrame(owned?.flower ? 1 + FLOWER_IDS.indexOf(owned.flower) : 0);
     });
+    const beast = this.life.mossoa;
+    if (this.milkSign && beast) {
+      this.milkSign
+        .setVisible(state.mossoa.milkReady)
+        .setPosition(Math.round(beast.x), Math.round(beast.y - 40 + Math.sin(this.time.now / 300)));
+    }
     this.rocks.forEach((rock, i) => {
       // Frames: the three ores, a worked-out rock, a rockfall.
       const { ore, depth } = ROCKS[i]!;
@@ -226,6 +237,9 @@ export class AreaScene extends Phaser.Scene {
     }
     if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
+    // Reach is wider than tall, to match the animal.
+    const beast = this.life.mossoa;
+    if (beast && Math.hypot((beast.x - position.x) / 1.6, beast.y - position.y) < 20) return mossoaPrompt(this.gameStore);
     if (this.area.id !== 'farm') return null;
 
     const { areas } = this.gameStore.get();
@@ -233,6 +247,8 @@ export class AreaScene extends Phaser.Scene {
     const atSouth = position.y > AREA_HEIGHT - 28 && position.x > 12 * TILE && position.x < 16 * TILE;
     if (atEast && !areas.includes('stream')) return lockedPrompt('stream');
     if (atSouth && !areas.includes('grove')) return lockedPrompt('grove');
+    const atNorth = position.y < 30 && position.x > 18 * TILE && position.x < 22 * TILE;
+    if (atNorth && !areas.includes('pasture')) return lockedPrompt('pasture');
     const atWest = position.x < 36 && position.y > 8 * TILE && position.y < 11 * TILE;
     if (atWest && !areas.includes('mine')) return lockedPrompt('mine');
 

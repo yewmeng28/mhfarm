@@ -367,7 +367,7 @@ Players can sell crops, creature products, gathered materials and crafted goods.
 
 *Added 2026-12-22 at the project owner's request.*
 
-The village keeps **three orders open at once**, for herbs, eggs, fish or honey, each due by a stated date. A delivered or missed order is replaced immediately. Delivering pays money and raises trust. **A missed order is simply lost and costs one point of trust.** Nothing else is taken, and the game can never be lost.
+The village keeps **three orders open at once**, for crops, eggs, milk, fish, honey or ore, each due by a stated date. A delivered or missed order is replaced immediately. Delivering pays money and raises trust. **A missed order is simply lost and costs one point of trust.** Nothing else is taken, and the game can never be lost.
 
 Trust runs from 0 to 5 hearts and earns better orders: Newcomer (0–1), Trusted (2–3, larger and better paid) and Favourite (4–5, larger again). Deadlines do not run while the game is closed, and rush orders are only offered when the player can meet them.
 
@@ -375,7 +375,7 @@ Trust runs from 0 to 5 hearts and earns better orders: Newcomer (0–1), Trusted
 
 Fertiliser finishes a crop's current growth stage at once. It comes from cleaning the hen pen or is bought at the shed, and rush orders depend on it.
 
-Ordinary hens stand in for the creature care loop until original creature art exists. Fed hens lay eggs; unhappy hens stop laying; none are ever lost.
+The hens are **Kukuria**, an original fan-crested fowl. Fed hens lay eggs; unhappy hens stop laying; none are ever lost.
 
 ### 12.6 Activity areas and monster visits
 
@@ -393,7 +393,7 @@ The first two draw on Southeast Asian lore: **Tengguli** (Sunda pangolin, honey 
 
 The shed is a shop for seeds (Pandan, Butterfly Pea, Chilli), fertiliser, fishing bait (worm: faster bites; glow: more Golden Carp) and expansions.
 
-Progression: the game starts with crops and eggs. The **honey grove** (200c) is bought first, then the **fishing lake** (500c). The mushroom hollow and bug thicket come later. Orders only ask for what the player can produce. Saves made before this keep the areas they already had.
+Progression: the game starts with crops and eggs. The **honey grove** (200c) is bought first, then the **pasture** (350c) or the **fishing lake** (500c), in either order. The mushroom hollow and bug thicket come later. Orders only ask for what the player can produce. Saves made before this keep the areas they already had.
 
 **Honey:** flowers planted beside a hive decide its honey and double the harvest: none gives wild honey, and jasmine, hibiscus and torch ginger each give their own.
 
@@ -405,7 +405,13 @@ Progression: the game starts with crops and eggs. The **honey grove** (200c) is 
 - **Pier:** three lengths. Longer ones reach Giant Gourami, then Marble Goby, which sell on the spot.
 - **Old mine:** west of the farm, bought after the lake (700c). Rocks break in three blows and recover in 12 game hours. Tin first; silver and sapphire after digging deeper.
 
-Proposed, not yet agreed: more livestock, including milk animals such as goats and water buffalo.
+### 12.9 Pasture and milking
+
+*Added 2026-12-23 at the project owner's request.*
+
+The pasture is its own screen north of the farm, for large milk animals. Buying it brings a **Mossoa**, an original moss-backed buffalo. Fill the trough and brush it each day; fed and content, it can be milked once the next morning. Neglect only lowers its happiness and stops the milk.
+
+Proposed, not yet agreed: a second milk animal, such as a goat, in the same pasture.
 
 ## 13. Progression
 

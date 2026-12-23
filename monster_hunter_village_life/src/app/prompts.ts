@@ -12,7 +12,7 @@ import { baitToUse, seedToPlant, type GameStore } from './gameStore';
 export const itemName = (item: Item, quantity: number) =>
   item === 'egg'
     ? quantity === 1 ? 'egg' : 'eggs'
-    : item === 'fish'
+    : item === 'fish' || item === 'milk'
       ? item
       : item in ORES
         ? ORES[item as OreId].name
@@ -103,6 +103,16 @@ export function henPrompt(game: GameStore, index: number): Prompt {
   return { id, label: `${hen.name} ${mood}` };
 }
 
+export function mossoaPrompt(game: GameStore): Prompt {
+  const { happiness, brushed, milkReady } = game.get().mossoa;
+  const id = 'mossoa';
+  const brush = brushed ? undefined : { label: 'Brush Mossoa', act: () => game.brush() };
+  if (milkReady) return { id, label: 'Milk Mossoa', act: () => game.milk(), alt: brush };
+  if (brush) return { id, ...brush };
+  const mood = happiness >= 75 ? 'is delighted' : happiness >= LAYING_HAPPINESS ? 'is content' : 'is unhappy';
+  return { id, label: `Mossoa ${mood}` };
+}
+
 export function placePrompt(game: GameStore, place: string): Prompt | null {
   const state = game.get();
   switch (place) {
@@ -110,6 +120,10 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
       return state.fedToday
         ? { id: place, label: 'The feeder is full' }
         : { id: place, label: 'Fill the feeder', act: () => game.feed() };
+    case 'trough':
+      return state.mossoa.fed
+        ? { id: place, label: 'The trough is full' }
+        : { id: place, label: 'Fill the trough', act: () => game.fillTrough() };
     case 'compost':
       return state.penDirty
         ? { id: place, label: 'Clean the pen', act: () => game.clean() }

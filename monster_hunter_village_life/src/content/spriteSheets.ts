@@ -1,6 +1,7 @@
 /** Frame sizes of the animal sheets written by tools/art/generate.mjs. */
 export const ANIMAL_SHEETS = {
-  hen: { frameWidth: 16, frameHeight: 16, columns: 3 },
+  hen: { frameWidth: 21, frameHeight: 19, columns: 3 },
+  mossoa: { frameWidth: 52, frameHeight: 40, columns: 6 },
   duck: { frameWidth: 16, frameHeight: 14, columns: 2 },
   butterfly: { frameWidth: 10, frameHeight: 8, columns: 2 },
   cat: { frameWidth: 18, frameHeight: 14, columns: 2 },

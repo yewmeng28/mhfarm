@@ -1,14 +1,14 @@
 {
   "margin": 256,
   "ground": [
-    "gggggggggggggggggggggggggggg",
-    "gggggggggggggggggggggggggggg",
-    "gggggggggggggggggggggggggggg",
-    "gggggggggggggggggggggggggggg",
-    "gggggggggggggggggggggggggggg",
-    "gggggggggggggggggggggggggggg",
-    "gggggppggggggggggggggppggggg",
-    "gggggppggggggggggggggppggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggggggggggggggggppggggggg",
+    "gggggppggggggggggggppgppgggg",
+    "gggggppggggggggggggppgppgggg",
     "pppppppppppppppppppppppppppp",
     "pppppppppppppppppppppppppppp",
     "gggggggggggggppggggggpgggggg",
@@ -50,7 +50,7 @@
   "bushes": [
     {"x": 9, "y": 1},
     {"x": 18, "y": 6},
-    {"x": 23, "y": 6},
+    {"x": 17, "y": 1},
     {"x": 0, "y": 10},
     {"x": 0, "y": 11},
     {"x": 11, "y": 17},
@@ -59,7 +59,7 @@
   ],
   "objects": [
     {"key": "farmhouse", "x": 6, "y": 6.2},
-    {"key": "shed", "x": 22, "y": 6.1},
+    {"key": "shed", "x": 23, "y": 6.1},
     {"key": "well", "x": 11.2, "y": 6.5},
     {"key": "pond", "x": 16, "y": 6},
     {"key": "lantern", "x": 9.7, "y": 7.8},
@@ -68,13 +68,13 @@
     {"key": "tree", "x": 26.3, "y": 4.2},
     {"key": "tree", "x": 1.2, "y": 18},
     {"key": "tree", "x": 26.8, "y": 18},
-    {"key": "tree", "x": 19.7, "y": 4.1},
-    {"key": "blossom", "x": 25.7, "y": 7.9},
+    {"key": "blossom", "x": 26.4, "y": 7.9},
     {"key": "blossom", "x": 11.8, "y": 4.7},
     {"key": "feeder", "x": 19.4, "y": 13},
     {"key": "compost", "x": 23.8, "y": 13},
-    {"key": "crate", "x": 18.8, "y": 7.9},
+    {"key": "crate", "x": 18, "y": 7.9},
     {"key": "signpost", "x": 26.2, "y": 11.1},
+    {"key": "signpost", "x": 21.6, "y": 2.3},
     {"key": "signpost", "x": 12.3, "y": 17.4}
   ]
 }
