@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createFarmUiStore } from './app/farmUiStore';
+import { soundsFor } from './audio/events';
+import { sound } from './audio/sound';
 import { createGameStore } from './app/gameStore';
 import { isHeldUpright } from './app/orientation';
 import { onViewportSettled } from './app/refit';
@@ -39,6 +41,18 @@ async function start() {
   window.addEventListener('pagehide', () => void saves.save());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void saves.save();
+  });
+
+  // Browsers hold sound back until the first touch or key.
+  window.addEventListener('pointerdown', sound.unlock);
+  window.addEventListener('keydown', sound.unlock);
+  // Some phones only count the lifting of a finger.
+  window.addEventListener('pointerup', sound.unlock);
+  let last = gameStore.get();
+  gameStore.subscribe(() => {
+    const now = gameStore.get();
+    soundsFor(last, now).forEach((name) => sound.play(name));
+    last = now;
   });
 
   // Lay the stage out before anything reads it.

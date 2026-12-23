@@ -435,7 +435,7 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Fishing, added 2026-12-23:* the line is cast with a rod. Each day holds a set number of fish (6, 8 or 10 by pier length), seen as shadows under the water; only a catch uses one up.
 
-*Weather and news, added 2026-12-23:* each morning brings a line or two of news. Rain (from day 3) waters the crops and brings three more fish; a market day pays double for one item; sometimes the Golden Carp stir.
+*Weather, news and sound, added 2026-12-23:* each morning brings a line or two of news. Rain (from day 3) waters the crops and brings three more fish; a market day pays double for one item; sometimes the Golden Carp stir. All sound is synthesised in code, and the music is original: it evokes a calm mountain village without copying any existing theme. A button cycles music and effects, effects only, and off.
 
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 

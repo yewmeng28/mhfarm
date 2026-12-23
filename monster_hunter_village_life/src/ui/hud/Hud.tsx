@@ -9,6 +9,7 @@ import { KitchenPanel } from './KitchenPanel';
 import { NewsPanel } from './NewsPanel';
 import { ShopPanel } from './ShopPanel';
 import { SleepScreen } from './SleepScreen';
+import { SoundButton } from './SoundButton';
 import { StatusPanel } from './StatusPanel';
 import { StoragePanel } from './StoragePanel';
 import { TouchPad } from './TouchPad';
@@ -55,6 +56,7 @@ export function Hud({ farm, game, onMenu }: Props) {
       <header>
         <StatusPanel state={state} area={area} />
         <div className="tools">
+          <SoundButton />
           {state.areas.includes('stream') && !sleeping && (
             <button
               type="button"

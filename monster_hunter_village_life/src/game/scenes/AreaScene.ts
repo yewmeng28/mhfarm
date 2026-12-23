@@ -3,6 +3,7 @@ import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
 import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, tengguliPrompt, villagerPrompt } from '../../app/prompts';
 import { BARRIERS } from '../../content/barriers';
+import { sound } from '../../audio/sound';
 import { ORE_HITS } from '../../content/balance';
 import { ROCKS } from '../../content/mine';
 import { POND_RIPPLES, waterSpots } from '../../content/water';
@@ -69,6 +70,7 @@ export class AreaScene extends Phaser.Scene {
   private landed?: Image;
   private tackle?: Phaser.GameObjects.Graphics;
   private rain?: { shade: Phaser.GameObjects.Rectangle; drops: Phaser.GameObjects.TileSprite };
+  private heard: Fishing['phase'] = 'idle';
   private shoal: { state: Wanderer; sprite: Image }[] = [];
   private biter?: { state: Wanderer; sprite: Image };
   private preview?: (seconds: number, player: Point) => void;
@@ -112,6 +114,7 @@ export class AreaScene extends Phaser.Scene {
     this.landed = undefined;
     this.tackle = undefined;
     this.rain = undefined;
+    this.heard = 'idle';
     this.shoal = [];
     this.biter = undefined;
     this.milkSigns = [];
@@ -205,6 +208,7 @@ export class AreaScene extends Phaser.Scene {
     const { x, y } = this.player.position;
     const door = this.area.doors?.find(({ rect }) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
     if (door) {
+      sound.play('door');
       this.scene.restart({ area: door.to, at: door.at });
       return;
     }
@@ -230,6 +234,7 @@ export class AreaScene extends Phaser.Scene {
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.moveShoal(Math.min(delta / 1000, 0.1));
+    this.fishingSounds();
     this.weather(Math.min(delta / 1000, 0.1));
     this.redraw();
     this.ui.setNear(this.promptHere());
@@ -280,11 +285,26 @@ export class AreaScene extends Phaser.Scene {
   private weather(seconds: number): void {
     const { minutes } = this.gameStore.get();
     const raining = weatherOn(dayOf(minutes)) === 'rain';
+    const evening = (minutes % (24 * 60)) / 60 >= 18;
+    const indoors = this.area.id === 'house' || this.area.id === 'kitchen';
+    sound.setAmbience({ music: indoors || evening ? 'home' : 'fields', rain: raining && this.outdoors() });
     if (!this.rain) return;
     this.rain.shade.setVisible(raining);
     this.rain.drops.setVisible(raining);
     this.rain.drops.tilePositionX += seconds * 80;
     this.rain.drops.tilePositionY -= seconds * 170;
+  }
+
+  /** One sound as each stage of fishing begins. */
+  private fishingSounds(): void {
+    const { phase } = this.fishing;
+    if (phase === this.heard) return;
+    this.heard = phase;
+    if (phase === 'casting') sound.play('cast');
+    else if (phase === 'waiting') sound.play('splash');
+    else if (phase === 'bite') sound.play('bite');
+    else if (phase === 'caught') sound.play('catch');
+    else if (phase === 'missed') sound.play('miss');
   }
 
   private drawVisitor(seconds: number): void {
@@ -605,7 +625,10 @@ export class AreaScene extends Phaser.Scene {
       if (hive >= state.hives.length) return { id: item.id, label: 'Empty stand: buy a hive at the shed' };
       return hivePrompt(this.gameStore, hive, () => this.ui.show({ id: `flowers-${hive}`, label: 'Flowers', message: 'flowers' }));
     }
-    if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => this.scene.restart({ area: 'house', at: HOUSE_ENTRY }) };
+    if (item?.id === 'farmhouse') return { id: item.id, label: item.label, act: () => {
+      sound.play('door');
+      this.scene.restart({ area: 'house', at: HOUSE_ENTRY });
+    } };
     if (item?.id === 'bed') return { id: item.id, label: item.label, act: () => this.sleep() };
     if (item) return placePrompt(this.gameStore, item.id) ?? item;
     const guest = this.tengguli;
@@ -621,7 +644,10 @@ export class AreaScene extends Phaser.Scene {
     const visitor = this.visitor?.state;
     if (visitor && hasArrived(visitor) && Math.hypot(visitor.x - position.x, VISIT_SPOT.y - position.y) < 22) {
       const who = visitor.who!;
-      return villagerPrompt(this.gameStore, who, (line) => this.ui.show({ id: `chat-${who}`, label: who, message: line }));
+      return villagerPrompt(this.gameStore, who, (line) => {
+        sound.play('talk');
+        this.ui.show({ id: `chat-${who}`, label: who, message: line });
+      });
     }
 
     const { areas } = this.gameStore.get();
