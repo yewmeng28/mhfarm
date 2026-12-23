@@ -15,6 +15,7 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
   feeder: [[20, 7]],
   compost: [[16, 8]],
   crate: [[16, 10]],
+  board: [[26, 6]],
   signpost: [[6, 5]],
   rock: [[18, 8]],
   shelter: [[58, 16]],

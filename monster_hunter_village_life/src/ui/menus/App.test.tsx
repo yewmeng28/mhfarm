@@ -172,6 +172,24 @@ describe('main menu', () => {
     expect(game.get().seeds.herb).toBe(7);
   });
 
+  it('opens the honey grove from the village board', () => {
+    click('Start');
+    act(() => game.load({ ...game.get(), money: 150, eggs: 6, produce: { herb: 5, clearleaf: 0, emberleaf: 0 } }));
+    act(() => farm.setNear(placePrompt(game, 'board')));
+    click('Read the village board E');
+    const give = (name: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Give ${name}"]`)!.click());
+
+    expect(container.textContent).toContain('Homestead');
+    give('Pandan');
+    give('eggs');
+    expect(game.get().areas).toEqual([]);
+    give('coins');
+    expect(game.get().areas).toEqual(['grove']);
+    expect(game.get().money).toBe(50);
+    expect(container.textContent).toContain('The bridge is mended');
+    click('Close');
+  });
+
   it('sells seeds and, in order, the expansions from the shed shop', () => {
     click('Start');
     act(() => game.load({ ...game.get(), money: 1000 }));
@@ -180,14 +198,16 @@ describe('main menu', () => {
     const buy = (name: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Buy ${name}"]`)!.click());
 
     expect(container.textContent).toContain('After the honey grove');
+    expect(container.textContent).toContain('From the village board');
+    expect(container.querySelector('[aria-label="Buy Honey grove"]')).toBeNull();
     expect(container.querySelector('[aria-label="Buy Fishing lake"]')).toBeNull();
-    buy('Honey grove');
+    act(() => game.load({ ...game.get(), areas: ['grove'], chapter: 1 }));
     buy('Fishing lake');
     expect(game.get().areas).toEqual(['grove', 'stream']);
-    expect(game.get().money).toBe(300);
+    expect(game.get().money).toBe(500);
     buy('Another hive');
     expect(game.get().hives).toHaveLength(3);
-    expect(game.get().money).toBe(150);
+    expect(game.get().money).toBe(350);
     expect(container.textContent).toContain('Needs the old mine');
     buy('Worm bait');
     expect(game.get().bait.worm).toBe(1);

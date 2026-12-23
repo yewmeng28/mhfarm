@@ -68,6 +68,7 @@ function sections(state: GameState, game: GameStore): { title: string; items: It
           const { name, effect, price, requires } = EXPANSIONS[id];
           const base = { name, detail: effect };
           if (state.areas.includes(id)) return { ...base, note: 'Yours' };
+          if (price === undefined) return { ...base, note: 'From the village board' };
           if (requires && !state.areas.includes(requires)) {
             return { ...base, note: `After the ${EXPANSIONS[requires].name.toLowerCase()} (${price}c)` };
           }

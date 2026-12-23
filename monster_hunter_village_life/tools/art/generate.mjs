@@ -64,7 +64,7 @@ const SHADOWS = {
   farmhouse: [64, 10, 8], shed: [30, 6, 3], well: [18, 5, 3], pond: [0, 0, 0],
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
   feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
-  signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
+  board: [17, 3, 2], signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
 };
 
 function ground(map, depth) {
@@ -589,15 +589,15 @@ const PASS_NEAR = ['......kggggggk......', '......kgggGGgk......', '......kggggg
 const PASS_FAR = PASS_NEAR.map((row) => row.replace(/[gGoO]/g, (c) => ({ g: 'G', G: 'g', o: 'O', O: 'o' })[c]));
 
 const BLANK = '.'.repeat(20);
-const upper = (arms) => [...SIDE.slice(0, 16), ...ARMS[arms]];
+const upper = (side, arms) => [...side.slice(0, 16), ...ARMS[arms]];
 /** A foot-down pose sits a pixel lower than a passing one, which gives the walk its bob. */
-const contact = (arms, legs) => [BLANK, ...upper(arms), ...legs];
+const contact = (side, arms, legs) => [BLANK, ...upper(side, arms), ...legs];
 
-function pixels(rows) {
+function pixels(rows, pal = FARMER) {
   const t = image(20, 30);
   rows.forEach((row, y) => {
     if (row.length !== 20) throw new Error(`farmer row ${y} is ${row.length} wide`);
-    [...row].forEach((c, x) => c !== '.' && t.set(x, y, FARMER[c]));
+    [...row].forEach((c, x) => c !== '.' && t.set(x, y, pal[c]));
   });
   return t;
 }
@@ -634,19 +634,92 @@ function step(art, side) {
   return nudge(t, arm[0], arm[1], 14, 22, -1);
 }
 
-/** Rows: down, left, right, up. Columns: stand, then the four frames of a walk. */
-function farmer() {
-  const front = pixels(mirrorRows(FRONT)), back = pixels(mirrorRows(BACK));
+/**
+ * One person's sheet. Rows: down, left, right, up. Columns: stand, then the four frames of a walk.
+ * Everyone shares a body and walk; `pal` colours them and `head` replaces the top rows.
+ */
+function person(pal, head = {}) {
+  const top = (rows, over = []) => [...over, ...rows.slice(over.length)];
+  const paint = (rows) => pixels(rows, pal);
+  const front = paint(mirrorRows(top(FRONT, head.front))), back = paint(mirrorRows(top(BACK, head.back)));
+  const profile = top(SIDE, head.side);
   const side = [
-    [...upper('down'), ...SIDE.slice(23)],
-    contact('behind', STRIDE_NEAR), [...upper('down'), ...PASS_NEAR],
-    contact('ahead', STRIDE_FAR), [...upper('down'), ...PASS_FAR],
-  ].map(pixels);
+    [...upper(profile, 'down'), ...profile.slice(23)],
+    contact(profile, 'behind', STRIDE_NEAR), [...upper(profile, 'down'), ...PASS_NEAR],
+    contact(profile, 'ahead', STRIDE_FAR), [...upper(profile, 'down'), ...PASS_FAR],
+  ].map(paint);
   const straight = (art) => [art, step(art, 0), art, step(art, 1), art];
   const facings = [straight(front), side, side.map(flip), straight(back)];
   const sheet = image(5 * 20, 4 * 30);
   facings.forEach((frames, row) => frames.forEach((frame, col) => sheet.paste(frame, col * 20, row * 30)));
   return sheet;
+}
+const farmer = () => person(FARMER);
+
+// ---------- villagers: the farmer's body with other colours and headwear ----------
+
+const NONE = '..........', BARE = '....................';
+/** Nine rows of head for the front and back halves and the side. */
+const WRAP = {
+  front: [NONE, NONE, '.......kkk', '.....kkHHH', '....kHHhhh', '...kHhhhhh', '...khhhhhh', '..khhrrrrr', '..kddaaaaa'],
+  back: [NONE, NONE, '.......kkk', '.....kkHHH', '....kHHhhh', '...kHhhhhh', '...khhhhhh', '..khhrrrrr', '..kddddddd'],
+  side: [BARE, BARE, '........kkkkk.......', '......kkHHHHHkk.....', '.....kHHhhhhhhhk....', '....kHhhhhhhhhhhk...', '....khhhhhhhhhhhk...', '...khhrrrrrrrrrhdk..', '...kddaaaaaaaaaddk..'],
+};
+const CAP = {
+  front: [NONE, NONE, NONE, '.....kkkkk', '....kHHhhh', '....khhhhh', '....khhhhh', '...kdddddd', '..kkalaaaa'],
+  back: [NONE, NONE, NONE, '.....kkkkk', '....kHHhhh', '....khhhhh', '....khhhhh', '...kdddddd', '..kkaaaaaa'],
+  side: [BARE, BARE, BARE, '......kkkkkkkk......', '.....kHHhhhhhhk.....', '.....khhhhhhhhk.....', '.....khhhhhhhhk.....', '....kddddddddddk....', '...kalaaaaaaaaaak...'],
+};
+const BUN = {
+  front: [NONE, '.......kkk', '......kaal', '......kaaa', '....kkkkaa', '...kaalaaa', '...kalaaaa', '..kaaaaaaa', '..kkalaaaa'],
+  back: [NONE, '.......kkk', '......kaal', '......kaaa', '....kkkkaa', '...kaalaaa', '...kalaaaa', '..kaaaaaaa', '..kkaaaaaa'],
+  side: [BARE, BARE, '............kkk.....', '...........kaalk....', '......kkkkkkaaak....', '.....kaalaaaaakk....', '....kalaaaaaaaak....', '....kaaaaaaaaaaak...', '...kalaaaaaaaaaak...'],
+};
+const BAND = {
+  front: [NONE, NONE, NONE, '.......kkk', '.....kkaal', '....kalaaa', '...krrrrrr', '...kRRRRRR', '..kkalaaaa'],
+  back: [NONE, NONE, NONE, '.......kkk', '.....kkaal', '....kalaaa', '...krrrrrr', '...kRRRRRR', '..kkaaaaaa'],
+  side: [BARE, BARE, BARE, '........kkkkk.......', '......kkaalaakk.....', '.....kalaaaaaaak....', '....krrrrrrrrrrrk...', '....kRRRRRRRRRRRkk..', '...kalaaaaaaaaakRk..'],
+};
+/** In the order of `look` in src/content/villagers.ts. */
+const VILLAGER_LOOKS = [
+  [WRAP, { H: '#ffffff', h: '#f1e4c6', d: '#c9b694', r: '#d5533f', a: '#2f2024', A: '#1f1518', l: '#4a3438', b: '#b3542f', B: '#d9784a', n: '#7f3822', y: '#f6ead0', Y: '#c9b694' }],
+  [CAP, { H: '#5c5470', h: '#332d42', d: '#c9a45a', r: '#c9a45a', R: '#8c6428', a: '#2f2024', A: '#1f1518', l: '#4a3438', b: '#2f6b5a', B: '#4a9670', n: '#214c40', s: '#e3b084', S: '#c08a62' }],
+  [BUN, { r: '#f1e4c6', R: '#c9b694', a: '#b9b5c0', A: '#8f8a9a', l: '#dcd9e2', b: '#4a7a3a', B: '#7fae4e', n: '#35592b', g: '#6b5a48', G: '#4a3e33' }],
+  [WRAP, { H: '#fdd8dc', h: '#f2a9bb', d: '#c26d8a', r: '#ffffff', b: '#d24f7c', B: '#f7a1ba', n: '#9c3560', y: '#f6ead0', Y: '#c9b694' }],
+  [BAND, { a: '#2f2024', A: '#1f1518', l: '#4a3438', b: '#6e626c', B: '#8f838c', n: '#4b3f49', y: '#4e3a2c', Y: '#33261d', s: '#d9a276', S: '#b47f58' }],
+  [{}, { H: '#c8b2ee', h: '#8a6cc0', d: '#5a4488', r: '#ffd66b', R: '#c9963f', a: '#3a2b28', A: '#261b19', l: '#57413b', b: '#3d5a8a', B: '#5478a8', n: '#2c3f6b' }],
+];
+function villagers() {
+  const sheet = image(5 * 20, VILLAGER_LOOKS.length * 4 * 30);
+  VILLAGER_LOOKS.forEach(([head, colours], i) => sheet.paste(person({ ...FARMER, ...colours }, head), 0, i * 4 * 30));
+  return sheet;
+}
+
+/** A roofed notice board by the road. */
+function board() {
+  const t = image(32, 28);
+  for (const x of [3, 26]) { t.rect(x, 6, 3, 21, '#8d5c3c'); t.rect(x, 6, 1, 21, '#b98555'); }
+  t.rect(5, 8, 22, 13, '#a9713f');
+  t.rect(5, 8, 22, 2, '#5c3a2c');
+  for (const [x, y, w, h] of [[7, 11, 6, 8], [15, 12, 5, 6], [21, 10, 4, 7]]) {
+    t.rect(x, y, w, h, '#fbf1d6');
+    for (let j = y + 2; j < y + h - 1; j += 2) t.rect(x + 1, j, w - 2, 1, '#a87f57');
+    t.set(x + (w >> 1), y, '#d5533f');
+  }
+  tiledRoof(t, 2, 7, 11, 16);
+  t.outline(INK);
+  return t;
+}
+
+/** Hangs over the board while something can be handed in. */
+function notice() {
+  const t = image(11, 14);
+  t.oval(5.5, 6, 4.5, 5, '#fbf1d6');
+  t.rect(4, 10, 3, 2, '#fbf1d6');
+  t.rect(5, 3, 2, 5, '#d5533f');
+  t.rect(5, 9, 2, 1, '#d5533f');
+  t.outline(INK);
+  return t;
 }
 
 // ---------- farm life (ordinary animals; facing right) ----------
@@ -1126,11 +1199,12 @@ out('sprites/cart.png', strip((f) => cart(f >= 2, f % 2), 4, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 out('sprites/farmer.png', farmer());
+out('sprites/villagers.png', villagers());
 for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${name}.png`, sheet);
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, notice };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

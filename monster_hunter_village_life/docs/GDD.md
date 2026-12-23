@@ -413,6 +413,16 @@ The pasture is its own screen north of the farm, for large milk animals. Buying 
 
 Proposed, not yet agreed: a second milk animal, such as a goat, in the same pasture.
 
+### 12.10 Village chapters and visitors
+
+*Agreed 2026-12-23.*
+
+The village board posts one project at a time. The player hands in goods and coins, a little at a time if they like, and finishing it opens something new. **Chapter 1, Homestead** (5 Pandan, 6 eggs, 100c) opens the honey grove, which is no longer sold at the shed.
+
+By day, whoever has an order open walks up the road and waits by the crate. They can be talked to, and handed their goods if the player has them.
+
+Planned, not yet built: a kitchen for dishes, monster visits as chapters go on, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
+
 ## 13. Progression
 
 ### Early game

@@ -153,25 +153,22 @@ export const readyOrders = (state: Business): number[] =>
     .sort((a, b) => a.order.dueAt - b.order.dueAt)
     .map(({ index }) => index);
 
+/** Removes goods from stock. The caller has checked there are enough. */
+export function takeStock<S extends Business>(state: S, item: Item, amount: number): S {
+  const left = stockOf(state, item) - amount;
+  if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left } };
+  if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left } };
+  if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };
+  if (item === 'egg') return { ...state, eggs: left };
+  return item === 'milk' ? { ...state, milk: left } : { ...state, fish: left };
+}
+
 export function deliver<S extends Business>(state: S, index: number, now: number): S {
   const order = state.orders[index];
   if (!order || !canDeliver(state, order)) return state;
-  const left = stockOf(state, order.item) - order.quantity;
-  const stock = isCrop(order.item)
-    ? { produce: { ...state.produce, [order.item]: left } }
-    : isHoney(order.item)
-      ? { honey: { ...state.honey, [order.item]: left } }
-      : isOre(order.item)
-      ? { ore: { ...state.ore, [order.item]: left } }
-      : order.item === 'egg'
-        ? { eggs: left }
-        : order.item === 'milk'
-          ? { milk: left }
-          : { fish: left };
   return fillOrders(
     {
-      ...state,
-      ...stock,
+      ...takeStock(state, order.item, order.quantity),
       orders: state.orders.filter((_, i) => i !== index),
       money: state.money + order.reward,
       trust: Math.min(MAX_TRUST, state.trust + 1),

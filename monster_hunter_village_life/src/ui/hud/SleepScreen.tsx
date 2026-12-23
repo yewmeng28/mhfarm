@@ -8,6 +8,7 @@ const TIPS = [
   'Fed hens lay in the morning. Unhappy ones do not.',
   'Cleaning the pen gives you fertiliser.',
   'Check the order due date before you go to sleep.',
+  'The village board says what the village needs next.',
   'Export your save now and then, from the main menu.',
 ];
 

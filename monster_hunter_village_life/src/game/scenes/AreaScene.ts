@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameState, GameStore } from '../../app/gameStore';
-import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt } from '../../app/prompts';
+import { fishingPrompt, henPrompt, hivePrompt, lockedPrompt, mossoaPrompt, orePrompt, placePrompt, plotPrompt, rockfallPrompt, villagerPrompt } from '../../app/prompts';
 import { ROCKS } from '../../content/mine';
 import { FLOWER_IDS } from '../../content/honey';
 import { ORE_IDS } from '../../content/mine';
 import type { ExpansionId } from '../../content/shop';
+import { VILLAGERS } from '../../content/villagers';
 import mineMap from '../../content/mineMap.json';
 import { AREA_HEIGHT, AREA_WIDTH, AREAS, beesFor, bobberAt, exitAt, fishingSpot, HIVE_SPOTS, mineInteractables, mineMapFor, pierCells, rockfallAt, ROCK_SPOTS, type Area, type AreaId, type Edge } from '../../content/areas';
-import { farmPlots, farmTiles, FRAME, plotId, TILE } from '../../content/farmArt';
+import { farmMap, farmPlots, farmTiles, FRAME, PLAYER_FRAME, plotId, TILE } from '../../content/farmArt';
 import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
 import { EGG_SPOTS } from '../../content/farmLife';
 import { cameraFor } from '../../sim/camera';
@@ -16,6 +17,8 @@ import { cast, IDLE, reel, step, type Fishing } from '../../sim/fishing';
 import { nearby } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
 import { cartFootprint, cartPose, roll, type Cart } from '../../sim/rail';
+import { canGive } from '../../sim/village';
+import { hasArrived, ROAD_END, VISIT_SPOT, walk, wantedVisitor, type Visitor } from '../../sim/visitor';
 import type { DevHooks } from '../devHooks';
 import { AreaLife } from '../entities/AreaLife';
 import { Player } from '../entities/Player';
@@ -37,6 +40,8 @@ export class AreaScene extends Phaser.Scene {
   private drawn?: GameState['plots'];
   private eggs: Image[] = [];
   private barriers: { area: ExpansionId; image: Image }[] = [];
+  private notice?: Image;
+  private visitor?: { state: Visitor; sprite: Phaser.GameObjects.Sprite; shadow: Image };
   // Pasture
   private milkSign?: Image;
   // Grove
@@ -84,6 +89,8 @@ export class AreaScene extends Phaser.Scene {
     this.fishing = IDLE;
     this.bobber = undefined;
     this.milkSign = undefined;
+    this.notice = undefined;
+    this.visitor = undefined;
 
     this.add.image(-map.margin, -map.margin, id === 'mine' ? `mine-ground-${this.mineDepth}` : this.area.ground).setOrigin(0);
     for (const { frame, x, y, depth } of farmTiles(map)) {
@@ -174,10 +181,31 @@ export class AreaScene extends Phaser.Scene {
       this.drawCart();
     }
     this.preview?.(Math.min(delta / 1000, 0.1), this.player.position);
+    this.drawVisitor(Math.min(delta / 1000, 0.1));
     // Walking away pulls the line in.
     this.fishing = moveX || moveY ? IDLE : step(this.fishing, seconds);
     this.redraw();
     this.ui.setNear(this.promptHere());
+  }
+
+  private drawVisitor(seconds: number): void {
+    if (!this.visitor) return;
+    const { sprite, shadow } = this.visitor;
+    const before = this.visitor.state;
+    const state = walk(before, seconds, wantedVisitor(this.gameStore.get(), before.who));
+    this.visitor.state = state;
+    const about = state.who !== null;
+    sprite.setVisible(about);
+    shadow.setVisible(about);
+    if (!about) return;
+    const { look } = VILLAGERS[state.who!]!;
+    sprite.x = shadow.x = Math.round(state.x);
+    if (state.x === before.x || state.who !== before.who) {
+      sprite.anims.stop();
+      sprite.setFrame(look * 4 * PLAYER_FRAME.columns);
+    } else {
+      sprite.anims.play(`villager-${look}-${state.x < before.x ? 'left' : 'right'}`, true);
+    }
   }
 
   private drawCart(): void {
@@ -206,6 +234,25 @@ export class AreaScene extends Phaser.Scene {
       { area: 'grove', image: this.add.image(14 * TILE, AREA_HEIGHT - 4, 'barrier').setOrigin(0.5, 1).setDepth(AREA_HEIGHT) },
     ];
     this.eggs = EGG_SPOTS.map(({ x, y }) => this.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
+    const board = farmMap.objects.find((o) => o.key === 'board')!;
+    this.notice = this.add.image(board.x * TILE, board.y * TILE - 32, 'notice').setOrigin(0.5, 1).setDepth(10_000);
+    // Someone who is due is already at the crate when the player gets home.
+    const who = wantedVisitor(this.gameStore.get(), null);
+    this.visitor = {
+      state: { who, x: who ? VISIT_SPOT.x : ROAD_END },
+      sprite: this.add.sprite(ROAD_END, VISIT_SPOT.y, 'villagers', 0).setOrigin(0.5, 1).setDepth(VISIT_SPOT.y),
+      shadow: this.add.image(ROAD_END, VISIT_SPOT.y - 1, 'shadow').setDepth(0.5),
+    };
+    for (const { look } of Object.values(VILLAGERS)) {
+      for (const [facing, row] of [['left', 1], ['right', 2]] as const) {
+        const key = `villager-${look}-${facing}`;
+        const first = (look * 4 + row) * PLAYER_FRAME.columns;
+        if (!this.anims.exists(key)) {
+          this.anims.create({ key, frames: [1, 2, 3, 4].map((step) => ({ key: 'villagers', frame: first + step })), frameRate: 7, repeat: -1 });
+        }
+      }
+    }
+    this.drawVisitor(0);
   }
 
   private createGrove(): void {
@@ -231,6 +278,9 @@ export class AreaScene extends Phaser.Scene {
     if (this.area.id === 'farm') {
       this.eggs.forEach((egg, i) => egg.setVisible(i < state.nestEggs));
       for (const { area, image } of this.barriers) image.setVisible(!state.areas.includes(area));
+      // Hangs over the board while there is something to hand in.
+      const boardY = farmMap.objects.find((o) => o.key === 'board')!.y * TILE;
+      this.notice?.setVisible(canGive(state)).setY(boardY - 30 + Math.round(Math.sin(this.time.now / 300)));
       this.drawPlots(state.plots);
     }
     this.hives.forEach(({ hive, flowers, ready }, i) => {
@@ -289,6 +339,12 @@ export class AreaScene extends Phaser.Scene {
     const beast = this.life.mossoa;
     if (beast && Math.hypot((beast.x - position.x) / 1.6, beast.y - position.y) < 20) return mossoaPrompt(this.gameStore);
     if (this.area.id !== 'farm') return null;
+
+    const visitor = this.visitor?.state;
+    if (visitor && hasArrived(visitor) && Math.hypot(visitor.x - position.x, VISIT_SPOT.y - position.y) < 22) {
+      const who = visitor.who!;
+      return villagerPrompt(this.gameStore, who, (line) => this.ui.show({ id: `chat-${who}`, label: who, message: line }));
+    }
 
     const { areas } = this.gameStore.get();
     const atEast = position.x > AREA_WIDTH - 36 && position.y > 8 * TILE && position.y < 11 * TILE;

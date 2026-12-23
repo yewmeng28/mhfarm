@@ -11,8 +11,9 @@ import * as mining from '../sim/mining';
 import { perOre, ROCKS } from '../content/mine';
 import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
+import * as village from '../sim/village';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, orders.Business, apiary.Apiary, mining.Mine, dairy.Dairy {
+export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, apiary.Apiary, mining.Mine, dairy.Dairy {
   /** How far the pier reaches, 1 to 3. */
   pier: number;
   minutes: number;
@@ -54,6 +55,8 @@ export const newGame = (): GameState =>
       orders: [],
       orderCount: 0,
       trust: 0,
+      chapter: 0,
+      given: {},
     },
     START_MINUTES,
   );
@@ -167,6 +170,7 @@ export function createGameStore() {
 
     strike: (index: number) => act((s) => mining.strike(s, index)),
 
+    give: (gift: village.Gift) => act((s) => village.give(s, gift, s.minutes)),
     deliver: (index: number) => act((s) => orders.deliver(s, index, s.minutes)),
 
     buySeed: (id: CropId) =>
@@ -198,7 +202,7 @@ export function createGameStore() {
     buyExpansion: (id: ExpansionId) =>
       act((s) => {
         const { price, requires } = EXPANSIONS[id];
-        if (s.areas.includes(id) || (requires && !s.areas.includes(requires))) return s;
+        if (price === undefined || s.areas.includes(id) || (requires && !s.areas.includes(requires))) return s;
         return spend(s, price, (paid) => ({ ...paid, areas: [...paid.areas, id] }));
       }),
   };

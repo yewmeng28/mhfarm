@@ -4,10 +4,13 @@ import { ORES, ROCKS, type OreId } from '../content/mine';
 import { CROP_IDS, CROPS } from '../content/crops';
 import { HONEY, type HoneyId } from '../content/honey';
 import { BAITS, EXPANSIONS, type ExpansionId } from '../content/shop';
+import { VILLAGERS } from '../content/villagers';
+import { formatTime, MINUTES_PER_DAY } from '../sim/clock';
 import { SALE_PRICES, type Fishing } from '../sim/fishing';
-import { readyOrders, type Item } from '../sim/orders';
+import { canDeliver, readyOrders, type Item, type Order } from '../sim/orders';
+import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
-import { baitToUse, seedToPlant, type GameStore } from './gameStore';
+import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
 
 export const itemName = (item: Item, quantity: number) =>
   item === 'egg'
@@ -57,7 +60,8 @@ export const rockfallPrompt: Prompt = { id: 'rockfall', label: 'Rockfall: dig de
 /** Shown at the edge of the farm where an expansion has not been bought. */
 export function lockedPrompt(id: ExpansionId): Prompt {
   const { name, price } = EXPANSIONS[id];
-  return { id: `locked-${id}`, label: `${name}: buy it at the shed (${price}c)` };
+  const how = price === undefined ? 'help the village open it (see the board)' : `buy it at the shed (${price}c)`;
+  return { id: `locked-${id}`, label: `${name}: ${how}` };
 }
 
 export function hivePrompt(game: GameStore, index: number, chooseFlowers: () => void): Prompt {
@@ -114,6 +118,43 @@ export function mossoaPrompt(game: GameStore): Prompt {
   return { id, label: `Mossoa ${mood}` };
 }
 
+const dueBy = ({ urgent, dueAt }: Order) =>
+  urgent ? `${formatTime(dueAt).slice(-5)} today` : `day ${Math.ceil(dueAt / MINUTES_PER_DAY)}`;
+
+/** What a villager has to say just now. */
+export function chatLine(state: GameState, who: string): string {
+  const villager = VILLAGERS[who]!;
+  const index = orderFrom(state, who);
+  if (index === null) return villager.thanks;
+  const order = state.orders[index]!;
+  if (canDeliver(state, order)) return villager.ready;
+  const line = villager.asks(`${order.quantity} ${itemName(order.item, order.quantity)}`, dueBy(order));
+  return state.chapter === 0 ? `${line} And have you read the village board? There is word about the honey grove.` : line;
+}
+
+/** `say` puts the villager's words on screen. */
+export function villagerPrompt(game: GameStore, who: string, say: (line: string) => void): Prompt {
+  const state = game.get();
+  const { name, thanks } = VILLAGERS[who]!;
+  const id = `villager-${who}`;
+  const talk = { label: `Talk to ${name}`, act: () => say(chatLine(game.get(), who)) };
+  const index = orderFrom(state, who);
+  const order = index === null ? undefined : state.orders[index]!;
+  if (!order || !canDeliver(state, order)) return { id, ...talk };
+  return {
+    id,
+    label: `Hand over ${order.quantity} ${itemName(order.item, order.quantity)} (${order.reward}c)`,
+    act: () => {
+      // Looked up again: the list may have changed since the button was drawn.
+      const now = orderFrom(game.get(), who);
+      if (now === null || !canDeliver(game.get(), game.get().orders[now]!)) return;
+      game.deliver(now);
+      say(thanks);
+    },
+    alt: talk,
+  };
+}
+
 export function placePrompt(game: GameStore, place: string): Prompt | null {
   const state = game.get();
   switch (place) {
@@ -131,6 +172,8 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
         : { id: place, label: 'The pen is clean' };
     case 'egg':
       return { id: place, label: 'Collect egg', act: () => game.collectEgg() };
+    case 'board':
+      return { id: 'village', label: 'Read the village board', message: 'village' };
     case 'shed':
       return { id: 'shop', label: 'Open the shop', message: 'shop' };
     case 'crate': {

@@ -26,6 +26,9 @@ import honeyReady from '../../assets/sprites/honey-ready.png';
 import shadow from '../../assets/sprites/shadow.png';
 import shadowSmall from '../../assets/sprites/shadow-small.png';
 import shadowWide from '../../assets/sprites/shadow-wide.png';
+import board from '../../assets/sprites/board.png';
+import notice from '../../assets/sprites/notice.png';
+import villagers from '../../assets/sprites/villagers.png';
 import mineGround1 from '../../assets/tilesets/mine-ground-1.png';
 import mineGround2 from '../../assets/tilesets/mine-ground-2.png';
 import mineGround3 from '../../assets/tilesets/mine-ground-3.png';
@@ -46,7 +49,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
+const sprites = { board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -64,6 +67,7 @@ export class BootScene extends Phaser.Scene {
     [mineGround1, mineGround2, mineGround3].forEach((url, i) => this.load.image(`mine-ground-${i + 1}`, url));
     this.load.image('pasture-ground', pastureGround);
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
+    this.load.spritesheet('villagers', villagers, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     for (const [key, url] of Object.entries(sprites)) this.load.image(key, url);
   }

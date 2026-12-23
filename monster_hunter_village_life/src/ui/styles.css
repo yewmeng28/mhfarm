@@ -633,6 +633,10 @@ kbd {
   width: min(360px, 100% - 180px);
 }
 
+.compact .chat .face {
+  zoom: 0.75;
+}
+
 .compact .menu {
   gap: 12px;
   justify-content: safe center;
@@ -688,6 +692,28 @@ button:disabled {
 .dev-index li {
   margin: 8px 0;
   text-align: left;
+}
+
+/* A villager speaking. */
+.message.chat {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.chat .face {
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.shop p {
+  margin: 4px 0;
+  line-height: 1.4;
+}
+
+.shop .done {
+  color: var(--cream);
 }
 
 /* The shed shop. */

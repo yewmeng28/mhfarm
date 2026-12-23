@@ -27,6 +27,7 @@ export const farmInteractables: Interactable[] = [
   // What these three offer depends on the game state: see app/prompts.ts.
   { id: 'feeder', label: 'Feeder', message: '', zones: [around('feeder', 20, 8)] },
   { id: 'compost', label: 'Compost bin', message: '', zones: [around('compost', 16, 8)] },
+  { id: 'board', label: 'Village board', message: '', zones: [around('board', 26, 6)] },
   { id: 'crate', label: 'Order crate', message: '', zones: [around('crate', 16, 10)] },
   {
     id: 'cat',

@@ -12,8 +12,10 @@ import type { Crop } from '../sim/farming';
 import type { Hen } from '../sim/husbandry';
 import type { Rock } from '../sim/mining';
 import type { Order } from '../sim/orders';
+import type { Gift } from '../sim/village';
+import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -90,6 +92,15 @@ function readMossoa(value: unknown): Mossoa {
     throw new SaveError('The save has a damaged pasture.');
   }
   return { happiness: value.happiness, fed: value.fed, brushed: value.brushed, milkReady: value.milkReady };
+}
+
+const GIFTS: readonly Gift[] = [...CROP_IDS, ...HONEY_IDS, ...ORE_IDS, 'egg', 'milk', 'fish', 'coins'];
+
+function readGiven(value: unknown): Partial<Record<Gift, number>> {
+  if (!isRecord(value) || !Object.entries(value).every(([key, count]) => oneOf(GIFTS, key) && isCount(count))) {
+    throw new SaveError('The save has a damaged village project.');
+  }
+  return { ...(value as Partial<Record<Gift, number>>) };
 }
 
 function readHives(value: unknown): Hive[] {
@@ -216,10 +227,18 @@ function toVersion7(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 8 added the pasture and its Mossoa. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion8(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion7(raw);
   if (next.version !== 7) return next;
-  return { ...next, mossoa: newGame().mossoa, milk: 0, version: SAVE_VERSION };
+  return { ...next, mossoa: newGame().mossoa, milk: 0, version: 8 };
+}
+
+/** Version 9 added the village's chapters. A grove already bought counts as the first one done. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion8(raw);
+  if (next.version !== 8) return next;
+  const chapter = Array.isArray(next.areas) && next.areas.includes('grove') ? 1 : 0;
+  return { ...next, chapter, given: {}, version: SAVE_VERSION };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -242,6 +261,7 @@ export function parseSave(text: string): SaveData {
     !isCount(fertiliser) || !isCount(eggs) || !isCount(raw.milk) || !isCount(money) || !isCount(orderCount) || !isCount(fish) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
+    !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
     typeof fedToday !== 'boolean' || typeof penDirty !== 'boolean' ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
@@ -275,6 +295,8 @@ export function parseSave(text: string): SaveData {
     orders: readOrders(raw.orders),
     orderCount,
     trust,
+    chapter: raw.chapter,
+    given: readGiven(raw.given),
     fish,
     honey: readCounts(HONEY_IDS, honey),
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
