@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { perCrop } from '../content/crops';
 import { perHoney } from '../content/honey';
+import { perFine } from '../content/fine';
 import { perOre } from '../content/mine';
 import { clean, collectEgg, feed, newDay, pet, type CoopState } from './husbandry';
 import { deliver, expire, fillOrders, readyOrders, type Business } from './orders';
@@ -16,7 +17,7 @@ const coop: CoopState = {
 const none = perCrop(() => 0);
 const shop: Business = {
   milk: 0, orders: [], orderCount: 0, trust: 0, money: 0, market: null, produce: none, seeds: { ...none, herb: 8 },
-  eggs: 0, dishes: { custard: 0, honeycake: 0, bluemilk: 0, sambal: 0 }, creel: { Snakehead: 0, Catfish: 0 }, honey: perHoney(() => 0), fine: perHoney(() => 0), tengguliHelps: false, flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
+  eggs: 0, dishes: { custard: 0, honeycake: 0, bluemilk: 0, sambal: 0 }, creel: { Snakehead: 0, Catfish: 0 }, honey: perHoney(() => 0), fine: perFine(() => 0), tengguliHelps: false, nawabulanHelps: false, flowersTried: [], ore: perOre(() => 0), mineDepth: 1, fertiliser: 0, areas: [], discovered: ['herb'],
 };
 
 describe('hen care', () => {

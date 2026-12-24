@@ -86,7 +86,7 @@ describe('saving', () => {
   it('brings a version 1 save up to date, keeping its crops', () => {
     const old = '{"version":1,"savedAt":0,"minutes":3000,"seeds":5,"produce":2,"plots":{"3,11":{"stage":2,"watered":false,"progress":0}}}';
     const save = parseSave(old);
-    expect(save).toMatchObject({ version: 15, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
+    expect(save).toMatchObject({ version: 16, seeds: { herb: 5 }, produce: { herb: 2 }, fertiliser: 2, trust: 0 });
     expect(save.plots['3,11']?.stage).toBe(2);
     expect(save.hens).toHaveLength(4);
     expect(save.orders[0]!.dueAt).toBeGreaterThan(3000);
@@ -116,7 +116,7 @@ describe('saving', () => {
   it('brings a version 2 save up to date, keeping its progress', () => {
     const { honey: _honey, hives: _hives, orders: _orders, ...old } = beforeShop();
     const save = parseSave(JSON.stringify({ ...old, version: 2, savedAt: 0, money: 777 }));
-    expect(save).toMatchObject({ version: 15, money: 777, creel: { Snakehead: 0 }, honey: { wild: 0 }, areas: [] });
+    expect(save).toMatchObject({ version: 16, money: 777, creel: { Snakehead: 0 }, honey: { wild: 0 }, areas: [] });
     expect(save.hives).toHaveLength(2);
   });
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createGameStore, newGame, type GameState } from '../app/gameStore';
 import type { Crop } from './farming';
+import { CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { HONEY, perHoney } from '../content/honey';
+import { perFine } from '../content/fine';
 import { BEDS_PER_ROUND, FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { FINE_PAY, HELPER_JARS } from '../content/tengguli';
 import { parseSave, serialize } from '../persistence/saveData';
@@ -72,7 +74,7 @@ describe('gathering', () => {
 });
 
 describe('fine honey', () => {
-  const stock = (fine: number): GameState => ({ ...helped(), honey: perHoney(() => 6), fine: perHoney(() => fine), orders: [] });
+  const stock = (fine: number): GameState => ({ ...helped(), honey: perHoney(() => 6), fine: perFine(() => fine), orders: [] });
 
   it('is asked for by one special request at a time, at double pay', () => {
     const { orders } = fillOrders(stock(0), at(visiting, 6));
@@ -85,7 +87,7 @@ describe('fine honey', () => {
   it('is the only thing that fills one', () => {
     const state = fillOrders(stock(1), at(visiting, 6));
     expect(canDeliver(state, state.orders[0]!)).toBe(false);
-    const enough = { ...state, fine: perHoney(() => 3) };
+    const enough = { ...state, fine: perFine(() => 3) };
     const after = deliver(enough, 0);
     expect([after.honey.wild, after.fine.wild]).toEqual([4, 1]);
   });
@@ -104,7 +106,7 @@ describe('fine honey', () => {
 
 describe('saves', () => {
   it('keep the helper and the special request', () => {
-    const state = fillOrders({ ...helped(), honeyByHand: 41, honey: perHoney(() => 3), fine: perHoney(() => 1), orders: [] }, at(visiting, 6));
+    const state = fillOrders({ ...helped(), honeyByHand: 41, honey: perHoney(() => 3), produce: perCrop(() => 3), fine: perFine(() => 1), orders: [] }, at(visiting, 6));
     expect(parseSave(serialize(state, 0))).toMatchObject({ tengguliHelps: true, honeyByHand: 41, fine: state.fine, orders: state.orders });
   });
 
@@ -179,5 +181,55 @@ describe('the serpent’s friendship', () => {
     delete old.bedsByHand;
     delete old.watering;
     expect(parseSave(JSON.stringify({ ...old, version: 14 }))).toMatchObject({ nawabulanCalmed: false, bedsByHand: 0, watering: { day: 0, beds: 0 } });
+  });
+});
+
+describe('fine crops', () => {
+  const day = Array.from({ length: 100 }, (_, i) => i + 2).find((d) => nawabulanAbout(d) && weatherOn(d) === 'sunny')!;
+  const [mine, theirs] = [farmPlots[0]!.id, farmPlots[1]!.id];
+  const sprout: Crop = { kind: 'herb', stage: 1, watered: false, progress: 0 };
+  const helped = (): GameState => ({ ...newGame(), areas: ['stream'], nawabulanCalmed: true, nawabulanHelps: true, plots: { [mine]: sprout, [theirs]: sprout }, minutes: at(day, 8) });
+  const round = (state: GameState) => wateringRounds(state, at(day, 9) - 1, at(day, 9));
+  const ripe = (by?: Crop['by']): Crop => ({ ...sprout, stage: 3, ...(by ? { by } : {}) });
+
+  it('go to whoever watered the bed first', () => {
+    const game = createGameStore();
+    game.load(helped());
+    game.water(mine);
+    const after = round(game.get());
+    expect([after.plots[mine]!.by, after.plots[theirs]!.by]).toEqual(['hand', 'helper']);
+  });
+
+  it('are left alone by the serpent when the bed dries again', () => {
+    const state = helped();
+    const after = round({ ...state, plots: { [mine]: { ...sprout, by: 'hand' }, [theirs]: { ...sprout, by: 'helper' } } });
+    expect([after.plots[mine]!.watered, after.plots[theirs]!.watered]).toEqual([false, true]);
+  });
+
+  it('come from every bed the serpent has not tended', () => {
+    const game = createGameStore();
+    for (const [by, fine] of [['hand', 1], [undefined, 1], ['helper', 0]] as const) {
+      game.load({ ...helped(), plots: { [mine]: ripe(by) }, produce: { herb: 0, clearleaf: 0, emberleaf: 0 }, fine: perFine(() => 0) });
+      game.harvest(mine);
+      expect([game.get().produce.herb, game.get().fine.herb]).toEqual([1, fine]);
+    }
+  });
+
+  it('are asked for once the serpent is helping, by someone who pays double', () => {
+    const state = fillOrders<GameState>({ ...helped(), orders: [] }, at(day, 6));
+    const [special] = state.orders;
+    expect(state.orders.filter((order) => order.fine)).toHaveLength(1);
+    expect(special).toMatchObject({ client: 'the village cook', item: 'herb', reward: CROPS.herb.orderPrice * 2 * FINE_PAY });
+    expect(canDeliver({ ...state, produce: perCrop(() => 5) }, special!)).toBe(false);
+    const paid = deliver({ ...state, produce: perCrop(() => 5), fine: perFine(() => 2) }, 0);
+    expect([paid.produce.herb, paid.fine.herb]).toEqual([3, 0]);
+  });
+
+  it('are kept by saves, and crops already in stock count as fine', () => {
+    const state: GameState = { ...helped(), plots: { [mine]: { ...sprout, by: 'hand' } }, produce: perCrop(() => 4), fine: perFine((id) => (id === 'herb' ? 3 : 0)) };
+    expect(parseSave(serialize(state, 0))).toMatchObject({ plots: state.plots, fine: state.fine });
+    const old = JSON.parse(serialize(state, 0));
+    old.fine = perHoney(() => 0);
+    expect(parseSave(JSON.stringify({ ...old, version: 15 }))).toMatchObject({ fine: { herb: 4, emberleaf: 4, wild: 0 } });
   });
 });

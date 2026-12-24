@@ -3,6 +3,7 @@ import { CROP_IDS, CROPS, perCrop, STARTING_SEEDS, type CropId } from '../conten
 import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/shop';
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
+import { perFine } from '../content/fine';
 import { perDish, type DishId } from '../content/recipes';
 import { FRIENDLY_FISH } from '../content/nawabulan';
 import { FRIENDLY_BEES } from '../content/tengguli';
@@ -58,7 +59,7 @@ export const newGame = (): GameState =>
       tengguliCalmed: false,
       tengguliHelps: false,
       honeyByHand: 0,
-      fine: perHoney(() => 0),
+      fine: perFine(() => 0),
       haul: { day: 0, jars: 0 },
       nawabulanCalmed: false,
       nawabulanHelps: false,
@@ -164,7 +165,7 @@ export function createGameStore() {
       }),
     water: (plot: string) => act((s) => helper.waterByHand(s, plot)),
     fertilise: (plot: string) => act((s) => farming.fertilise(s, plot)),
-    harvest: (plot: string) => act((s) => farming.harvest(s, plot)),
+    harvest: (plot: string) => act((s) => helper.harvestByHand(s, plot)),
     changeSeed: () =>
       act((s) => {
         const stocked = CROP_IDS.filter((id) => s.seeds[id] > 0);

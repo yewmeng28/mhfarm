@@ -39,7 +39,7 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
     {
       title: 'Crops',
       entries: CROP_IDS.filter((id) => state.discovered.includes(id)).flatMap((id) => [
-        { icon: id, name: CROPS[id].name, count: state.produce[id] },
+        { icon: id, name: CROPS[id].name, count: state.nawabulanHelps && state.fine[id] > 0 ? `${state.produce[id]} (${state.fine[id]} fine)` : state.produce[id] },
         { icon: 'seed' as const, name: `${CROPS[id].name} seed`, count: state.seeds[id] },
       ]),
     },

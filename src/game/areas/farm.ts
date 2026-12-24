@@ -97,7 +97,10 @@ export class FarmView extends AreaView {
     const sent = nawabulanHelps && bedsByHand === this.byHand && weatherOn(dayOf(minutes)) !== 'rain';
     this.byHand = bedsByHand;
     for (const [id, { wet, crop }] of this.plots) {
-      if (sent && plots[id]?.watered && before?.[id] && !before[id].watered) this.splash(wet.x, wet.y);
+      if (sent && plots[id]?.watered && plots[id].by === 'helper' && before?.[id] && !before[id].watered) this.splash(wet.x, wet.y);
+      // Its water leaves the soil with a blue cast, so its beds can be told apart.
+      if (plots[id]?.by === 'helper') wet.setTint(0x8fb8ff);
+      else wet.clearTint();
       const planted = plots[id];
       wet.setVisible(planted?.watered ?? false);
       crop.setVisible(planted !== undefined);

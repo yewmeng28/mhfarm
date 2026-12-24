@@ -3,6 +3,7 @@ import { newGame, type GameState } from '../app/gameStore';
 import { CROP_IDS, CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
+import { perFine } from '../content/fine';
 import type { AreaId } from '../content/areas';
 import { HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
@@ -36,7 +37,7 @@ const stocked = (): GameState => ({
   dishes: { custard: 2, honeycake: 3, bluemilk: 1, sambal: 1 },
   fishLog: { Snakehead: { caught: 9, best: 48, day: 2 }, Catfish: { caught: 5, best: 41, day: 2 }, 'Golden Carp': { caught: 1, best: 67, day: 3 } },
   honey: perHoney(() => 6),
-  fine: perHoney(() => 4),
+  fine: perFine(() => 4),
   flowersTried: [...FLOWER_IDS],
 });
 
@@ -79,8 +80,8 @@ export const SCENARIOS: Scenario[] = [
     id: 'waterer',
     title: 'Nawabulan watering the beds from afar',
     area: 'farm',
-    // A moment before its first round of the day.
-    state: () => ({ ...ripe(), nawabulanCalmed: true, nawabulanHelps: true, minutes: 9 * 60 + 25 }),
+    // A moment before its first round of the day, with a special request waiting.
+    state: () => fillOrders({ ...ripe(), nawabulanCalmed: true, nawabulanHelps: true, minutes: 9 * 60 + 25, orders: [] }, 9 * 60),
   },
   { id: 'orders', title: 'Stock ready to deliver at the crate', area: 'farm', state: stocked },
   { id: 'harvest', title: 'Crops at every stage and eggs to collect', area: 'farm', state: ripe },

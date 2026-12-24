@@ -9,6 +9,8 @@ export interface Crop {
   watered: boolean;
   /** Game minutes grown towards the next stage. */
   progress: number;
+  /** Who watered it first, and so keeps it until harvest. Rain claims nothing. */
+  by?: 'hand' | 'helper';
 }
 
 export interface FarmState {

@@ -1,17 +1,17 @@
 /**
  * Befriended monsters as helpers. Each learns a chore by watching the player, then does it on the
- * days it visits: Tengguli gathers honey, Nawabulan waters the beds. What the player gathers
- * themselves is "fine". No Phaser imports.
+ * days it visits: Tengguli gathers honey, Nawabulan waters the beds. What the player gathers or
+ * grows without them is "fine". No Phaser imports.
  */
 import { HELPER_FROM, HELPER_MINUTES } from '../content/balance';
 import { CROPS } from '../content/crops';
-import type { HoneyId } from '../content/honey';
+import type { FineId } from '../content/fine';
 import { BEDS_PER_ROUND, HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
 import { collectHoney, type Apiary } from './apiary';
 import { MINUTES_PER_DAY } from './clock';
 import { dayOf, nawabulanAbout, tengguliAbout, weatherOn } from './daily';
-import { water, type FarmState } from './farming';
+import { harvest, water, type FarmState } from './farming';
 import { isVisitingHour } from './visitor';
 
 export interface Helped extends Apiary {
@@ -21,8 +21,8 @@ export interface Helped extends Apiary {
   tengguliHelps: boolean;
   /** Jars the player has collected themselves. */
   honeyByHand: number;
-  /** How much of each honey in stock the player gathered. */
-  fine: Readonly<Record<HoneyId, number>>;
+  /** How much of each good in stock is the player's own work. */
+  fine: Readonly<Record<FineId, number>>;
   /** What Tengguli brought in on the last day it worked. */
   haul: { day: number; jars: number };
 }
@@ -34,6 +34,7 @@ export interface Watered extends FarmState {
   bedsByHand: number;
   /** How many Nawabulan watered on the last day it worked. */
   watering: { day: number; beds: number };
+  fine: Readonly<Record<FineId, number>>;
 }
 
 /** Each has seen enough of the player's work to take it on. */
@@ -75,15 +76,33 @@ export function helperRounds<S extends Helped>(state: S, from: number, to: numbe
   return next;
 }
 
+/** Watering a bed nobody has claimed makes it the player's: Nawabulan leaves it alone. */
 export function waterByHand<S extends Watered>(state: S, plot: string): S {
   const next = water(state, plot);
-  return next === state ? state : { ...next, bedsByHand: next.bedsByHand + 1 };
+  if (next === state) return state;
+  const crop = next.plots[plot]!;
+  return { ...next, bedsByHand: next.bedsByHand + 1, plots: { ...next.plots, [plot]: { ...crop, by: crop.by ?? 'hand' } } };
 }
 
+/** A bed Nawabulan has tended gives ordinary crops; any other gives fine ones. */
+export function harvestByHand<S extends Watered>(state: S, plot: string): S {
+  const next = harvest(state, plot);
+  const crop = state.plots[plot];
+  if (next === state || !crop || crop.by === 'helper') return next;
+  const { produce } = CROPS[crop.kind].yield;
+  return { ...next, fine: { ...next.fine, [crop.kind]: next.fine[crop.kind] + produce } };
+}
+
+/** Dry, still growing, and not the player's. */
 const dry = (state: Watered) =>
   Object.entries(state.plots)
-    .filter(([, crop]) => !crop.watered && crop.stage < CROPS[crop.kind].stages)
+    .filter(([, crop]) => !crop.watered && crop.by !== 'hand' && crop.stage < CROPS[crop.kind].stages)
     .map(([id]) => id);
+
+const tend = <S extends Watered>(state: S, plot: string): S => {
+  const next = water(state, plot);
+  return { ...next, plots: { ...next.plots, [plot]: { ...next.plots[plot]!, by: 'helper' } } };
+};
 
 /** A few dry beds at each of Nawabulan's rounds. Rain needs no help. */
 export function wateringRounds<S extends Watered>(state: S, from: number, to: number): S {
@@ -95,7 +114,7 @@ export function wateringRounds<S extends Watered>(state: S, from: number, to: nu
     const beds = dry(next).slice(0, BEDS_PER_ROUND);
     if (beds.length === 0) continue;
     const before = next.watering.day === day ? next.watering.beds : 0;
-    next = { ...beds.reduce(water, next), watering: { day, beds: before + beds.length } };
+    next = { ...beds.reduce<S>(tend, next), watering: { day, beds: before + beds.length } };
   }
   return next;
 }

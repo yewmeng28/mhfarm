@@ -108,12 +108,17 @@ export function plotPrompt(game: GameStore, plot: string): Prompt {
     };
   }
   const { name, stages } = CROPS[crop.kind];
-  if (crop.stage >= stages) return { id: plot, label: `Harvest ${name}`, act: () => game.harvest(plot) };
+  // Whose bed it is only matters once there is a second gardener.
+  const graded = state.nawabulanHelps;
+  if (crop.stage >= stages) {
+    return { id: plot, label: `Harvest ${graded && crop.by !== 'helper' ? 'fine ' : ''}${name}`, act: () => game.harvest(plot) };
+  }
+  const tended = !graded || !crop.by ? '' : crop.by === 'hand' ? ' · your bed' : ' · Nawabulan’s bed';
 
   const alt = fertiliser > 0 ? { label: 'Fertilise', act: () => game.fertilise(plot) } : undefined;
   return crop.watered
-    ? { id: plot, label: `${name} is growing`, alt }
-    : { id: plot, label: `Water ${name}`, act: () => game.water(plot), alt };
+    ? { id: plot, label: `${name} is growing${tended}`, alt }
+    : { id: plot, label: `Water ${name}${tended}`, act: () => game.water(plot), alt };
 }
 
 export function henPrompt(game: GameStore, index: number): Prompt {
@@ -173,7 +178,7 @@ export function tengguliPrompt(game: GameStore, say: (line: string) => void): Pr
 export const NAWABULAN_CALMED =
   'Nawabulan swallows the fish whole, chilli and all, and blinks slowly. It will herd a few more fish your way each day.';
 export const NAWABULAN_HELPS =
-  'Nawabulan weighs the fish, and then you, and dips its head. On the days it visits, it will send water to your beds from nine.';
+  'Nawabulan weighs the fish, and then you, and dips its head. On the days it visits, it will send water to your beds from nine. Any bed you water first it leaves to you, and what grows there is finer.';
 
 /** `say` puts a line on screen. */
 export function nawabulanPrompt(game: GameStore, say: (line: string) => void): Prompt {
@@ -209,7 +214,8 @@ export function chatLine(state: GameState, who: string): string {
   if (index === null) return villager.thanks;
   const order = state.orders[index]!;
   if (canDeliver(state, order)) return villager.ready;
-  const line = villager.asks(order.fine ? `${orderGoods(order)}, gathered by your own hand,` : orderGoods(order), dueBy(order));
+  const own = order.item in HONEY ? 'gathered' : 'grown';
+  const line = villager.asks(order.fine ? `${orderGoods(order)}, ${own} by your own hand,` : orderGoods(order), dueBy(order));
   return state.chapter === 0 ? `${line} And have you read the village board? There is word about the honey grove.` : line;
 }
 

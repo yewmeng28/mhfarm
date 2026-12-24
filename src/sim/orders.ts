@@ -4,6 +4,7 @@
  */
 import { FERTILISER_PRICE, MAX_ORDERS, MAX_TRUST, PRICES, TRUST_TIERS, URGENT_MINUTES } from '../content/balance';
 import { CROPS, CROP_IDS, type CropId } from '../content/crops';
+import type { FineId } from '../content/fine';
 import { COMMON_FISH, type Creel } from '../content/fish';
 import { HONEY, HONEY_IDS, type FlowerId, type HoneyId } from '../content/honey';
 import { ORE_IDS, ORES, type OreId } from '../content/mine';
@@ -29,7 +30,7 @@ export interface Order {
   dueAt: number;
   reward: number;
   urgent: boolean;
-  /** A special request: only honey the player gathered will do. */
+  /** A special request: only goods of the player's own work will do. */
   fine?: true;
 }
 
@@ -49,10 +50,11 @@ export interface Business {
   /** Common fish on hand, by kind. */
   creel: Creel;
   honey: Readonly<Record<HoneyId, number>>;
-  /** How much of each the player gathered. */
-  fine: Readonly<Record<HoneyId, number>>;
-  /** With a helper gathering, there is a call for the player's own. */
+  /** How much of each crop and honey is the player's own work. */
+  fine: Readonly<Record<FineId, number>>;
+  /** With a helper at work, there is a call for the player's own. */
   tengguliHelps: boolean;
+  nawabulanHelps: boolean;
   flowersTried: readonly FlowerId[];
   fertiliser: number;
   /** Expansions bought. */
@@ -145,22 +147,30 @@ function newOrder(state: Business, now: number): { order: Order; count: number }
   return { order, count: position + 1 };
 }
 
-/** One at a time, once there is a helper: someone who will pay well for what the player gathered. */
+/** Who pays well for each of the player's own goods. */
+const CONNOISSEUR: Record<FineId, string> = {
+  herb: 'the village cook', clearleaf: 'the healer', emberleaf: 'the smith',
+  wild: 'the sweet seller', jasmine: 'the sweet seller', hibiscus: 'the sweet seller', torch: 'the sweet seller',
+};
+
+/** One at a time: someone who will pay well for what a helper had no hand in. */
 function specialOrder(state: Business, now: number): { order: Order; count: number } | null {
-  if (!state.tengguliHelps || state.orders.some((order) => order.fine)) return null;
-  const tier = tierFor(state.trust);
-  const kinds = HONEY_IDS.filter((id) => canProduce(state, id));
+  if (state.orders.some((order) => order.fine)) return null;
+  // Only goods a helper could have made otherwise.
+  const helped: FineId[] = [...(state.nawabulanHelps ? CROP_IDS : []), ...(state.tengguliHelps ? HONEY_IDS : [])];
+  const kinds = helped.filter((id) => canProduce(state, id));
   const item = kinds[state.orderCount % kinds.length];
   if (!item) return null;
+  const tier = tierFor(state.trust);
   const quantity = 2 + tier.extra;
   const order: Order = {
-    client: 'the sweet seller',
+    client: CONNOISSEUR[item],
     item,
     quantity,
     urgent: false,
     fine: true,
-    dueAt: (Math.floor(now / MINUTES_PER_DAY) + 4) * MINUTES_PER_DAY,
-    reward: Math.round(HONEY[item].orderPrice * quantity * tier.rate) * FINE_PAY,
+    dueAt: (Math.floor(now / MINUTES_PER_DAY) + 5) * MINUTES_PER_DAY,
+    reward: Math.round(priceOf(item) * quantity * tier.rate) * FINE_PAY,
   };
   return { order, count: state.orderCount + 1 };
 }
@@ -189,7 +199,7 @@ export const payFor = (state: Business, order: Order) => order.reward * (order.i
 
 /** Stock that counts towards an order. */
 export const heldFor = (state: Business, order: Order): number =>
-  order.fine ? state.fine[order.item as HoneyId] : stockOf(state, order.item);
+  order.fine ? state.fine[order.item as FineId] : stockOf(state, order.item);
 
 export const canDeliver = (state: Business, order: Order) => heldFor(state, order) >= order.quantity;
 
@@ -205,9 +215,10 @@ export const readyOrders = (state: Business): number[] =>
 export function takeStock<S extends Business>(state: S, item: Item, amount: number): S {
   const left = stockOf(state, item) - amount;
   if (isDish(item)) return { ...state, dishes: { ...state.dishes, [item]: left } };
-  if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left } };
-  // Ordinary jars are used up first, so the fine ones are kept for whoever asks for them.
-  if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left }, fine: { ...state.fine, [item]: Math.min(state.fine[item], left) } };
+  // Ordinary goods are used up first, so the fine ones are kept for whoever asks for them.
+  const keep = (id: FineId) => ({ ...state.fine, [id]: Math.min(state.fine[id], left) });
+  if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left }, fine: keep(item) };
+  if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left }, fine: keep(item) };
   if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };
   if (item === 'egg') return { ...state, eggs: left };
   if (item === 'milk') return { ...state, milk: left };
@@ -221,10 +232,10 @@ export function deliver<S extends Business>(state: S, index: number): S {
   const order = state.orders[index];
   if (!order || !canDeliver(state, order)) return state;
   const taken = takeStock(state, order.item, order.quantity);
-  const item = order.item as HoneyId;
+  const item = order.item as FineId;
   return {
     ...taken,
-    // A special request is filled from the fine jars.
+    // A special request is filled from the fine goods.
     ...(order.fine ? { fine: { ...state.fine, [item]: state.fine[item] - order.quantity } } : {}),
     orders: state.orders.filter((_, i) => i !== index),
     money: state.money + payFor(state, order),
