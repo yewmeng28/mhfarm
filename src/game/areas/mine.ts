@@ -1,13 +1,16 @@
-/** The dig: rocks that break down, the fall that bars the way deeper, and the ore cart. */
+/** The dig: rocks that break down, the fall that bars the way deeper, the ore cart and Lomborong. */
 import type Phaser from 'phaser';
 import type { Prompt } from '../../app/farmUiStore';
 import type { GameState } from '../../app/gameStore';
-import { orePrompt, rockfallPrompt } from '../../app/prompts';
+import { lomborongPrompt, orePrompt, rockfallPrompt } from '../../app/prompts';
 import { mineInteractables, mineMapFor, rockfallAt, ROCK_SPOTS, type AreaMap } from '../../content/areas';
 import { ORE_HITS } from '../../content/balance';
 import { ORE_IDS, ROCKS } from '../../content/mine';
 import type { Interactable } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
+import { diggingWorks, nextSeam } from '../../sim/helper';
+import { Beast, type Job } from '../entities/Beast';
+import { LOMBORONG_KIND } from '../entities/beasts';
 import { OreCart } from '../entities/OreCart';
 import { AreaView, type AreaContext, type Frame } from './view';
 
@@ -18,6 +21,7 @@ export class MineView extends AreaView {
   /** Blows each rock had when last drawn, to tell when another lands. */
   private struck: number[];
   private cart!: OreCart;
+  private lomborong!: Beast;
 
   constructor(context: AreaContext, area: ConstructorParameters<typeof AreaView>[1]) {
     super(context, area);
@@ -41,6 +45,16 @@ export class MineView extends AreaView {
     const fall = rockfallAt(this.depth);
     if (fall) scene.add.image(fall.x, fall.y, 'ore', 10).setOrigin(0.5, 1).setDepth(fall.y);
     this.cart = new OreCart(scene);
+    this.lomborong = new Beast(scene, this.context.game, LOMBORONG_KIND, () => this.readySeam());
+  }
+
+  /** A helping Lomborong stands just east of the next rock, its claws reaching it. */
+  private readySeam(): Job | null {
+    const state = this.context.game.get();
+    const index = diggingWorks(state, state.minutes) ? nextSeam(state) : -1;
+    if (index < 0) return null;
+    const { x, y } = ROCK_SPOTS[index]!;
+    return { stand: { x: x + 44, y: y + 4 }, face: { x, y } };
   }
 
   solids(): Rect[] {
@@ -51,6 +65,7 @@ export class MineView extends AreaView {
 
   update({ step }: Frame): void {
     this.cart.update(step, this.context.player().position);
+    this.lomborong.update(step, this.context.player().position);
   }
 
   redraw(state: GameState): void {
@@ -92,5 +107,11 @@ export class MineView extends AreaView {
   place(item: Interactable): Prompt | null {
     if (item.id === 'rockfall') return rockfallPrompt;
     return item.id.startsWith('rock-') ? orePrompt(this.context.game, Number(item.id.slice(5))) : null;
+  }
+
+  nearby(at: Point): Prompt | null {
+    const { game, ui } = this.context;
+    if (!this.lomborong.within(at)) return null;
+    return lomborongPrompt(game, (line) => ui.show({ id: 'lomborong-gift', label: 'Lomborong', message: line }));
   }
 }

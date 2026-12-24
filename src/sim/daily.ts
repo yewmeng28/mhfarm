@@ -5,6 +5,8 @@
 import { FISH_PER_DAY, RAIN_FISH } from '../content/balance';
 import { FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
+import { HELPER_ORE } from '../content/lomborong';
+import { HELPER_MILKINGS } from '../content/tingulir';
 import { FESTIVALS } from '../content/festival';
 import { festivalOn } from './festivalDays';
 import { MINUTES_PER_DAY, START_MINUTES } from './clock';
@@ -36,6 +38,9 @@ export const tengguliAbout = (day: number) => newsOn(day) === 'sighting' || chan
 
 /** The serpent keeps its own, apart from Tengguli's. */
 export const nawabulanAbout = (day: number) => chance(day, 5) < 0.45;
+
+export const tingulirAbout = (day: number) => chance(day, 11) < 0.45;
+export const lomborongAbout = (day: number) => chance(day, 12) < 0.45;
 
 /** What a market day can ask for: only things the player is able to make. */
 const GOODS: Item[] = ['herb', 'egg', 'clearleaf', 'emberleaf', 'wild', 'fish', 'milk', 'tin', 'custard', 'honeycake'];
@@ -71,6 +76,14 @@ export function headlines(
     bedsByHand: number;
     watering: { day: number; beds: number };
     festivalsFrom: number;
+    tingulirCalmed: boolean;
+    tingulirHelps: boolean;
+    milkByHand: number;
+    milked: { day: number; milk: number };
+    lomborongCalmed: boolean;
+    lomborongHelps: boolean;
+    oreByHand: number;
+    dug: { day: number; ore: number };
   },
   itemLabel: (item: Item) => string,
 ): string[] {
@@ -105,6 +118,23 @@ export function headlines(
   if (watering.day === day - 1 && watering.beds > 0) lines.push(`Nawabulan watered ${watering.beds} ${watering.beds === 1 ? 'bed' : 'beds'} for you yesterday.`);
   if (state.nawabulanCalmed && !state.nawabulanHelps && state.bedsByHand >= HELPER_BEDS) {
     lines.push('Nawabulan has been watching you water the beds. More chilli fish might win a helper.');
+  }
+
+  // The pasture's and the mine's own visitors, with word of them some of the days they are about.
+  if (state.areas.includes('pasture') && !state.tingulirCalmed && tingulirAbout(day) && chance(day, 13) < 0.5) {
+    lines.push('The Mossoa were restless: something with twisting horns was at the fence. It eyed anything blue.');
+  }
+  if (state.areas.includes('mine') && !state.lomborongCalmed && lomborongAbout(day) && chance(day, 14) < 0.5) {
+    lines.push('Scratching was heard down the old mine. Whatever it is left claw marks, and sniffed at a sweet-smelling cloth.');
+  }
+  const { milked, dug } = state;
+  if (milked.day === day - 1 && milked.milk > 0) lines.push(`Tingulir milked ${milked.milk} for you yesterday.`);
+  if (dug.day === day - 1 && dug.ore > 0) lines.push(`Lomborong dug out ${dug.ore} ore for you yesterday.`);
+  if (state.tingulirCalmed && !state.tingulirHelps && state.milkByHand >= HELPER_MILKINGS) {
+    lines.push('Tingulir has been watching you at the milking. More blue pea milk might win a helper.');
+  }
+  if (state.lomborongCalmed && !state.lomborongHelps && state.oreByHand >= HELPER_ORE) {
+    lines.push('Lomborong has been watching you swing the pick. Another pandan custard might win a helper.');
   }
   return lines;
 }

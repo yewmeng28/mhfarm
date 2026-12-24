@@ -10,7 +10,6 @@ import type { AreaId } from '../../src/content/areas';
 import { PLAYER_FRAME } from '../../src/content/farmArt';
 import { FRAME } from '../../src/content/nawabulan';
 import { ANIMAL_SHEETS } from '../../src/content/spriteSheets';
-import { TENGGULI } from '../../src/content/tengguli';
 import { RAIN_STREAKS } from '../../src/content/water';
 import { SCENARIOS } from '../../src/dev/scenarios';
 import { openArea, seeded, type Drawn } from '../../src/game/scenes/sceneHarness';
@@ -61,12 +60,14 @@ const SHEETS: Record<string, { frameWidth: number; frameHeight: number }> = {
   farmer: { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   'farmer-rain': { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   villagers: { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
-  tengguli: TENGGULI.frame,
+  tengguli: FRAME,
+  lomborong: FRAME,
+  tingulir: FRAME,
   'nawabulan-swim': FRAME,
   'nawabulan-land': FRAME,
 };
 
-const isMonster = (key: string) => key === 'tengguli' || key.startsWith('nawabulan-');
+const isMonster = (key: string) => ['tengguli', 'lomborong', 'tingulir'].includes(key) || key.startsWith('nawabulan-');
 const fileFor = (key: string) =>
   key.includes('-ground') || key === 'farm-tiles' ? `tilesets/${key}.png` : isMonster(key) ? `monsters/${key}.png` : `sprites/${key}.png`;
 

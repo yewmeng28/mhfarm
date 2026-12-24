@@ -5,11 +5,14 @@ import { CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { HONEY, perHoney } from '../content/honey';
 import { perFine } from '../content/fine';
+import { HELPER_ORE } from '../content/lomborong';
+import { perOre } from '../content/mine';
+import { HELPER_MILKINGS } from '../content/tingulir';
 import { BEDS_PER_ROUND, FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { FINE_PAY, HELPER_JARS } from '../content/tengguli';
 import { parseSave, serialize } from '../persistence/saveData';
-import { dayOf, fishFor, headlines, nawabulanAbout, tengguliAbout, weatherOn } from './daily';
-import { collectByHand, helperRounds, readyToHelp, wateringRounds } from './helper';
+import { dayOf, fishFor, headlines, lomborongAbout, nawabulanAbout, tengguliAbout, tingulirAbout, weatherOn } from './daily';
+import { collectByHand, diggingRounds, helperRounds, milkingRounds, readyToHelp, wateringRounds } from './helper';
 import { canDeliver, deliver, expire, fillOrders, takeStock } from './orders';
 
 /** Minutes at an hour of a day. */
@@ -106,7 +109,7 @@ describe('fine honey', () => {
 
 describe('saves', () => {
   it('keep the helper and the special request', () => {
-    const state = fillOrders({ ...helped(), honeyByHand: 41, honey: perHoney(() => 3), produce: perCrop(() => 3), fine: perFine(() => 1), orders: [] }, at(visiting, 6));
+    const state = fillOrders({ ...helped(), honeyByHand: 41, honey: perHoney(() => 3), produce: perCrop(() => 3), milk: 3, ore: perOre(() => 3), fine: perFine(() => 1), orders: [] }, at(visiting, 6));
     expect(parseSave(serialize(state, 0))).toMatchObject({ tengguliHelps: true, honeyByHand: 41, fine: state.fine, orders: state.orders });
   });
 
@@ -231,5 +234,90 @@ describe('fine crops', () => {
     const old = JSON.parse(serialize(state, 0));
     old.fine = perHoney(() => 0);
     expect(parseSave(JSON.stringify({ ...old, version: 15 }))).toMatchObject({ fine: { herb: 4, emberleaf: 4, wild: 0 } });
+  });
+});
+
+/** A sunny day after the first that both newcomers visit, or one that neither does. */
+const bothAbout = (yes: boolean) => Array.from({ length: 200 }, (_, i) => i + 2).find((d) => tingulirAbout(d) === yes && lomborongAbout(d) === yes)!;
+
+describe('Tingulir at the milking', () => {
+  const day = bothAbout(true);
+  const full = () => ({ happiness: 80, fed: false, brushed: false, milkReady: true });
+  const friend = (): GameState => ({ ...newGame(), areas: ['pasture'], tingulirCalmed: true, mossoas: [full(), full()], minutes: at(day, 8) });
+  const helped = (): GameState => ({ ...friend(), tingulirHelps: true });
+
+  it('learns from the milking the player does, which is fine milk', () => {
+    const game = createGameStore();
+    game.load({ ...friend(), dishes: { ...newGame().dishes, bluemilk: 1 }, milkByHand: HELPER_MILKINGS - 1 });
+    game.recruitTingulir();
+    expect(game.get().tingulirHelps).toBe(false);
+    game.milk(0);
+    expect([game.get().milk, game.get().fine.milk, game.get().milkByHand]).toEqual([1, 1, HELPER_MILKINGS]);
+    game.recruitTingulir();
+    expect([game.get().tingulirHelps, game.get().dishes.bluemilk]).toEqual([true, 0]);
+  });
+
+  it('milks one Mossoa each half hour, and the milk is not fine', () => {
+    const one = milkingRounds(helped(), at(day, 9) - 1, at(day, 9));
+    expect([one.milk, one.fine.milk, one.milkByHand]).toEqual([1, 0, 0]);
+    expect(milkingRounds(one, at(day, 9), at(day, 12)).milked).toEqual({ day, milk: 2 });
+    expect(milkingRounds(friend(), at(day, 9), at(day, 12)).milk).toBe(0);
+    expect(milkingRounds(helped(), at(bothAbout(false), 9), at(bothAbout(false), 12)).milk).toBe(0);
+  });
+
+  it('keeps a friend’s herd content through a missed meal', () => {
+    const mood = (tingulirCalmed: boolean) => {
+      const game = createGameStore();
+      game.load({ ...friend(), tingulirCalmed });
+      game.sleep();
+      return game.get().mossoas[0]!.happiness;
+    };
+    expect([mood(true), mood(false)]).toEqual([80, 65]);
+  });
+});
+
+describe('Lomborong at the rock', () => {
+  const day = bothAbout(true);
+  const friend = (): GameState => ({ ...newGame(), areas: ['mine'], lomborongCalmed: true, minutes: at(day, 8) });
+  const helped = (): GameState => ({ ...friend(), lomborongHelps: true });
+
+  it('learns from the ore the player breaks out, which is fine', () => {
+    const game = createGameStore();
+    game.load({ ...friend(), dishes: { ...newGame().dishes, custard: 1 }, oreByHand: HELPER_ORE - 1 });
+    game.recruitLomborong();
+    expect(game.get().lomborongHelps).toBe(false);
+    for (let blow = 0; blow < 3; blow++) game.strike(0);
+    expect([game.get().ore.tin, game.get().fine.tin, game.get().oreByHand]).toEqual([1, 1, HELPER_ORE]);
+    game.recruitLomborong();
+    expect([game.get().lomborongHelps, game.get().dishes.custard]).toEqual([true, 0]);
+  });
+
+  it('breaks a whole rock each half hour, only as deep as the mine goes', () => {
+    const one = diggingRounds(helped(), at(day, 9) - 1, at(day, 9));
+    expect([one.ore.tin, one.fine.tin, one.rocks[0]!.wait > 0]).toEqual([1, 0, true]);
+    const all = diggingRounds(one, at(day, 9), at(day, 18));
+    expect([all.dug.ore, all.ore.tin, all.ore.silver]).toEqual([4, 4, 0]);
+    expect(diggingRounds(friend(), at(day, 9), at(day, 12)).ore.tin).toBe(0);
+  });
+
+  it('brings a friend’s seams back sooner', () => {
+    const left = (lomborongCalmed: boolean) => {
+      const game = createGameStore();
+      game.load({ ...friend(), lomborongCalmed, rocks: newGame().rocks.map(() => ({ hits: 0, wait: 600 })) });
+      game.advance(400);
+      return game.get().rocks[0]!.wait;
+    };
+    expect([left(false), left(true)]).toEqual([200, 0]);
+  });
+});
+
+describe('the newcomers’ saves', () => {
+  it('keep them, and count milk and ore already in stock as fine', () => {
+    const state: GameState = { ...newGame(), tingulirCalmed: true, lomborongHelps: true, oreByHand: 70, milk: 5, ore: perOre(() => 3), fine: perFine((id) => (id === 'milk' || id === 'tin' ? 2 : 0)) };
+    expect(parseSave(serialize(state, 0))).toMatchObject({ tingulirCalmed: true, lomborongHelps: true, oreByHand: 70, fine: state.fine });
+    const old = JSON.parse(serialize(state, 0));
+    for (const key of ['tingulirCalmed', 'tingulirHelps', 'milkByHand', 'milked', 'lomborongCalmed', 'lomborongHelps', 'oreByHand', 'dug']) delete old[key];
+    old.fine = { herb: 0, clearleaf: 0, emberleaf: 0, wild: 0, jasmine: 0, hibiscus: 0, torch: 0 };
+    expect(parseSave(JSON.stringify({ ...old, version: 17 }))).toMatchObject({ fine: { milk: 5, tin: 3, sapphire: 3 }, tingulirCalmed: false, oreByHand: 0 });
   });
 });

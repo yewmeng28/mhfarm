@@ -65,6 +65,9 @@ const fullHives = (): GameState => ({
 const watching = (): GameState => ({ ...fullHives(), tengguliCalmed: true, honeyByHand: HELPER_JARS, minutes: 9 * 60 });
 const helping = (): GameState => fillOrders({ ...watching(), tengguliHelps: true, orders: [] }, 9 * 60);
 
+/** Two Mossoa, both waiting to be milked. */
+const herd = () => [newGame().mossoas[0]!, newGame().mossoas[0]!].map((mossoa) => ({ ...mossoa, happiness: 80, milkReady: true }));
+
 /** The village finished, on the first morning of a festival. */
 const festive = (): GameState => ({ ...stocked(), chapter: 2, festivalsFrom: 1, minutes: 4 * 1440 + 8 * 60, eggs: 80, produce: perCrop(() => 30), fine: perFine((id) => (id === 'herb' ? 10 : 4)), orders: [] });
 
@@ -79,6 +82,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'helper', title: 'Tengguli gathering honey, with a special request waiting', area: 'grove', state: helping },
   { id: 'festival', title: 'The Harvest Supper is on: give at the village board', area: 'farm', state: festive },
   { id: 'square', title: 'The village square during the Harvest Supper', area: 'village', state: festive },
+  { id: 'tingulir', title: 'Tingulir at the pasture, with blue pea milk to offer', area: 'pasture', state: stocked },
+  { id: 'milker', title: 'Tingulir milking the herd', area: 'pasture', state: () => ({ ...stocked(), tingulirCalmed: true, tingulirHelps: true, minutes: 9 * 60 + 25, mossoas: herd() }) },
+  { id: 'lomborong', title: 'Lomborong down the mine, with custard to offer', area: 'mine', state: stocked },
+  { id: 'miner', title: 'Lomborong digging for you', area: 'mine', state: () => ({ ...stocked(), lomborongCalmed: true, lomborongHelps: true, minutes: 9 * 60 + 25 }) },
   { id: 'serpent', title: 'Nawabulan in the lake: wait for it to climb ashore', area: 'stream', state: stocked },
   { id: 'serpent-recruit', title: 'Nawabulan ready to become a helper', area: 'stream', state: () => ({ ...stocked(), nawabulanCalmed: true, bedsByHand: HELPER_BEDS }) },
   {

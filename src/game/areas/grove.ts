@@ -8,14 +8,17 @@ import type { Animal } from '../../content/farmLife';
 import { FLOWER_IDS } from '../../content/honey';
 import type { Interactable } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
-import { Tengguli } from '../entities/Tengguli';
+import { Beast, type Job } from '../entities/Beast';
+import { TENGGULI_KIND } from '../entities/beasts';
+import { TILE } from '../../content/farmArt';
+import { helperWorks, nextRipe } from '../../sim/helper';
 import { AreaView, type Frame } from './view';
 
 type Image = Phaser.GameObjects.Image;
 
 export class GroveView extends AreaView {
   private hives: { hive: Image; flowers: Image; ready: Image }[] = [];
-  private tengguli!: Tengguli;
+  private tengguli!: Beast;
 
   create(): void {
     const { scene, game } = this.context;
@@ -24,7 +27,16 @@ export class GroveView extends AreaView {
       flowers: scene.add.image(x, y + 15, 'flowerbed', 0).setOrigin(0.5, 1).setDepth(1),
       ready: scene.add.image(x, y - 32, 'honey-ready').setOrigin(0.5, 1).setDepth(10_000),
     }));
-    this.tengguli = new Tengguli(scene, game);
+    this.tengguli = new Beast(scene, game, TENGGULI_KIND, () => this.ripeHive());
+  }
+
+  /** A helping Tengguli stands on the path side of the next ripe hive, facing it. */
+  private ripeHive(): Job | null {
+    const state = this.context.game.get();
+    const index = helperWorks(state, state.minutes) ? nextRipe(state) : -1;
+    if (index < 0) return null;
+    const { x, y } = HIVE_SPOTS[index]!;
+    return { stand: { x: x < 14 * TILE ? x + 56 : x - 56, y: y + 6 }, face: { x, y } };
   }
 
   animals(): Animal[] {

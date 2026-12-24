@@ -23,19 +23,19 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
 
   if (after.hens.some((hen, i) => hen.petted && before.hens[i] && !before.hens[i].petted)) sounds.add('cluck');
   if (after.mossoas.some((m, i) => m.brushed && before.mossoas[i] && !before.mossoas[i].brushed)) sounds.add('moo');
-  if (after.milk > before.milk) sounds.add('moo');
+  if (after.milkByHand > before.milkByHand) sounds.add('moo');
   if ((after.fedToday && !before.fedToday) || after.mossoas.some((m, i) => m.fed && before.mossoas[i] && !before.mossoas[i].fed)) sounds.add('feed');
   if (before.penDirty && !after.penDirty) sounds.add('sweep');
   if (after.nestEggs < before.nestEggs || after.honeyByHand > before.honeyByHand) sounds.add('pop');
 
   if (after.rocks.some((rock, i) => rock.hits > (before.rocks[i]?.hits ?? 0))) sounds.add('pick');
-  if (total(after.ore) > total(before.ore)) sounds.add('crumble');
+  if (after.oreByHand > before.oreByHand) sounds.add('crumble');
 
   if (total(after.dishes) > total(before.dishes)) sounds.add('cook');
   if (after.money > before.money) sounds.add('coin');
   else if (after.money < before.money) sounds.add('buy');
   // A project finished, or a creature won over.
-  const won = (['tengguliCalmed', 'tengguliHelps', 'nawabulanCalmed', 'nawabulanHelps'] as const).some((key) => after[key] && !before[key]);
+  const won = (['tengguliCalmed', 'tengguliHelps', 'nawabulanCalmed', 'nawabulanHelps', 'tingulirCalmed', 'tingulirHelps', 'lomborongCalmed', 'lomborongHelps'] as const).some((key) => after[key] && !before[key]);
   const kept = total(after.keepsakes as Record<string, number>) > total(before.keepsakes as Record<string, number>);
   if (after.chapter > before.chapter || won || kept) sounds.add('fanfare');
   return [...sounds];

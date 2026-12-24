@@ -56,6 +56,8 @@ export interface Business {
   /** With a helper at work, there is a call for the player's own. */
   tengguliHelps: boolean;
   nawabulanHelps: boolean;
+  tingulirHelps: boolean;
+  lomborongHelps: boolean;
   flowersTried: readonly FlowerId[];
   fertiliser: number;
   /** Expansions bought. */
@@ -152,13 +154,19 @@ function newOrder(state: Business, now: number): { order: Order; count: number }
 const CONNOISSEUR: Record<FineId, string> = {
   herb: 'the village cook', clearleaf: 'the healer', emberleaf: 'the smith',
   wild: 'the sweet seller', jasmine: 'the sweet seller', hibiscus: 'the sweet seller', torch: 'the sweet seller',
+  milk: 'the innkeeper', tin: 'the smith', silver: 'the smith', sapphire: 'the jeweller',
 };
 
 /** One at a time: someone who will pay well for what a helper had no hand in. */
 function specialOrder(state: Business, now: number): { order: Order; count: number } | null {
   if (state.orders.some((order) => order.fine)) return null;
   // Only goods a helper could have made otherwise.
-  const helped: FineId[] = [...(state.nawabulanHelps ? CROP_IDS : []), ...(state.tengguliHelps ? HONEY_IDS : [])];
+  const helped: FineId[] = [
+    ...(state.nawabulanHelps ? CROP_IDS : []),
+    ...(state.tengguliHelps ? HONEY_IDS : []),
+    ...(state.tingulirHelps ? (['milk'] as const) : []),
+    ...(state.lomborongHelps ? ORE_IDS : []),
+  ];
   const kinds = helped.filter((id) => canProduce(state, id));
   const item = kinds[state.orderCount % kinds.length];
   if (!item) return null;
@@ -220,9 +228,9 @@ export function takeStock<S extends Business>(state: S, item: Item, amount: numb
   const keep = (id: FineId) => ({ ...state.fine, [id]: Math.min(state.fine[id], left) });
   if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left }, fine: keep(item) };
   if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left }, fine: keep(item) };
-  if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };
+  if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left }, fine: keep(item) };
   if (item === 'egg') return { ...state, eggs: left };
-  if (item === 'milk') return { ...state, milk: left };
+  if (item === 'milk') return { ...state, milk: left, fine: keep(item) };
   // Fish come out of whichever basket is fuller, one at a time.
   const creel = { ...state.creel };
   for (let i = 0; i < amount; i++) creel[creel.Catfish > creel.Snakehead ? 'Catfish' : 'Snakehead'] -= 1;

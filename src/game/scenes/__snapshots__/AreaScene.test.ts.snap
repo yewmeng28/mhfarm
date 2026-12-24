@@ -287,6 +287,7 @@ exports[`the mine > offers the same things in the same places 1`] = `
 {
   "Mine Silver (0/3) !": 119,
   "Mine Tin (0/3) !": 154,
+  "Offer Lomborong pandan custard !": 167,
   "Rockfall: dig deeper at the shed": 35,
   "leaves {"area":"farm","entry":"west"}": 47,
 }
@@ -304,7 +305,8 @@ exports[`the mine > stops the player in the same places 1`] = `
 exports[`the pasture > offers the same things in the same places 1`] = `
 {
   "Fill the trough !": 35,
-  "Milk Mossoa | Brush Mossoa !": 57,
+  "Milk Mossoa | Brush Mossoa !": 54,
+  "Offer Tingulir blue pea milk !": 182,
 }
 `;
 
@@ -320,6 +322,7 @@ exports[`the pasture > stops the player in the same places 1`] = `
 exports[`the shallow mine > offers the same things in the same places 1`] = `
 {
   "Mine Tin (0/3) !": 154,
+  "Offer Lomborong pandan custard !": 153,
   "Rockfall: dig deeper at the shed": 35,
   "leaves {"area":"farm","entry":"west"}": 47,
 }

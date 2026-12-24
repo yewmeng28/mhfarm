@@ -35,6 +35,12 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
         ...(state.nawabulanCalmed
           ? [{ icon: 'heart' as const, name: state.nawabulanHelps ? 'Helper: Nawabulan (more fish, waters the beds)' : 'Friend: Nawabulan (more fish)', count: '' }]
           : []),
+        ...(state.tingulirCalmed
+          ? [{ icon: 'heart' as const, name: state.tingulirHelps ? 'Helper: Tingulir (calms the herd, milks)' : 'Friend: Tingulir (calms the herd)', count: '' }]
+          : []),
+        ...(state.lomborongCalmed
+          ? [{ icon: 'heart' as const, name: state.lomborongHelps ? 'Helper: Lomborong (quicker seams, digs)' : 'Friend: Lomborong (quicker seams)', count: '' }]
+          : []),
       ],
     },
     {
@@ -48,7 +54,7 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
       title: 'Goods',
       entries: [
         { icon: 'egg' as const, name: 'Eggs', count: state.eggs },
-        { icon: 'milk' as const, name: 'Milk', count: state.milk },
+        { icon: 'milk' as const, name: 'Milk', count: state.tingulirHelps && state.fine.milk > 0 ? `${state.milk} (${state.fine.milk} fine)` : state.milk },
         ...HONEY_IDS.map((id) => ({
           icon: id,
           name: HONEY[id].name,
@@ -56,7 +62,7 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
           count: state.tengguliHelps && state.fine[id] > 0 ? `${state.honey[id]} (${state.fine[id]} fine)` : state.honey[id],
         })),
         ...COMMON_FISH.map((fish) => ({ icon: 'fish' as const, name: fish, count: state.creel[fish] })),
-        ...ORE_IDS.map((id) => ({ icon: id, name: ORES[id].name, count: state.ore[id] })),
+        ...ORE_IDS.map((id) => ({ icon: id, name: ORES[id].name, count: state.lomborongHelps && state.fine[id] > 0 ? `${state.ore[id]} (${state.fine[id]} fine)` : state.ore[id] })),
       ].filter(({ count }) => count !== 0),
     },
     {

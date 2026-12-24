@@ -267,4 +267,24 @@ describe('the longer activities', () => {
     square.ui.interact();
     expect(square.game.get().orders).toEqual([]);
   });
+
+  it('has a helping Tingulir walk to a Mossoa and milk it', async () => {
+    const pasture = await openArea('pasture', from('milker'));
+    pasture.frames(2);
+    const beast = () => pasture.fake.things.find((d) => d.key === 'tingulir')!;
+    const full = () => pasture.game.get().mossoas.filter((m) => m.milkReady).length;
+    expect([beast().visible, full()]).toEqual([true, 2]);
+    pasture.frames(12, 1000);
+    expect([full(), pasture.game.get().milkByHand]).toEqual([1, 0]);
+  });
+
+  it('has a helping Lomborong break rocks', async () => {
+    const mine = await openArea('mine', from('miner'));
+    mine.frames(2);
+    const resting = () => mine.game.get().rocks.filter((rock) => rock.wait > 0).length;
+    const before = resting();
+    mine.frames(12, 1000);
+    expect(resting()).toBe(before + 1);
+    expect(mine.fake.things.find((d) => d.key === 'lomborong')!.visible).toBe(true);
+  });
 });

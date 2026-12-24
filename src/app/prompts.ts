@@ -9,7 +9,7 @@ import { VILLAGERS } from '../content/villagers';
 import { formatTime, MINUTES_PER_DAY } from '../sim/clock';
 import { SALE_PRICES, type Fishing } from '../sim/fishing';
 import { canDeliver, payFor, readyOrders, type Item, type Order } from '../sim/orders';
-import { readyToHelp, readyToWater } from '../sim/helper';
+import { readyToDig, readyToHelp, readyToMilk, readyToWater } from '../sim/helper';
 import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
@@ -144,48 +144,28 @@ export const TENGGULI_CALMED = 'Tengguli takes the cake, licks every crumb and s
 export const TENGGULI_HELPS =
   'Tengguli eats the cake slowly, has a long think, and shuffles off towards the hives. On the days it visits, it will gather ripe honey for you from nine. What you gather yourself is finer, and some will pay well for it.';
 
-/** `say` puts a line on screen. */
-export function tengguliPrompt(game: GameStore, say: (line: string) => void): Prompt {
-  const state = game.get();
-  const { tengguliCalmed, tengguliHelps, dishes } = state;
-  const id = 'tengguli';
-  const cake = dishes.honeycake >= 1;
-  if (tengguliHelps) return { id, label: 'Tengguli is gathering honey for you' };
-  if (!tengguliCalmed) {
-    if (!cake) return { id, label: 'Tengguli is wary: it sniffs for something sweet' };
-    return {
-      id,
-      label: 'Offer Tengguli a honey cake',
-      act: () => {
-        game.calmTengguli();
-        say(TENGGULI_CALMED);
-      },
-    };
-  }
-  // Friends first; it takes the work on once it has watched enough of it.
-  if (!readyToHelp(state)) return { id, label: 'Tengguli is content, and watches how you work' };
-  if (!cake) return { id, label: 'Tengguli wants to help: it sniffs for another honey cake' };
-  return {
-    id,
-    label: 'Offer Tengguli a honey cake: it wants to help',
-    act: () => {
-      game.recruitTengguli();
-      say(TENGGULI_HELPS);
-    },
-  };
+/** How a creature is won over: with a dish first, and with another once it has learnt the work. */
+interface Courtship {
+  id: string;
+  name: string;
+  dish: DishId;
+  /** What it is after, in the words used before the player has the dish. */
+  craving: string;
+  offering: string;
+  another: string;
+  helping: string;
+  calmed: boolean;
+  helps: boolean;
+  ready: boolean;
+  calm: () => void;
+  recruit: () => void;
+  calmedLine: string;
+  helpsLine: string;
 }
 
-export const NAWABULAN_CALMED =
-  'Nawabulan swallows the fish whole, chilli and all, and blinks slowly. It will herd a few more fish your way each day.';
-export const NAWABULAN_HELPS =
-  'Nawabulan weighs the fish, and then you, and dips its head. On the days it visits, it will send water to your beds from nine. Any bed you water first it leaves to you, and what grows there is finer.';
-
-/** `say` puts a line on screen. */
-export function nawabulanPrompt(game: GameStore, say: (line: string) => void): Prompt {
-  const state = game.get();
-  const { nawabulanCalmed, nawabulanHelps, dishes } = state;
-  const id = 'nawabulan';
-  const fish = dishes.sambal >= 1;
+function court(game: GameStore, say: (line: string) => void, c: Courtship): Prompt {
+  const { id, name, offering } = c;
+  const dish = game.get().dishes[c.dish] >= 1;
   const offer = (label: string, accept: () => void, line: string): Prompt => ({
     id,
     label,
@@ -194,15 +174,75 @@ export function nawabulanPrompt(game: GameStore, say: (line: string) => void): P
       say(line);
     },
   });
-  if (nawabulanHelps) return { id, label: 'Nawabulan will see to your beds' };
-  if (!nawabulanCalmed) {
-    if (!fish) return { id, label: 'Nawabulan is wary: it sniffs for something hot' };
-    return offer('Offer Nawabulan chilli fish', () => game.calmNawabulan(), NAWABULAN_CALMED);
+  if (c.helps) return { id, label: c.helping };
+  if (!c.calmed) {
+    return dish ? offer(`Offer ${name} ${offering}`, c.calm, c.calmedLine) : { id, label: `${name} is wary: it sniffs for ${c.craving}` };
   }
-  if (!readyToWater(state)) return { id, label: 'Nawabulan is content, and watches how you work' };
-  if (!fish) return { id, label: 'Nawabulan wants to help: it sniffs for more chilli fish' };
-  return offer('Offer Nawabulan chilli fish: it wants to help', () => game.recruitNawabulan(), NAWABULAN_HELPS);
+  // Friends first; it takes the work on once it has watched enough of it.
+  if (!c.ready) return { id, label: `${name} is content, and watches how you work` };
+  return dish ? offer(`Offer ${name} ${offering}: it wants to help`, c.recruit, c.helpsLine) : { id, label: `${name} wants to help: it sniffs for ${c.another}` };
 }
+
+/** `say` puts a line on screen. */
+export function tengguliPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const state = game.get();
+  return court(game, say, {
+    id: 'tengguli', name: 'Tengguli', dish: 'honeycake',
+    craving: 'something sweet', offering: 'a honey cake', another: 'another honey cake', helping: 'Tengguli is gathering honey for you',
+    calmed: state.tengguliCalmed, helps: state.tengguliHelps, ready: readyToHelp(state),
+    calm: () => game.calmTengguli(), recruit: () => game.recruitTengguli(),
+    calmedLine: TENGGULI_CALMED, helpsLine: TENGGULI_HELPS,
+  });
+}
+
+/** `say` puts a line on screen. */
+export function nawabulanPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const state = game.get();
+  return court(game, say, {
+    id: 'nawabulan', name: 'Nawabulan', dish: 'sambal',
+    craving: 'something hot', offering: 'chilli fish', another: 'more chilli fish', helping: 'Nawabulan will see to your beds',
+    calmed: state.nawabulanCalmed, helps: state.nawabulanHelps, ready: readyToWater(state),
+    calm: () => game.calmNawabulan(), recruit: () => game.recruitNawabulan(),
+    calmedLine: NAWABULAN_CALMED, helpsLine: NAWABULAN_HELPS,
+  });
+}
+
+export const TINGULIR_CALMED =
+  'Tingulir lifts the bowl with its little light and drinks. The herd settles around it: they will not mind a missed meal now.';
+export const TINGULIR_HELPS =
+  'Tingulir considers you through its orb, and a pail rises from the grass. On the days it visits, it will milk for you from nine. What you draw by hand is finer.';
+
+export function tingulirPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const state = game.get();
+  return court(game, say, {
+    id: 'tingulir', name: 'Tingulir', dish: 'bluemilk',
+    craving: 'something blue', offering: 'blue pea milk', another: 'more blue pea milk', helping: 'Tingulir will see to the milking',
+    calmed: state.tingulirCalmed, helps: state.tingulirHelps, ready: readyToMilk(state),
+    calm: () => game.calmTingulir(), recruit: () => game.recruitTingulir(),
+    calmedLine: TINGULIR_CALMED, helpsLine: TINGULIR_HELPS,
+  });
+}
+
+export const LOMBORONG_CALMED =
+  'Lomborong dabs at the custard with one great claw, then eats it whole. It thumps the rock walls happily: the seams will come back sooner.';
+export const LOMBORONG_HELPS =
+  'Lomborong taps your pick, then raises its own claws beside it. On the days it visits, it will dig for you from nine. What you break out yourself is finer.';
+
+export function lomborongPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const state = game.get();
+  return court(game, say, {
+    id: 'lomborong', name: 'Lomborong', dish: 'custard',
+    craving: 'something fragrant', offering: 'pandan custard', another: 'more pandan custard', helping: 'Lomborong will see to the digging',
+    calmed: state.lomborongCalmed, helps: state.lomborongHelps, ready: readyToDig(state),
+    calm: () => game.calmLomborong(), recruit: () => game.recruitLomborong(),
+    calmedLine: LOMBORONG_CALMED, helpsLine: LOMBORONG_HELPS,
+  });
+}
+
+export const NAWABULAN_CALMED =
+  'Nawabulan swallows the fish whole, chilli and all, and blinks slowly. It will herd a few more fish your way each day.';
+export const NAWABULAN_HELPS =
+  'Nawabulan weighs the fish, and then you, and dips its head. On the days it visits, it will send water to your beds from nine. Any bed you water first it leaves to you, and what grows there is finer.';
 
 const dueBy = ({ urgent, dueAt }: Order) =>
   urgent ? `${formatTime(dueAt).slice(-5)} today` : `day ${Math.ceil(dueAt / MINUTES_PER_DAY)}`;

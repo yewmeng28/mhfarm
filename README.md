@@ -15,10 +15,10 @@ A Monster Hunter-inspired farming sim.
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/grove.png" alt="Hives, flowers and bees, and Tengguli, who is partial to honey cake."><br><b>Honey grove</b><br>Hives, flowers and bees, and Tengguli, who is partial to honey cake.</td>
-<td width="50%" valign="top"><img src="docs/screenshots/pasture.png" alt="Feed, brush and milk a moss-backed Mossoa."><br><b>Pasture</b><br>Feed, brush and milk a moss-backed Mossoa.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/pasture.png" alt="Feed, brush and milk a moss-backed Mossoa. Tingulir may drop by."><br><b>Pasture</b><br>Feed, brush and milk a moss-backed Mossoa. Tingulir may drop by.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/mine.png" alt="Break tin, silver and sapphire, and dig further west. The cart does its rounds."><br><b>Old mine</b><br>Break tin, silver and sapphire, and dig further west. The cart does its rounds.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/mine.png" alt="Break tin, silver and sapphire, and dig further west, sometimes beside Lomborong."><br><b>Old mine</b><br>Break tin, silver and sapphire, and dig further west, sometimes beside Lomborong.</td>
 <td width="50%" valign="top"><img src="docs/screenshots/rain.png" alt="Each morning brings its own weather and news. Rain does the watering."><br><b>Rainy days</b><br>Each morning brings its own weather and news. Rain does the watering.</td>
 </tr>
 <tr>

@@ -20,7 +20,7 @@ import { CHAPTERS } from '../content/chapters';
 import { FESTIVAL_IDS, type FestivalId } from '../content/festival';
 import { dayOf } from '../sim/daily';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -335,12 +335,32 @@ function toVersion16(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 17 brought the festivals. A village already finished starts counting from today. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion17(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion16(raw);
   if (next.version !== 16) return next;
   const done = typeof next.chapter === 'number' && next.chapter >= CHAPTERS.length && typeof next.minutes === 'number';
   const festivalsFrom = done ? dayOf(next.minutes as number) : 0;
-  return { ...next, festivalsFrom, offering: { n: 0, points: {} }, keepsakes: {}, version: SAVE_VERSION };
+  return { ...next, festivalsFrom, offering: { n: 0, points: {} }, keepsakes: {}, version: 17 };
+}
+
+/** Version 18 brought Tingulir and Lomborong, and graded milk and ore. What is in stock is fine. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion17(raw);
+  if (next.version !== 17) return next;
+  const fine = isRecord(next.fine) && isRecord(next.ore) ? { ...next.fine, ...next.ore, milk: next.milk } : next.fine;
+  return {
+    ...next,
+    fine,
+    tingulirCalmed: false,
+    tingulirHelps: false,
+    milkByHand: 0,
+    milked: { day: 0, milk: 0 },
+    lomborongCalmed: false,
+    lomborongHelps: false,
+    oreByHand: 0,
+    dug: { day: 0, ore: 0 },
+    version: SAVE_VERSION,
+  };
 }
 
 /** Never more fine goods than there are goods. */
@@ -377,7 +397,9 @@ export function parseSave(text: string): SaveData {
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length || !isCount(raw.festivalsFrom) ||
     typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof raw.tengguliHelps !== 'boolean' || !isCount(raw.honeyByHand) ||
-    typeof raw.nawabulanCalmed !== 'boolean' || typeof raw.nawabulanHelps !== 'boolean' || !isCount(raw.bedsByHand) || typeof penDirty !== 'boolean' ||
+    typeof raw.nawabulanCalmed !== 'boolean' || typeof raw.nawabulanHelps !== 'boolean' || !isCount(raw.bedsByHand) ||
+    typeof raw.tingulirCalmed !== 'boolean' || typeof raw.tingulirHelps !== 'boolean' || !isCount(raw.milkByHand) ||
+    typeof raw.lomborongCalmed !== 'boolean' || typeof raw.lomborongHelps !== 'boolean' || !isCount(raw.oreByHand) || typeof penDirty !== 'boolean' ||
     !(raw.market === null || oneOf(ITEMS, raw.market)) ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) || !isCount(raw.fishLeft) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
@@ -389,6 +411,7 @@ export function parseSave(text: string): SaveData {
   const known = farmPlots.filter(({ id }) => Object.hasOwn(plots, id));
   const jars = readCounts(HONEY_IDS, honey);
   const crops = readCounts(CROP_IDS, produce);
+  const ores = readCounts(ORE_IDS, raw.ore);
   return {
     version: SAVE_VERSION,
     savedAt,
@@ -424,7 +447,15 @@ export function parseSave(text: string): SaveData {
     creel: readCounts(COMMON_FISH, raw.creel),
     fishLog: readFishLog(raw.fishLog),
     honey: jars,
-    fine: readFine(raw.fine, { ...crops, ...jars }),
+    fine: readFine(raw.fine, { ...crops, ...jars, ...ores, milk: raw.milk }),
+    tingulirCalmed: raw.tingulirCalmed,
+    tingulirHelps: raw.tingulirHelps,
+    milkByHand: raw.milkByHand,
+    milked: readHaul('milk', raw.milked),
+    lomborongCalmed: raw.lomborongCalmed,
+    lomborongHelps: raw.lomborongHelps,
+    oreByHand: raw.oreByHand,
+    dug: readHaul('ore', raw.dug),
     tengguliHelps: raw.tengguliHelps,
     honeyByHand: raw.honeyByHand,
     haul: readHaul('jars', raw.haul),
@@ -438,6 +469,6 @@ export function parseSave(text: string): SaveData {
     fishLeft: raw.fishLeft,
     mineDepth: raw.mineDepth,
     rocks: readRocks(raw.rocks),
-    ore: readCounts(ORE_IDS, raw.ore),
+    ore: ores,
   };
 }

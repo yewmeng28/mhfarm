@@ -2,6 +2,7 @@
 // Run `npm run art` after editing this file or farmMap.json; output is deterministic.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { creatureSheets } from './creatures.mjs';
 import { flames, furniture, room, steam } from './interior.mjs';
 import { keepsakeSheets } from './keepsakes.mjs';
 import { livestockSheets } from './livestock.mjs';
@@ -1504,5 +1505,5 @@ for (let y = 0; y < enlarged.h; y++) for (let x = 0; x < enlarged.w; x++) {
 out('../../public/icon.png', tab);
 out('../../public/touch-icon.png', enlarged);
 out('sprites/icons.png', iconSheet);
-for (const [name, sheet] of Object.entries(monsterSheets())) out(`monsters/${name}.png`, sheet);
+for (const [name, sheet] of Object.entries({ ...monsterSheets(), ...creatureSheets() })) out(`monsters/${name}.png`, sheet);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());

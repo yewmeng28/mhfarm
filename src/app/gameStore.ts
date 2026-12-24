@@ -8,6 +8,7 @@ import { CHAPTERS } from '../content/chapters';
 import * as festival from '../sim/festival';
 import { perDish, type DishId } from '../content/recipes';
 import { FRIENDLY_FISH } from '../content/nawabulan';
+import { FRIENDLY_ORE } from '../content/lomborong';
 import { FRIENDLY_BEES } from '../content/tengguli';
 import * as apiary from '../sim/apiary';
 import * as cooking from '../sim/cooking';
@@ -23,7 +24,7 @@ import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 import * as village from '../sim/village';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, helper.Watered, festival.Fete, mining.Mine, dairy.Dairy {
+export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, helper.Watered, helper.Milked, helper.Dug, festival.Fete, mining.Mine, dairy.Dairy {
   /** How many are still about in the lake today. */
   fishLeft: number;
   /** Every species landed so far. */
@@ -67,6 +68,14 @@ export const newGame = (): GameState =>
       nawabulanHelps: false,
       bedsByHand: 0,
       watering: { day: 0, beds: 0 },
+      tingulirCalmed: false,
+      tingulirHelps: false,
+      milkByHand: 0,
+      milked: { day: 0, milk: 0 },
+      lomborongCalmed: false,
+      lomborongHelps: false,
+      oreByHand: 0,
+      dug: { day: 0, ore: 0 },
       creel: emptyCreel(),
       fishLog: {},
       fishLeft: FISH_PER_DAY[0]!,
@@ -97,17 +106,19 @@ export const newGame = (): GameState =>
  */
 function pass(state: GameState, minutes: number, away: boolean): GameState {
   const now = state.minutes + minutes;
-  // Watered before the crops grow, so the helper's work counts over the same stretch.
-  let next: GameState = { ...farming.grow(helper.wateringRounds(state, state.minutes, now), minutes), minutes: now };
+  // The helpers' rounds come first: they take only what was already ripe, and what they water
+  // grows over the same stretch.
+  const from = state.minutes;
+  const worked = helper.diggingRounds(helper.milkingRounds(helper.helperRounds(helper.wateringRounds(state, from, now), from, now), from, now), from, now);
+  let next: GameState = { ...farming.grow(worked, minutes), minutes: now };
   if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
-  // Before the bees: the helper takes only what was already ripe.
-  next = helper.helperRounds(next, state.minutes, now);
   if (next.areas.includes('grove')) next = apiary.growHives(next, minutes, next.tengguliCalmed ? FRIENDLY_BEES : 1);
-  next = orders.expire(mining.settle(next, minutes), now);
+  next = orders.expire(mining.settle(next, minutes * (next.lomborongCalmed ? FRIENDLY_ORE : 1)), now);
   const mornings = morningsBetween(state.minutes, now);
   for (let i = 0; i < mornings; i++) {
     next = husbandry.newDay(next, away);
-    if (next.areas.includes('pasture')) next = dairy.newDay(next, away);
+    // A herd calmed by Tingulir takes a missed meal in its stride.
+    if (next.areas.includes('pasture')) next = dairy.newDay(next, away || next.tingulirCalmed);
   }
   if (mornings > 0) {
     // A new day: its orders, its market and a lake restocked.
@@ -184,7 +195,7 @@ export function createGameStore() {
     collectEgg: () => act(husbandry.collectEgg),
     fillTrough: () => act(dairy.fillTrough),
     brush: (index: number) => act((s) => dairy.brush(s, index)),
-    milk: (index: number) => act((s) => dairy.milk(s, index)),
+    milk: (index: number) => act((s) => helper.milkByHand(s, index)),
     collectHoney: (index: number) => act((s) => helper.collectByHand(s, index)),
     plantFlowers: (index: number, flower: FlowerId) => act((s) => apiary.plantFlowers(s, index, flower)),
 
@@ -215,7 +226,7 @@ export function createGameStore() {
         return { ...logged, creel: { ...s.creel, [kept]: s.creel[kept] + 1 } };
       }),
 
-    strike: (index: number) => act((s) => mining.strike(s, index)),
+    strike: (index: number) => act((s) => helper.strikeByHand(s, index)),
 
     cook: (dish: DishId) => act((s) => cooking.cook(s, dish)),
     /** Offers Tengguli a honey cake, which calms it for good. */
@@ -243,6 +254,26 @@ export function createGameStore() {
     recruitNawabulan: () =>
       act((s) =>
         !helper.readyToWater(s) || s.dishes.sambal < 1 ? s : { ...s, nawabulanHelps: true, dishes: { ...s.dishes, sambal: s.dishes.sambal - 1 } },
+      ),
+    calmTingulir: () =>
+      act((s) =>
+        s.tingulirCalmed || !s.areas.includes('pasture') || s.dishes.bluemilk < 1
+          ? s
+          : { ...s, tingulirCalmed: true, dishes: { ...s.dishes, bluemilk: s.dishes.bluemilk - 1 } },
+      ),
+    recruitTingulir: () =>
+      act((s) =>
+        !helper.readyToMilk(s) || s.dishes.bluemilk < 1 ? s : { ...s, tingulirHelps: true, dishes: { ...s.dishes, bluemilk: s.dishes.bluemilk - 1 } },
+      ),
+    calmLomborong: () =>
+      act((s) =>
+        s.lomborongCalmed || !s.areas.includes('mine') || s.dishes.custard < 1
+          ? s
+          : { ...s, lomborongCalmed: true, dishes: { ...s.dishes, custard: s.dishes.custard - 1 } },
+      ),
+    recruitLomborong: () =>
+      act((s) =>
+        !helper.readyToDig(s) || s.dishes.custard < 1 ? s : { ...s, lomborongHelps: true, dishes: { ...s.dishes, custard: s.dishes.custard - 1 } },
       ),
     give: (gift: village.Gift) =>
       act((s) => {

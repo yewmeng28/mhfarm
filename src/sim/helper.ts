@@ -1,16 +1,21 @@
 /**
  * Befriended monsters as helpers. Each learns a chore by watching the player, then does it on the
- * days it visits: Tengguli gathers honey, Nawabulan waters the beds. What the player gathers or
- * grows without them is "fine". No Phaser imports.
+ * days it visits: Tengguli gathers honey, Nawabulan waters the beds, Tingulir milks and Lomborong
+ * digs. What the player gets without them is "fine". No Phaser imports.
  */
-import { HELPER_FROM, HELPER_MINUTES } from '../content/balance';
+import { HELPER_FROM, HELPER_MINUTES, ORE_REGROW_MINUTES } from '../content/balance';
+import { HELPER_ORE } from '../content/lomborong';
+import { ROCKS, type OreId } from '../content/mine';
+import { HELPER_MILKINGS } from '../content/tingulir';
 import { CROPS } from '../content/crops';
 import type { FineId } from '../content/fine';
 import { BEDS_PER_ROUND, HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
 import { collectHoney, type Apiary } from './apiary';
 import { MINUTES_PER_DAY } from './clock';
-import { dayOf, nawabulanAbout, tengguliAbout, weatherOn } from './daily';
+import { dayOf, lomborongAbout, nawabulanAbout, tengguliAbout, tingulirAbout, weatherOn } from './daily';
+import { milk, type Dairy } from './dairy';
+import { strike, type Mine } from './mining';
 import { harvest, water, type FarmState } from './farming';
 import { isVisitingHour } from './visitor';
 
@@ -115,6 +120,84 @@ export function wateringRounds<S extends Watered>(state: S, from: number, to: nu
     if (beds.length === 0) continue;
     const before = next.watering.day === day ? next.watering.beds : 0;
     next = { ...beds.reduce<S>(tend, next), watering: { day, beds: before + beds.length } };
+  }
+  return next;
+}
+
+export interface Milked extends Dairy {
+  tingulirCalmed: boolean;
+  tingulirHelps: boolean;
+  /** Milkings the player has done themselves. */
+  milkByHand: number;
+  /** What Tingulir milked on the last day it worked. */
+  milked: { day: number; milk: number };
+  fine: Readonly<Record<FineId, number>>;
+}
+
+export interface Dug extends Mine {
+  lomborongCalmed: boolean;
+  lomborongHelps: boolean;
+  /** Ore the player has broken out themselves. */
+  oreByHand: number;
+  /** What Lomborong dug on the last day it worked. */
+  dug: { day: number; ore: number };
+  fine: Readonly<Record<FineId, number>>;
+}
+
+export const readyToMilk = (state: Milked) => state.tingulirCalmed && !state.tingulirHelps && state.milkByHand >= HELPER_MILKINGS;
+export const readyToDig = (state: Dug) => state.lomborongCalmed && !state.lomborongHelps && state.oreByHand >= HELPER_ORE;
+export const milkingWorks = (state: Milked, minutes: number) => state.tingulirHelps && tingulirAbout(dayOf(minutes)) && workingHour(minutes);
+export const diggingWorks = (state: Dug, minutes: number) => state.lomborongHelps && lomborongAbout(dayOf(minutes)) && workingHour(minutes);
+
+/** The Mossoa waiting to be milked, or -1. */
+export const nextFull = (state: Dairy) => state.mossoas.findIndex((mossoa) => mossoa.milkReady);
+/** The rock within reach that is ready to break, or -1. */
+export const nextSeam = (state: Mine) => state.rocks.findIndex((rock, i) => rock.wait <= 0 && ROCKS[i]!.depth <= state.mineDepth);
+
+export function milkByHand<S extends Milked>(state: S, index: number): S {
+  const next = milk(state, index);
+  if (next === state) return state;
+  return { ...next, milkByHand: next.milkByHand + 1, fine: { ...next.fine, milk: next.fine.milk + 1 } };
+}
+
+/** One blow. The piece of ore that the last one frees is the player's own. */
+export function strikeByHand<S extends Dug>(state: S, index: number): S {
+  const next = strike(state, index);
+  if (next === state || next.ore === state.ore) return next;
+  const ore: OreId = ROCKS[index]!.ore;
+  return { ...next, oreByHand: next.oreByHand + 1, fine: { ...next.fine, [ore]: next.fine[ore] + 1 } };
+}
+
+/** One Mossoa at each of Tingulir's rounds. */
+export function milkingRounds<S extends Milked>(state: S, from: number, to: number): S {
+  if (!state.tingulirHelps) return state;
+  let next = state;
+  for (const at of rounds(from, to)) {
+    if (!milkingWorks(next, at)) continue;
+    const full = nextFull(next);
+    if (full < 0) break;
+    const day = dayOf(at);
+    next = { ...milk(next, full), milked: { day, milk: (next.milked.day === day ? next.milked.milk : 0) + 1 } };
+  }
+  return next;
+}
+
+/** One whole rock at each of Lomborong's rounds. */
+export function diggingRounds<S extends Dug>(state: S, from: number, to: number): S {
+  if (!state.lomborongHelps) return state;
+  let next = state;
+  for (const at of rounds(from, to)) {
+    if (!diggingWorks(next, at)) continue;
+    const seam = nextSeam(next);
+    if (seam < 0) break;
+    const { ore } = ROCKS[seam]!;
+    const day = dayOf(at);
+    next = {
+      ...next,
+      ore: { ...next.ore, [ore]: next.ore[ore] + 1 },
+      rocks: next.rocks.map((rock, i) => (i === seam ? { hits: 0, wait: ORE_REGROW_MINUTES } : rock)),
+      dug: { day, ore: (next.dug.day === day ? next.dug.ore : 0) + 1 },
+    };
   }
   return next;
 }
