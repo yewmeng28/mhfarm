@@ -30,7 +30,7 @@ export interface Drawn {
 
 /** A game object: remembers what matters and lets everything else be chained and ignored. */
 function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
-  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0, originX: 0.5, originY: 0.5, width: 0, height: 0, ops: [] };
+  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0, originX: 0.5, originY: 0.5, width: 0, height: 0, color: undefined, stroke: undefined, ops: [] };
   let brush = 0;
   const methods: Record<string, (...args: never[]) => unknown> = {
     setPosition: (nx: number, ny: number) => void Object.assign(record, { x: nx, y: ny }),
@@ -90,7 +90,7 @@ export class FakeScene {
     tileSprite: (x: number, y: number, _w: number, _h: number, key: string) => this.keep(thing(key, x, y)),
   };
   make = { graphics: () => thing('(offscreen)') };
-  textures = { exists: () => false };
+  textures = { exists: () => false, getPixelAlpha: () => 0 };
   anims = { exists: () => false, create: () => {} };
   tweens = { add: () => {}, addCounter: () => {} };
   input = {

@@ -45,3 +45,7 @@ export const ORE_REGROW_MINUTES = 12 * 60;
 export const HIVE_MINUTES = 12 * 60;
 export const FLOWER_MINUTES = 3 * 24 * 60;
 
+
+/** Befriended helpers do a round of work this often, from this hour: the early morning is the player's. */
+export const HELPER_MINUTES = 30;
+export const HELPER_FROM = 9;

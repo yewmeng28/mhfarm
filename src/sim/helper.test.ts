@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createGameStore, newGame, type GameState } from '../app/gameStore';
+import type { Crop } from './farming';
+import { farmPlots } from '../content/farmArt';
 import { HONEY, perHoney } from '../content/honey';
+import { BEDS_PER_ROUND, FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { FINE_PAY, HELPER_JARS } from '../content/tengguli';
 import { parseSave, serialize } from '../persistence/saveData';
-import { dayOf, headlines, tengguliAbout } from './daily';
-import { collectByHand, helperRounds, readyToHelp } from './helper';
+import { dayOf, fishFor, headlines, nawabulanAbout, tengguliAbout, weatherOn } from './daily';
+import { collectByHand, helperRounds, readyToHelp, wateringRounds } from './helper';
 import { canDeliver, deliver, expire, fillOrders, takeStock } from './orders';
 
 /** Minutes at an hour of a day. */
@@ -112,5 +115,69 @@ describe('saves', () => {
     delete old.fine;
     delete old.haul;
     expect(parseSave(JSON.stringify({ ...old, version: 13 }))).toMatchObject({ fine: perHoney(() => 4), tengguliHelps: false, honeyByHand: 0 });
+  });
+});
+
+describe('the serpent at the beds', () => {
+  const about = (yes: boolean) => Array.from({ length: 100 }, (_, i) => i + 2).find((d) => nawabulanAbout(d) === yes && weatherOn(d) === 'sunny')!;
+  const day = about(true);
+  const crop = (watered: boolean): Crop => ({ kind: 'herb', stage: 1, watered, progress: 0 });
+  const beds = (count: number) => Object.fromEntries(farmPlots.slice(0, count).map(({ id }) => [id, crop(false)]));
+  const friend = (): GameState => ({ ...newGame(), areas: ['stream'], nawabulanCalmed: true, plots: beds(10), minutes: at(day, 8) });
+  const helped = (): GameState => ({ ...friend(), nawabulanHelps: true });
+  const wet = (state: GameState) => Object.values(state.plots).filter((c) => c.watered).length;
+
+  it('learns from the beds the player waters, and takes them on for more chilli fish', () => {
+    const game = createGameStore();
+    game.load({ ...friend(), dishes: { ...newGame().dishes, sambal: 1 }, bedsByHand: HELPER_BEDS - 1 });
+    game.recruitNawabulan();
+    expect(game.get().nawabulanHelps).toBe(false);
+    game.water(farmPlots[0]!.id);
+    game.water(farmPlots[0]!.id);
+    expect(game.get().bedsByHand).toBe(HELPER_BEDS);
+    game.recruitNawabulan();
+    expect([game.get().nawabulanHelps, game.get().dishes.sambal]).toEqual([true, 0]);
+  });
+
+  it('waters a few dry beds each half hour, on its days and after nine', () => {
+    const first = wateringRounds(helped(), at(day, 9) - 1, at(day, 9));
+    expect([wet(first), first.bedsByHand]).toEqual([BEDS_PER_ROUND, 0]);
+    expect(wateringRounds(first, at(day, 9), at(day, 12)).watering).toEqual({ day, beds: 10 });
+    expect(wet(wateringRounds(helped(), at(day, 7), at(day, 8)))).toBe(0);
+    expect(wet(wateringRounds(helped(), at(about(false), 10), at(about(false), 12)))).toBe(0);
+    expect(wet(wateringRounds(friend(), at(day, 10), at(day, 12)))).toBe(0);
+  });
+
+  it('keeps the crops growing while the player is away, and says so next morning', () => {
+    const game = createGameStore();
+    game.load({ ...helped(), minutes: at(day, 10) });
+    game.sleep();
+    expect(Object.values(game.get().plots).every((c) => c.stage === 2)).toBe(true);
+    expect(headlines(game.get(), String)).toContain('Nawabulan watered 10 beds for you yesterday.');
+  });
+});
+
+describe('the serpent’s friendship', () => {
+  it('costs one chilli fish and brings more fish from today', () => {
+    const game = createGameStore();
+    game.load({ ...newGame(), areas: ['stream'], dishes: { ...newGame().dishes, sambal: 1 } });
+    const { fishLeft } = game.get();
+    game.calmNawabulan();
+    game.calmNawabulan();
+    expect(game.get()).toMatchObject({ nawabulanCalmed: true, fishLeft: fishLeft + FRIENDLY_FISH, dishes: { sambal: 0 } });
+    expect(fishFor(1, 1, true)).toBe(fishFor(1, 1) + FRIENDLY_FISH);
+    game.sleep();
+    expect(game.get().fishLeft).toBe(fishFor(1, 2, true));
+  });
+
+  it('is kept by saves, and starts from nothing in older ones', () => {
+    const state: GameState = { ...newGame(), nawabulanCalmed: true, nawabulanHelps: true, bedsByHand: 130, watering: { day: 3, beds: 8 } };
+    expect(parseSave(serialize(state, 0))).toMatchObject({ nawabulanCalmed: true, nawabulanHelps: true, bedsByHand: 130, watering: { day: 3, beds: 8 } });
+    const old = JSON.parse(serialize(state, 0));
+    delete old.nawabulanCalmed;
+    delete old.nawabulanHelps;
+    delete old.bedsByHand;
+    delete old.watering;
+    expect(parseSave(JSON.stringify({ ...old, version: 14 }))).toMatchObject({ nawabulanCalmed: false, bedsByHand: 0, watering: { day: 0, beds: 0 } });
   });
 });

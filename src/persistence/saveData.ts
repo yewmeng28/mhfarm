@@ -17,7 +17,7 @@ import type { Item, Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -295,10 +295,17 @@ function toVersion13(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 14 let Tengguli help. Honey already in stock was all gathered by hand. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion14(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion13(raw);
   if (next.version !== 13) return next;
-  return { ...next, tengguliHelps: false, honeyByHand: 0, fine: next.honey, haul: { day: 0, jars: 0 }, version: SAVE_VERSION };
+  return { ...next, tengguliHelps: false, honeyByHand: 0, fine: next.honey, haul: { day: 0, jars: 0 }, version: 14 };
+}
+
+/** Version 15 brought Nawabulan to the lake. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion14(raw);
+  if (next.version !== 14) return next;
+  return { ...next, nawabulanCalmed: false, nawabulanHelps: false, bedsByHand: 0, watering: { day: 0, beds: 0 }, version: SAVE_VERSION };
 }
 
 /** Never more fine jars than there are jars. */
@@ -307,9 +314,10 @@ function readFine(value: unknown, honey: Record<HoneyId, number>): Record<HoneyI
   return perHoney((id) => Math.min(fine[id], honey[id]));
 }
 
-function readHaul(value: unknown): { day: number; jars: number } {
-  if (!isRecord(value) || !isCount(value.day) || !isCount(value.jars)) throw new SaveError('The save is damaged.');
-  return { day: value.day, jars: value.jars };
+/** What a helper did on its last day of work. */
+function readHaul<K extends string>(key: K, value: unknown): { day: number } & Record<K, number> {
+  if (!isRecord(value) || !isCount(value.day) || !isCount(value[key])) throw new SaveError('The save is damaged.');
+  return { day: value.day, [key]: value[key] } as { day: number } & Record<K, number>;
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -333,7 +341,8 @@ export function parseSave(text: string): SaveData {
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
-    typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof raw.tengguliHelps !== 'boolean' || !isCount(raw.honeyByHand) || typeof penDirty !== 'boolean' ||
+    typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof raw.tengguliHelps !== 'boolean' || !isCount(raw.honeyByHand) ||
+    typeof raw.nawabulanCalmed !== 'boolean' || typeof raw.nawabulanHelps !== 'boolean' || !isCount(raw.bedsByHand) || typeof penDirty !== 'boolean' ||
     !(raw.market === null || oneOf(ITEMS, raw.market)) ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) || !isCount(raw.fishLeft) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
@@ -379,7 +388,11 @@ export function parseSave(text: string): SaveData {
     fine: readFine(raw.fine, jars),
     tengguliHelps: raw.tengguliHelps,
     honeyByHand: raw.honeyByHand,
-    haul: readHaul(raw.haul),
+    haul: readHaul('jars', raw.haul),
+    nawabulanCalmed: raw.nawabulanCalmed,
+    nawabulanHelps: raw.nawabulanHelps,
+    bedsByHand: raw.bedsByHand,
+    watering: readHaul('beds', raw.watering),
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
     hives: readHives(raw.hives),
     pier: raw.pier,

@@ -3,6 +3,7 @@
  * day's number, so they are the same however the day is reached. No Phaser imports.
  */
 import { FISH_PER_DAY, RAIN_FISH } from '../content/balance';
+import { FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
 import { MINUTES_PER_DAY, START_MINUTES } from './clock';
 import type { FarmState } from './farming';
@@ -31,6 +32,9 @@ export function newsOn(day: number): NewsKind {
 /** The wild keep their own days. A sighting in the news is always true. */
 export const tengguliAbout = (day: number) => newsOn(day) === 'sighting' || chance(day, 4) < 0.45;
 
+/** The serpent keeps its own, apart from Tengguli's. */
+export const nawabulanAbout = (day: number) => chance(day, 5) < 0.45;
+
 /** What a market day can ask for: only things the player is able to make. */
 const GOODS: Item[] = ['herb', 'egg', 'clearleaf', 'emberleaf', 'wild', 'fish', 'milk', 'tin', 'custard', 'honeycake'];
 
@@ -40,7 +44,9 @@ export function marketOn(state: Business, day: number): Item | null {
   return possible[Math.floor(chance(day, 3) * possible.length)] ?? null;
 }
 
-export const fishFor = (pier: number, day: number) => FISH_PER_DAY[pier - 1]! + (weatherOn(day) === 'rain' ? RAIN_FISH : 0);
+/** `herded`: a friendly serpent drives a few more towards the pier. */
+export const fishFor = (pier: number, day: number, herded = false) =>
+  FISH_PER_DAY[pier - 1]! + (weatherOn(day) === 'rain' ? RAIN_FISH : 0) + (herded ? FRIENDLY_FISH : 0);
 
 /** Golden Carp are on the move, for anyone who can fish for them. */
 export const carpStirring = (state: Business, minutes: number) => newsOn(dayOf(minutes)) === 'carp' && state.areas.includes('stream');
@@ -53,7 +59,16 @@ export function rainOn<S extends FarmState>(state: S, minutes: number): S {
 
 /** The morning's news, a line at a time. */
 export function headlines(
-  state: Business & { minutes: number; tengguliCalmed: boolean; honeyByHand: number; haul: { day: number; jars: number } },
+  state: Business & {
+    minutes: number;
+    tengguliCalmed: boolean;
+    honeyByHand: number;
+    haul: { day: number; jars: number };
+    nawabulanCalmed: boolean;
+    nawabulanHelps: boolean;
+    bedsByHand: number;
+    watering: { day: number; beds: number };
+  },
   itemLabel: (item: Item) => string,
 ): string[] {
   const day = dayOf(state.minutes);
@@ -70,6 +85,15 @@ export function headlines(
   if (haul.day === day - 1 && haul.jars > 0) lines.push(`Tengguli gathered ${haul.jars} ${haul.jars === 1 ? 'jar' : 'jars'} of honey for you yesterday.`);
   if (state.tengguliCalmed && !state.tengguliHelps && state.honeyByHand >= HELPER_JARS) {
     lines.push('Tengguli has been watching you work the hives. Another honey cake might win a helper.');
+  }
+  // Word of the serpent, some of the days it is in the lake.
+  if (state.areas.includes('stream') && !state.nawabulanCalmed && nawabulanAbout(day) && chance(day, 6) < 0.5) {
+    lines.push('Something long and pale was seen in the lake at dawn. They say it likes food with some heat to it.');
+  }
+  const { watering } = state;
+  if (watering.day === day - 1 && watering.beds > 0) lines.push(`Nawabulan watered ${watering.beds} ${watering.beds === 1 ? 'bed' : 'beds'} for you yesterday.`);
+  if (state.nawabulanCalmed && !state.nawabulanHelps && state.bedsByHand >= HELPER_BEDS) {
+    lines.push('Nawabulan has been watching you water the beds. More chilli fish might win a helper.');
   }
   return lines;
 }

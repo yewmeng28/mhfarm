@@ -1,12 +1,17 @@
 /**
- * Tengguli as a helper: it learns the work by watching the player, then gathers honey on the days
- * it visits. What the player gathers themselves is "fine". No Phaser imports.
+ * Befriended monsters as helpers. Each learns a chore by watching the player, then does it on the
+ * days it visits: Tengguli gathers honey, Nawabulan waters the beds. What the player gathers
+ * themselves is "fine". No Phaser imports.
  */
-import { HELPER_FROM, HELPER_JARS, HELPER_MINUTES } from '../content/tengguli';
+import { HELPER_FROM, HELPER_MINUTES } from '../content/balance';
+import { CROPS } from '../content/crops';
 import type { HoneyId } from '../content/honey';
+import { BEDS_PER_ROUND, HELPER_BEDS } from '../content/nawabulan';
+import { HELPER_JARS } from '../content/tengguli';
 import { collectHoney, type Apiary } from './apiary';
 import { MINUTES_PER_DAY } from './clock';
-import { dayOf, tengguliAbout } from './daily';
+import { dayOf, nawabulanAbout, tengguliAbout, weatherOn } from './daily';
+import { water, type FarmState } from './farming';
 import { isVisitingHour } from './visitor';
 
 export interface Helped extends Apiary {
@@ -18,18 +23,35 @@ export interface Helped extends Apiary {
   honeyByHand: number;
   /** How much of each honey in stock the player gathered. */
   fine: Readonly<Record<HoneyId, number>>;
-  /** What the helper brought in on the last day it worked. */
+  /** What Tengguli brought in on the last day it worked. */
   haul: { day: number; jars: number };
 }
 
-/** It has seen enough of the player's work to take it on. */
+export interface Watered extends FarmState {
+  nawabulanCalmed: boolean;
+  nawabulanHelps: boolean;
+  /** Beds the player has watered themselves. */
+  bedsByHand: number;
+  /** How many Nawabulan watered on the last day it worked. */
+  watering: { day: number; beds: number };
+}
+
+/** Each has seen enough of the player's work to take it on. */
 export const readyToHelp = (state: Helped) => state.tengguliCalmed && !state.tengguliHelps && state.honeyByHand >= HELPER_JARS;
+export const readyToWater = (state: Watered) => state.nawabulanCalmed && !state.nawabulanHelps && state.bedsByHand >= HELPER_BEDS;
 
-/** The hive the helper takes next, or -1. */
+/** Helpers leave the early morning to the player. */
+const workingHour = (minutes: number) => isVisitingHour(minutes) && (minutes % MINUTES_PER_DAY) / 60 >= HELPER_FROM;
+export const helperWorks = (state: Helped, minutes: number) => state.tengguliHelps && tengguliAbout(dayOf(minutes)) && workingHour(minutes);
+export const wateringWorks = (state: Watered, minutes: number) => state.nawabulanHelps && nawabulanAbout(dayOf(minutes)) && workingHour(minutes);
+
+/** The times a helper's round comes up, after `from` and up to `to`. */
+function* rounds(from: number, to: number) {
+  for (let at = (Math.floor(from / HELPER_MINUTES) + 1) * HELPER_MINUTES; at <= to; at += HELPER_MINUTES) yield at;
+}
+
+/** The hive Tengguli takes next, or -1. */
 export const nextRipe = (state: Apiary) => state.hives.findIndex((hive) => hive.honey > 0);
-
-export const helperWorks = (state: Helped, minutes: number) =>
-  state.tengguliHelps && tengguliAbout(dayOf(minutes)) && isVisitingHour(minutes) && (minutes % MINUTES_PER_DAY) / 60 >= HELPER_FROM;
 
 export function collectByHand<S extends Helped>(state: S, index: number): S {
   const next = collectHoney(state, index);
@@ -38,17 +60,42 @@ export function collectByHand<S extends Helped>(state: S, index: number): S {
   return { ...next, honeyByHand: next.honeyByHand + honey, fine: { ...next.fine, [comb]: next.fine[comb] + honey } };
 }
 
-/** One ripe hive at each of the helper's rounds between two times. */
+/** One ripe hive at each of Tengguli's rounds between two times. */
 export function helperRounds<S extends Helped>(state: S, from: number, to: number): S {
   if (!state.tengguliHelps) return state;
   let next = state;
-  for (let at = (Math.floor(from / HELPER_MINUTES) + 1) * HELPER_MINUTES; at <= to; at += HELPER_MINUTES) {
+  for (const at of rounds(from, to)) {
     if (!helperWorks(next, at)) continue;
     const ripe = nextRipe(next);
     if (ripe < 0) break;
     const day = dayOf(at);
     const jars = (next.haul.day === day ? next.haul.jars : 0) + next.hives[ripe]!.honey;
     next = { ...collectHoney(next, ripe), haul: { day, jars } };
+  }
+  return next;
+}
+
+export function waterByHand<S extends Watered>(state: S, plot: string): S {
+  const next = water(state, plot);
+  return next === state ? state : { ...next, bedsByHand: next.bedsByHand + 1 };
+}
+
+const dry = (state: Watered) =>
+  Object.entries(state.plots)
+    .filter(([, crop]) => !crop.watered && crop.stage < CROPS[crop.kind].stages)
+    .map(([id]) => id);
+
+/** A few dry beds at each of Nawabulan's rounds. Rain needs no help. */
+export function wateringRounds<S extends Watered>(state: S, from: number, to: number): S {
+  if (!state.nawabulanHelps) return state;
+  let next = state;
+  for (const at of rounds(from, to)) {
+    const day = dayOf(at);
+    if (!wateringWorks(next, at) || weatherOn(day) === 'rain') continue;
+    const beds = dry(next).slice(0, BEDS_PER_ROUND);
+    if (beds.length === 0) continue;
+    const before = next.watering.day === day ? next.watering.beds : 0;
+    next = { ...beds.reduce(water, next), watering: { day, beds: before + beds.length } };
   }
   return next;
 }

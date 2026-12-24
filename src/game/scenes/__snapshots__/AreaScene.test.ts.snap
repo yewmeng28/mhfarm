@@ -252,12 +252,13 @@ exports[`the longer activities > fishes: cast, wait, bite, pull, land 1`] = `
   "drawn": [
     "fish 2",
     "(graphics) inked 0",
+    "(graphics) 0",
+    "fish-shadow 0",
     "fish-shadow 1",
     "fish-shadow 1",
     "fish-shadow 0",
     "fish-shadow 1",
     "fish-shadow 0",
-    "fish-shadow 1",
   ],
   "left": 5,
   "story": [
@@ -265,7 +266,7 @@ exports[`the longer activities > fishes: cast, wait, bite, pull, land 1`] = `
     "Casting…",
     "Waiting for a bite…",
     "Reel it in!",
-    "Giant Gourami, 54cm! Sold for 35c",
+    "Giant Gourami, 62cm! Sold for 35c",
   ],
 }
 `;

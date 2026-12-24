@@ -13,6 +13,7 @@ import type { ExpansionId } from '../../content/shop';
 import { POND_RIPPLES } from '../../content/water';
 import type { Interactable } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
+import { dayOf, weatherOn } from '../../sim/daily';
 import { canGive } from '../../sim/village';
 import { Villager } from '../entities/Villager';
 import { AreaView, type Frame } from './view';
@@ -23,6 +24,7 @@ export class FarmView extends AreaView {
   private plots = new Map<string, { wet: Image; crop: Image }>();
   private cursor!: Phaser.GameObjects.Rectangle;
   private drawn?: GameState['plots'];
+  private byHand = 0;
   private eggs: Image[] = [];
   private gates: { area: ExpansionId; image: Image; solid: Rect; shutAt: number }[] = [];
   private notice!: Image;
@@ -83,18 +85,32 @@ export class FarmView extends AreaView {
     this.moveGates();
     // Hangs over the board while there is something to hand in.
     this.notice.setVisible(canGive(state)).setY(this.board.y - 30 + Math.round(Math.sin(this.context.scene.time.now / 300)));
-    this.drawPlots(state.plots);
+    this.drawPlots(state);
     this.stock();
   }
 
-  private drawPlots(plots: GameState['plots']): void {
+  private drawPlots({ plots, bedsByHand, nawabulanHelps, minutes }: GameState): void {
     if (plots === this.drawn) return;
+    const before = this.drawn;
     this.drawn = plots;
+    // Water nobody here poured, on a dry day, is the serpent's.
+    const sent = nawabulanHelps && bedsByHand === this.byHand && weatherOn(dayOf(minutes)) !== 'rain';
+    this.byHand = bedsByHand;
     for (const [id, { wet, crop }] of this.plots) {
+      if (sent && plots[id]?.watered && before?.[id] && !before[id].watered) this.splash(wet.x, wet.y);
       const planted = plots[id];
       wet.setVisible(planted?.watered ?? false);
       crop.setVisible(planted !== undefined);
       if (planted) crop.setFrame(FRAME.crop[planted.kind][planted.stage - 1]!);
+    }
+  }
+
+  /** Drops falling on a bed. */
+  private splash(x: number, y: number): void {
+    const { scene } = this.context;
+    for (let i = 0; i < 5; i++) {
+      const drop = scene.add.rectangle(x + 2 + i * 3, y - 6 - (i % 2) * 5, 1, 4, 0xbfe4ff).setDepth(10_000);
+      scene.tweens.add({ targets: drop, y: drop.y + 16, alpha: 0, duration: 500 + i * 60, onComplete: () => drop.destroy() });
     }
   }
 

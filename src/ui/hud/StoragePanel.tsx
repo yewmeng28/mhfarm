@@ -31,6 +31,9 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
         ...(state.tengguliCalmed
           ? [{ icon: 'heart' as const, name: state.tengguliHelps ? 'Helper: Tengguli (faster bees, gathers honey)' : 'Friend: Tengguli (faster bees)', count: '' }]
           : []),
+        ...(state.nawabulanCalmed
+          ? [{ icon: 'heart' as const, name: state.nawabulanHelps ? 'Helper: Nawabulan (more fish, waters the beds)' : 'Friend: Nawabulan (more fish)', count: '' }]
+          : []),
       ],
     },
     {

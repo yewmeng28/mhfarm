@@ -156,9 +156,9 @@ export const AREAS: Record<AreaId, Area> = {
     // The fishing spot moves with the pier: see fishingSpot().
     interactables: [],
     animals: [
-      // One at each end of the lake, leaving the middle for bigger swimmers.
+      // Both at the north end: the south of the lake is where the serpent floats and climbs out.
       duck(roam(18 * TILE, 1.5 * TILE, 8 * TILE, 2 * TILE)),
-      duck(roam(18 * TILE, 14 * TILE, 8 * TILE, 3 * TILE)),
+      duck(roam(15 * TILE, 4 * TILE, 3 * TILE, 2.5 * TILE)),
       flier('butterfly', roam(4 * TILE, 10 * TILE, 6 * TILE, 3 * TILE), 1),
       flier('butterfly', roam(9 * TILE, 4 * TILE, 5 * TILE, 3 * TILE)),
     ],

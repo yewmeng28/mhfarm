@@ -1,32 +1,28 @@
-/** Where each preview monster roams and which frames it uses. No Phaser imports. */
+/** Nawabulan's visit to the lake: where it floats and climbs ashore, and what it does as a friend. */
 import type { Rect } from '../sim/movement';
 
 export interface Habitat {
   texture: string;
   area: Rect;
   speed: number;
-  /** How close the player comes before it is wary. */
+  /** How close the player comes before it stops, and if wild, bristles. */
   notice: number;
   /** Drawn on the ground, so it has a shadow. */
   grounded: boolean;
-  /** Frame numbers for each thing the monster does. */
+  /** Frame numbers for each thing it does. */
   idle: number[];
   walk: number[];
   alert: number[];
   blink: number;
 }
 
-/** Every monster picture is this size, anchored at the middle of its base. */
+/** Every one of its pictures is this size, anchored at the middle of its base. */
 export const FRAME = { frameWidth: 112, frameHeight: 88 };
 
 export const HABITATS = {
-  pangolin: {
-    texture: 'tengguli', area: { x: 90, y: 235, width: 260, height: 35 }, speed: 14, notice: 80, grounded: true,
-    idle: [0, 1], blink: 2, walk: [3, 4, 5, 6], alert: [7, 8],
-  },
-  // Water never stops moving, so floating and swimming share their frames.
+  // Below the pier at every length. Water never stops moving, so floating and swimming share frames.
   lake: {
-    texture: 'nawabulan-swim', area: { x: 374, y: 150, width: 20, height: 40 }, speed: 10, notice: 120, grounded: false,
+    texture: 'nawabulan-swim', area: { x: 374, y: 238, width: 20, height: 12 }, speed: 10, notice: 95, grounded: false,
     idle: [0, 1, 2, 1], blink: 3, walk: [0, 1, 2, 1], alert: [4, 5, 6, 5],
   },
   shore: {
@@ -38,7 +34,18 @@ export const HABITATS = {
 /** Where the dive frames start in the swim sheet, and how many there are. */
 export const DIVE = { first: 7, count: 9 };
 
-/** Everywhere a monster's picture can reach while in this habitat. */
+/** Seconds it spends in the lake, then on the bank. */
+export const IN_WATER = 14;
+export const ASHORE = 14;
+
+/** Extra fish it herds in each day, once it is a friend. */
+export const FRIENDLY_FISH = 2;
+/** Beds the player waters by hand before it will take the work on. */
+export const HELPER_BEDS = 120;
+/** As a helper, the dry beds it waters at each round. */
+export const BEDS_PER_ROUND = 4;
+
+/** Everywhere its picture can reach while in this habitat. */
 export function reach({ area }: Habitat): Rect {
   return {
     x: area.x - FRAME.frameWidth / 2,

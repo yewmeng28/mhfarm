@@ -4,6 +4,7 @@ import { CROP_IDS, CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import type { AreaId } from '../content/areas';
+import { HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
 import { newsOn, weatherOn } from '../sim/daily';
 import { fillOrders } from '../sim/orders';
@@ -12,9 +13,6 @@ export interface Scenario {
   id: string;
   title: string;
   area: AreaId;
-  monster?: 'tengguli' | 'nawabulan';
-  /** Keep the serpent on land. */
-  ashore?: boolean;
   state(): GameState;
 }
 
@@ -75,8 +73,15 @@ export const SCENARIOS: Scenario[] = [
   { id: 'pangolin', title: 'Tengguli in the honey grove, with cake to offer', area: 'grove', state: fullHives },
   { id: 'recruit', title: 'Tengguli ready to become a helper', area: 'grove', state: watching },
   { id: 'helper', title: 'Tengguli gathering honey, with a special request waiting', area: 'grove', state: helping },
-  { id: 'serpent', title: 'Nawabulan in the lake, coming ashore now and then', area: 'stream', monster: 'nawabulan', state: stocked },
-  { id: 'serpent-land', title: 'Nawabulan on land', area: 'stream', monster: 'nawabulan', ashore: true, state: stocked },
+  { id: 'serpent', title: 'Nawabulan in the lake: wait for it to climb ashore', area: 'stream', state: stocked },
+  { id: 'serpent-recruit', title: 'Nawabulan ready to become a helper', area: 'stream', state: () => ({ ...stocked(), nawabulanCalmed: true, bedsByHand: HELPER_BEDS }) },
+  {
+    id: 'waterer',
+    title: 'Nawabulan watering the beds from afar',
+    area: 'farm',
+    // A moment before its first round of the day.
+    state: () => ({ ...ripe(), nawabulanCalmed: true, nawabulanHelps: true, minutes: 9 * 60 + 25 }),
+  },
   { id: 'orders', title: 'Stock ready to deliver at the crate', area: 'farm', state: stocked },
   { id: 'harvest', title: 'Crops at every stage and eggs to collect', area: 'farm', state: ripe },
   { id: 'honey', title: 'Hives full of honey', area: 'grove', state: fullHives },

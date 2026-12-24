@@ -18,9 +18,7 @@ export const FRIENDLY_BEES = 1.5;
 
 /** Jars the player collects by hand before it will take the work on. */
 export const HELPER_JARS = 30;
-/** As a helper it takes one ripe hive this often, from this hour: the early morning is the player's. */
-export const HELPER_MINUTES = 30;
-export const HELPER_FROM = 9;
+/** How fast it goes between hives when working. */
 export const HELPER_SPEED = 26;
 
 /** Special requests for hand-gathered goods pay this many times over. */

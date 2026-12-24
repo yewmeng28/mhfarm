@@ -34,7 +34,6 @@ export class AreaScene extends Phaser.Scene {
   private ripples!: Ripples;
   private weather!: Weather;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key>;
-  private preview?: (seconds: number, player: Point) => void;
 
   constructor(
     private readonly ui: FarmUiStore,
@@ -48,10 +47,6 @@ export class AreaScene extends Phaser.Scene {
     this.arriveAt = data.at;
     this.area = AREAS[data.area ?? this.dev?.area ?? 'farm'];
     this.entry = data.entry;
-  }
-
-  preload(): void {
-    this.dev?.preload(this);
   }
 
   create(): void {
@@ -83,7 +78,6 @@ export class AreaScene extends Phaser.Scene {
     // Without an arrival edge: the farmhouse door, or elsewhere the way in.
     const spawn =
       this.arriveAt ?? ((this.entry && this.area.entries[this.entry]) || (id === 'farm' ? farmSpawn : (Object.values(this.area.entries)[0] ?? HOUSE_ENTRY)));
-    this.preview = (id === this.dev?.area && this.dev.create(this)) || undefined;
     const solids = [...solidsFor(map, this.view.planked()), ...this.view.solids()];
     this.player = new Player(this, spawn, solids, farmBounds);
 
@@ -123,7 +117,6 @@ export class AreaScene extends Phaser.Scene {
     this.gameStore.tick(seconds);
     this.life.update(step, this.player.position);
     this.view.update({ seconds, step, walking: Boolean(moveX || moveY) });
-    this.preview?.(step, this.player.position);
     this.weather.update(step, this.gameStore.get().minutes);
     this.player.wear(this.weather.falling(this.gameStore.get().minutes));
     this.view.redraw(this.gameStore.get());

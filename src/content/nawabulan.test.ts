@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS } from '../content/areas';
-import { HABITATS, reach } from './habitats';
+import { AREAS, pierCells } from './areas';
+import { TILE } from './farmArt';
+import { HABITATS, reach } from './nawabulan';
 
-describe('monster habitats', () => {
-  it('keeps the ducks out of the serpent’s water', () => {
-    const serpent = reach(HABITATS.lake);
+describe('the serpent’s water', () => {
+  const serpent = reach(HABITATS.lake);
+
+  it('has no ducks in it', () => {
     const ducks = AREAS.stream.animals.filter((animal) => animal.texture === 'duck');
     expect(ducks.length).toBeGreaterThan(0);
     for (const { area } of ducks) {
@@ -16,5 +18,11 @@ describe('monster habitats', () => {
         area.y - 14 > serpent.y + serpent.height;
       expect(apart).toBe(true);
     }
+  });
+
+  it('lies below the pier however long it is', () => {
+    // Calm, its drawing reaches 72 pixels above where it floats.
+    const top = HABITATS.lake.area.y - 72;
+    for (const { y } of pierCells(3)) expect((y + 1) * TILE).toBeLessThanOrEqual(top);
   });
 });

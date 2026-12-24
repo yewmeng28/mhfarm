@@ -1,6 +1,6 @@
 /** Which sounds a change to the game should make. No audio or Phaser imports. */
 import type { GameState } from '../app/gameStore';
-import { dayOf, weatherOn } from '../sim/daily';
+import { dayOf } from '../sim/daily';
 
 export type SoundName =
   | 'plant' | 'water' | 'harvest' | 'pop' | 'cluck' | 'moo' | 'feed' | 'sweep'
@@ -18,9 +18,8 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
   const beds = Object.keys(after.plots).length - Object.keys(before.plots).length;
   if (beds > 0) sounds.add('plant');
   if (beds < 0) sounds.add('harvest');
-  // Rain waters silently; a watering can does not.
-  const watered = Object.entries(after.plots).some(([id, crop]) => crop.watered && before.plots[id] && !before.plots[id].watered);
-  if (watered && weatherOn(dayOf(after.minutes)) !== 'rain') sounds.add('water');
+  // Only the player's own watering can is heard; rain and helpers are silent.
+  if (after.bedsByHand > before.bedsByHand) sounds.add('water');
 
   if (after.hens.some((hen, i) => hen.petted && before.hens[i] && !before.hens[i].petted)) sounds.add('cluck');
   if (after.mossoas.some((m, i) => m.brushed && before.mossoas[i] && !before.mossoas[i].brushed)) sounds.add('moo');
@@ -35,6 +34,8 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
   if (total(after.dishes) > total(before.dishes)) sounds.add('cook');
   if (after.money > before.money) sounds.add('coin');
   else if (after.money < before.money) sounds.add('buy');
-  if (after.chapter > before.chapter || (after.tengguliCalmed && !before.tengguliCalmed) || (after.tengguliHelps && !before.tengguliHelps)) sounds.add('fanfare');
+  // A project finished, or a creature won over.
+  const won = (['tengguliCalmed', 'tengguliHelps', 'nawabulanCalmed', 'nawabulanHelps'] as const).some((key) => after[key] && !before[key]);
+  if (after.chapter > before.chapter || won) sounds.add('fanfare');
   return [...sounds];
 }

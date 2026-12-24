@@ -41,6 +41,9 @@ import chest from '../../assets/sprites/chest.png';
 import counter from '../../assets/sprites/counter.png';
 import tengguli from '../../assets/monsters/tengguli.png';
 import { TENGGULI } from '../../content/tengguli';
+import nawabulanLand from '../../assets/monsters/nawabulan-land.png';
+import nawabulanSwim from '../../assets/monsters/nawabulan-swim.png';
+import { FRAME } from '../../content/nawabulan';
 import nightstand from '../../assets/sprites/nightstand.png';
 import tansu from '../../assets/sprites/tansu.png';
 import irori from '../../assets/sprites/irori.png';
@@ -90,6 +93,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('title-bg', titleBg);
     this.load.image('farm-ground', groundUrl);
     this.load.spritesheet('tengguli', tengguli, TENGGULI.frame);
+    this.load.spritesheet('nawabulan-land', nawabulanLand, FRAME);
+    this.load.spritesheet('nawabulan-swim', nawabulanSwim, FRAME);
     this.load.image('house-ground', houseGround);
     this.load.image('kitchen-ground', kitchenGround);
     this.load.image('stream-ground', streamGround);

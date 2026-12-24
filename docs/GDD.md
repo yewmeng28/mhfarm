@@ -447,7 +447,8 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 - **Tengguli (built):** after it is calmed, collect 30 jars by hand, then give it a second honey cake. From 9am on the days it visits, it takes one ripe hive every half hour, whether or not the player is there.
 - **Fine honey (built):** what the player collects. Ordinary jars are used first. Once there is a helper, one special request at a time asks for fine honey and pays double; missing it costs no trust.
-- **Later:** Nawabulan to water the fields, a digging monster for the mine, village helpers for eggs and milk, fine grades for other goods, and festivals that need goods in bulk. A helper never gates an area.
+- **Nawabulan (built):** in the lake on some days (a little under half), climbing onto the west bank now and then. Offered chilli fish ashore, it becomes a friend and herds 2 more fish in each day. After 120 beds watered by hand, a second chilli fish makes it a helper: from 9am on its days it waters 4 dry beds every half hour, wherever the player is. It never scares fish off or gates an area.
+- **Later:** a digging monster for the mine, village helpers for eggs and milk, fine grades for other goods, and festivals that need goods in bulk. A helper never gates an area.
 
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 

@@ -8,6 +8,7 @@ import { inflateSync } from 'node:zlib';
 import { it, vi } from 'vitest';
 import type { AreaId } from '../../src/content/areas';
 import { PLAYER_FRAME } from '../../src/content/farmArt';
+import { FRAME } from '../../src/content/nawabulan';
 import { ANIMAL_SHEETS } from '../../src/content/spriteSheets';
 import { TENGGULI } from '../../src/content/tengguli';
 import { RAIN_STREAKS } from '../../src/content/water';
@@ -61,10 +62,13 @@ const SHEETS: Record<string, { frameWidth: number; frameHeight: number }> = {
   'farmer-rain': { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   villagers: { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   tengguli: TENGGULI.frame,
+  'nawabulan-swim': FRAME,
+  'nawabulan-land': FRAME,
 };
 
+const isMonster = (key: string) => key === 'tengguli' || key.startsWith('nawabulan-');
 const fileFor = (key: string) =>
-  key.includes('-ground') || key === 'farm-tiles' ? `tilesets/${key}.png` : key === 'tengguli' ? 'monsters/tengguli.png' : `sprites/${key}.png`;
+  key.includes('-ground') || key === 'farm-tiles' ? `tilesets/${key}.png` : isMonster(key) ? `monsters/${key}.png` : `sprites/${key}.png`;
 
 function paint(things: Drawn[]): Uint8Array {
   const canvas = new Uint8Array(WIDTH * HEIGHT * 4);

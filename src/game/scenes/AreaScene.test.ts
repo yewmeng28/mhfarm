@@ -172,4 +172,34 @@ describe('the longer activities', () => {
     ui.interact();
     expect(game.get().tengguliHelps).toBe(true);
   });
+
+  it('has Nawabulan climb ashore, where chilli fish wins it over', async () => {
+    const lake = await openArea('stream', from('serpent'));
+    const beast = () => lake.fake.things.find((d) => d.key.startsWith('nawabulan') && d.alpha === 1 && d.visible);
+    lake.frames(1);
+    expect([beast()!.key, beast()!.y > 200]).toEqual(['nawabulan-swim', true]);
+    // A quarter of a minute afloat, then the dive, the swim across and the climb.
+    lake.frames(400, 50);
+    expect([beast()!.key, beast()!.x < 200]).toEqual(['nawabulan-land', true]);
+    expect(lake.offerAt({ x: beast()!.x, y: beast()!.y - 10 })).toBe('Offer Nawabulan chilli fish !');
+    const { fishLeft } = lake.game.get();
+    lake.ui.interact();
+    expect([lake.game.get().nawabulanCalmed, lake.game.get().fishLeft]).toEqual([true, fishLeft + 2]);
+  });
+
+  it('shows no serpent on the days it stays away', async () => {
+    const lake = await openArea('stream', { ...from('serpent'), minutes: 1 * 1440 + 8 * 60 });
+    lake.frames(2);
+    expect(lake.fake.things.some((d) => d.key.startsWith('nawabulan') && d.visible)).toBe(false);
+  });
+
+  it('splashes the beds Nawabulan waters from afar', async () => {
+    const farm = await openArea('farm', from('waterer'));
+    const drops = () => farm.fake.things.filter((d) => d.key === '(rectangle)' && d.color === 0xbfe4ff).length;
+    farm.frames(2);
+    expect(drops()).toBe(0);
+    // Ten game minutes, past the half hour.
+    farm.frames(10, 1000);
+    expect(drops()).toBe(4 * 5);
+  });
 });

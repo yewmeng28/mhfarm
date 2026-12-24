@@ -4,6 +4,7 @@ import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/sho
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import { perDish, type DishId } from '../content/recipes';
+import { FRIENDLY_FISH } from '../content/nawabulan';
 import { FRIENDLY_BEES } from '../content/tengguli';
 import * as apiary from '../sim/apiary';
 import * as cooking from '../sim/cooking';
@@ -19,7 +20,7 @@ import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 import * as village from '../sim/village';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, mining.Mine, dairy.Dairy {
+export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, helper.Watered, mining.Mine, dairy.Dairy {
   /** How many are still about in the lake today. */
   fishLeft: number;
   /** Every species landed so far. */
@@ -59,6 +60,10 @@ export const newGame = (): GameState =>
       honeyByHand: 0,
       fine: perHoney(() => 0),
       haul: { day: 0, jars: 0 },
+      nawabulanCalmed: false,
+      nawabulanHelps: false,
+      bedsByHand: 0,
+      watering: { day: 0, beds: 0 },
       creel: emptyCreel(),
       fishLog: {},
       fishLeft: FISH_PER_DAY[0]!,
@@ -86,7 +91,8 @@ export const newGame = (): GameState =>
  */
 function pass(state: GameState, minutes: number, away: boolean): GameState {
   const now = state.minutes + minutes;
-  let next: GameState = { ...farming.grow(state, minutes), minutes: now };
+  // Watered before the crops grow, so the helper's work counts over the same stretch.
+  let next: GameState = { ...farming.grow(helper.wateringRounds(state, state.minutes, now), minutes), minutes: now };
   if (away) next = { ...next, orders: next.orders.map((order) => ({ ...order, dueAt: order.dueAt + minutes })) };
   // Before the bees: the helper takes only what was already ripe.
   next = helper.helperRounds(next, state.minutes, now);
@@ -100,7 +106,7 @@ function pass(state: GameState, minutes: number, away: boolean): GameState {
   if (mornings > 0) {
     // A new day: its orders, its market and a lake restocked.
     const day = daily.dayOf(now);
-    next = orders.fillOrders({ ...next, fishLeft: daily.fishFor(next.pier, day), market: daily.marketOn(next, day) }, now);
+    next = orders.fillOrders({ ...next, fishLeft: daily.fishFor(next.pier, day, next.nawabulanCalmed), market: daily.marketOn(next, day) }, now);
   }
   return daily.rainOn(next, now);
 }
@@ -156,7 +162,7 @@ export function createGameStore() {
         const seed = seedToPlant(s);
         return seed ? farming.plant(s, plot, seed) : s;
       }),
-    water: (plot: string) => act((s) => farming.water(s, plot)),
+    water: (plot: string) => act((s) => helper.waterByHand(s, plot)),
     fertilise: (plot: string) => act((s) => farming.fertilise(s, plot)),
     harvest: (plot: string) => act((s) => farming.harvest(s, plot)),
     changeSeed: () =>
@@ -219,6 +225,18 @@ export function createGameStore() {
         !helper.readyToHelp(s) || s.dishes.honeycake < 1
           ? s
           : { ...s, tengguliHelps: true, dishes: { ...s.dishes, honeycake: s.dishes.honeycake - 1 } },
+      ),
+    /** Chilli fish wins the serpent's friendship: more fish from today on. */
+    calmNawabulan: () =>
+      act((s) =>
+        s.nawabulanCalmed || !s.areas.includes('stream') || s.dishes.sambal < 1
+          ? s
+          : { ...s, nawabulanCalmed: true, fishLeft: s.fishLeft + FRIENDLY_FISH, dishes: { ...s.dishes, sambal: s.dishes.sambal - 1 } },
+      ),
+    /** A second helping, once it has seen enough of the work to help with it. */
+    recruitNawabulan: () =>
+      act((s) =>
+        !helper.readyToWater(s) || s.dishes.sambal < 1 ? s : { ...s, nawabulanHelps: true, dishes: { ...s.dishes, sambal: s.dishes.sambal - 1 } },
       ),
     give: (gift: village.Gift) => act((s) => village.give(s, gift)),
     deliver: (index: number) => act((s) => orders.deliver(s, index)),

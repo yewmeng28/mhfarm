@@ -9,7 +9,7 @@ import { VILLAGERS } from '../content/villagers';
 import { formatTime, MINUTES_PER_DAY } from '../sim/clock';
 import { SALE_PRICES, type Fishing } from '../sim/fishing';
 import { canDeliver, payFor, readyOrders, type Item, type Order } from '../sim/orders';
-import { readyToHelp } from '../sim/helper';
+import { readyToHelp, readyToWater } from '../sim/helper';
 import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
@@ -168,6 +168,35 @@ export function tengguliPrompt(game: GameStore, say: (line: string) => void): Pr
       say(TENGGULI_HELPS);
     },
   };
+}
+
+export const NAWABULAN_CALMED =
+  'Nawabulan swallows the fish whole, chilli and all, and blinks slowly. It will herd a few more fish your way each day.';
+export const NAWABULAN_HELPS =
+  'Nawabulan weighs the fish, and then you, and dips its head. On the days it visits, it will send water to your beds from nine.';
+
+/** `say` puts a line on screen. */
+export function nawabulanPrompt(game: GameStore, say: (line: string) => void): Prompt {
+  const state = game.get();
+  const { nawabulanCalmed, nawabulanHelps, dishes } = state;
+  const id = 'nawabulan';
+  const fish = dishes.sambal >= 1;
+  const offer = (label: string, accept: () => void, line: string): Prompt => ({
+    id,
+    label,
+    act: () => {
+      accept();
+      say(line);
+    },
+  });
+  if (nawabulanHelps) return { id, label: 'Nawabulan will see to your beds' };
+  if (!nawabulanCalmed) {
+    if (!fish) return { id, label: 'Nawabulan is wary: it sniffs for something hot' };
+    return offer('Offer Nawabulan chilli fish', () => game.calmNawabulan(), NAWABULAN_CALMED);
+  }
+  if (!readyToWater(state)) return { id, label: 'Nawabulan is content, and watches how you work' };
+  if (!fish) return { id, label: 'Nawabulan wants to help: it sniffs for more chilli fish' };
+  return offer('Offer Nawabulan chilli fish: it wants to help', () => game.recruitNawabulan(), NAWABULAN_HELPS);
 }
 
 const dueBy = ({ urgent, dueAt }: Order) =>

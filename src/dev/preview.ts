@@ -1,6 +1,5 @@
 /** Sets up the scenario named in the address, or a page listing them. */
 import type { DevHooks } from '../game/devHooks';
-import { createMonster, preloadMonster } from './monsters';
 import { SCENARIOS, type Scenario } from './scenarios';
 
 function showIndex() {
@@ -28,13 +27,5 @@ export function openPreview(id: string): { scenario: Scenario; hooks: DevHooks }
     return null;
   }
   banner(scenario);
-  const { area, monster, ashore } = scenario;
-  return {
-    scenario,
-    hooks: {
-      area,
-      preload: (scene) => monster && preloadMonster(scene),
-      create: (scene) => (monster ? createMonster(scene, monster, ashore) : undefined),
-    },
-  };
+  return { scenario, hooks: { area: scenario.area } };
 }
