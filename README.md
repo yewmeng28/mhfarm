@@ -50,6 +50,8 @@ Pushing to `main` also repaints them on GitHub and commits any that changed, so 
 3. Local play: copy `.env.example` to `.env.local` and fill in both values.
 4. GitHub Pages: add the same two names as repository **variables** (Settings, Secrets and variables, Actions, Variables), then re-run the deploy.
 
+If **Save data** says cloud saving is not set up, the site was built without those two values: check the warnings on the latest deploy run.
+
 Use only the anon (publishable) key. It is visible to anyone who opens the site; row level security is what protects saves.
 
 ### Dev previews

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { summarise, type Cloud } from '../../persistence/cloudSync';
+import { SaveError } from '../../persistence/saveData';
 import type { SaveManager } from '../../persistence/saveManager';
 
 type Pending = { kind: 'upload'; cloudSummary: string } | { kind: 'download'; text: string; cloudSummary: string } | null;
@@ -57,7 +58,11 @@ export function CloudPanel({ cloud, saves }: { cloud: Cloud; saves: SaveManager 
       if (existing) {
         try {
           cloudSummary = `Cloud save to be replaced: ${summarise(existing.text)}.`;
-        } catch {
+        } catch (error) {
+          // Another device is ahead: this one must not write over it.
+          if (error instanceof SaveError && error.newer) {
+            return 'The cloud save is from a newer version of the game, so nothing was uploaded. Reload the page to update, then try again.';
+          }
           cloudSummary = 'The cloud save cannot be read by this version and will be replaced.';
         }
       }

@@ -70,7 +70,7 @@ export function SavePanel({ saves, cloud, onBack }: Props) {
           <button type="button" onClick={() => setPending({ kind: 'new' })}>
             New game
           </button>
-          {cloud && <CloudPanel cloud={cloud} saves={saves} />}
+          {cloud ? <CloudPanel cloud={cloud} saves={saves} /> : <p>Cloud saving is not set up for this copy of the game.</p>}
           <button type="button" onClick={onBack}>
             Back
           </button>
