@@ -127,7 +127,7 @@ export class FarmView extends AreaView {
     }
 
     const locked = this.lockedPath(at);
-    if (locked) return lockedPrompt(locked);
+    if (locked) return lockedPrompt(locked, game.get().areas);
 
     const laid = EGG_SPOTS.slice(0, game.get().nestEggs);
     if (laid.some((egg) => Math.hypot(egg.x - at.x, egg.y - at.y) < 10)) return placePrompt(game, 'egg');

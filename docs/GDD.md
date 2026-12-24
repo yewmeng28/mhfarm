@@ -437,6 +437,10 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 *Weather, news and sound, added 2026-12-23:* each morning brings a line or two of news. Rain (from day 3) waters the crops and brings three more fish; a market day pays double for one item; sometimes the Golden Carp stir. All sound is synthesised in code, and the music is original: it evokes a calm mountain village without copying any existing theme. A button cycles music and effects, effects only, and off.
 
+*Added 2026-12-24 at the project owner's request:*
+
+- The shed lists only what has opened up; anything locked is left as a surprise.
+
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
 ## 13. Progression

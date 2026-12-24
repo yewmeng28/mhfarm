@@ -224,17 +224,17 @@ describe('main menu', () => {
     click('Close');
   });
 
-  it('sells seeds and, in order, the expansions from the shed shop', () => {
+  it('sells from the shed shop, listing only what has opened up', () => {
     click('Start');
     act(() => game.load({ ...game.get(), money: 1000 }));
     act(() => farm.setNear(placePrompt(game, 'shed')));
     click('Open the shop E');
     const buy = (name: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Buy ${name}"]`)!.click());
 
-    expect(container.textContent).toContain('After the honey grove');
-    expect(container.textContent).toContain('From the village board');
-    expect(container.querySelector('[aria-label="Buy Honey grove"]')).toBeNull();
-    expect(container.querySelector('[aria-label="Buy Fishing lake"]')).toBeNull();
+    const shop = () => container.querySelector('.shop')!.textContent;
+    for (const locked of ['Honey grove', 'Fishing lake', 'Pasture', 'Old mine', 'bait', 'Mossoa', 'chick', 'hive', 'pier', 'Upgrades', 'Land', 'Mushroom']) {
+      expect(shop()).not.toContain(locked);
+    }
     act(() => game.load({ ...game.get(), areas: ['grove', 'stream'], chapter: 2 }));
     buy('Pasture land');
     expect(game.get().areas).toEqual(['grove', 'stream', 'pasture']);
@@ -242,7 +242,7 @@ describe('main menu', () => {
     buy('Another hive');
     expect(game.get().hives).toHaveLength(3);
     expect(game.get().money).toBe(150);
-    expect(container.textContent).toContain('Needs the old mine');
+    expect(shop()).not.toContain('Dig deeper');
     buy('Worm bait');
     expect(game.get().bait.worm).toBe(1);
     expect(game.get().baitChoice).toBe('worm');

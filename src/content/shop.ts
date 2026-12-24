@@ -27,5 +27,3 @@ export const EXPANSIONS: Record<ExpansionId, Expansion> = {
   stream: { name: 'Fishing lake', deed: 'Fishing lake', effect: 'Fishing, and fish orders', requires: 'grove' },
   mine: { name: 'Old mine', deed: 'Old mine land', effect: 'The western hill: ore to dig, and orders from the smith', price: 1400, requires: 'stream' },
 };
-
-export const COMING_LATER = ['Mushroom hollow', 'Bug thicket'];

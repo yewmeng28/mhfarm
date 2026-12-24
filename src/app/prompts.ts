@@ -64,9 +64,15 @@ export function orePrompt(game: GameStore, index: number): Prompt {
 export const rockfallPrompt: Prompt = { id: 'rockfall', label: 'Rockfall: dig deeper at the shed' };
 
 /** Shown at the edge of the farm where an expansion has not been bought. */
-export function lockedPrompt(id: ExpansionId): Prompt {
-  const { name, price } = EXPANSIONS[id];
-  const label = price === undefined ? `${name}: help the village open it (see the board)` : `Not your land yet: buy it at the shed (${price}c)`;
+export function lockedPrompt(id: ExpansionId, owned: readonly ExpansionId[]): Prompt {
+  const { name, price, requires } = EXPANSIONS[id];
+  const label =
+    price === undefined
+      ? `${name}: help the village open it (see the board)`
+      : // Not for sale yet, so the shed is not mentioned.
+        requires && !owned.includes(requires)
+        ? 'Not your land yet'
+        : `Not your land yet: buy it at the shed (${price}c)`;
   return { id: `locked-${id}`, label };
 }
 
