@@ -590,6 +590,7 @@ const PASS_NEAR = ['......kggggggk......', '......kgggGGgk......', '......kggggg
 const PASS_FAR = PASS_NEAR.map((row) => row.replace(/[gGoO]/g, (c) => ({ g: 'G', G: 'g', o: 'O', O: 'o' })[c]));
 
 const BLANK = '.'.repeat(20);
+const NONE = '..........', BARE = '....................';
 const upper = (side, arms) => [...side.slice(0, 16), ...ARMS[arms]];
 /** A foot-down pose sits a pixel lower than a passing one, which gives the walk its bob. */
 const contact = (side, arms, legs) => [BLANK, ...upper(side, arms), ...legs];
@@ -657,9 +658,38 @@ function person(pal, head = {}) {
 }
 const farmer = () => person(FARMER);
 
+/** For wet days: a straw-yellow coat with its hood up, and dark boots. */
+const RAINCOAT = {
+  H: '#fde59a', h: '#f0bd45', d: '#b07a24', r: '#b07a24', R: '#8c5c1c',
+  b: '#dc9c2e', B: '#f4c24a', n: '#a86c1f', t: '#f8d469', y: '#dc9c2e', Y: '#a86c1f', o: '#46506e', O: '#2c3550',
+};
+const HOOD = {
+  front: [NONE, NONE, '.......kkk', '.....kkHHH', '....kHHhhh', '...kHhhhhh', '...kHhhddd', '...khhdaaa', '...khdaaaa',
+    '...khasaas', '...khswkss', '...khskkss', '...khpssss', '...khdSssS'],
+  back: [NONE, NONE, '.......kkk', '.....kkHHH', '....kHHhhh', '...kHhhhhh', '...kHhhhhh', '...khhhhhh', '...khhhhhh',
+    '...khhhhhd', '...khhhhhd', '...khhhhdd', '...kdhhhdd', '....kddddd'],
+  side: [BARE, BARE, '........kkkkk.......', '......kkHHHHHkk.....', '.....kHHhhhhhhhk....', '....kHhhhhhhhhhhk...',
+    '....kddddhhhhhhhk...', '....kaaaadhhhhhhk...', '....kalaaadhhhhhk...', '....kssaaadhhhhk....', '....kwksaadhhhhk....',
+    '...ksskkssdhhhhk....', '....kspsssdhhhdk....', '.....kssssdhhdk.....', '......kddddhhkk.....'],
+};
+
+/** The coat hangs over the top of the legs, one unbroken hem in every frame of the walk. */
+function raincoat() {
+  const sheet = person({ ...FARMER, ...RAINCOAT }, HOOD);
+  for (let row = 0; row < sheet.h; row += 30) {
+    for (let left = 0; left < sheet.w; left += 20) {
+      for (const [y, colour] of [[row + 23, RAINCOAT.b], [row + 24, RAINCOAT.n]]) {
+        const across = [...Array(20).keys()].map((i) => left + i).filter((x) => sheet.has(x, y));
+        const from = across[0], to = across.at(-1);
+        for (let x = from + 1; x < to; x++) sheet.set(x, y, colour);
+      }
+    }
+  }
+  return sheet;
+}
+
 // ---------- villagers: the farmer's body with other colours and headwear ----------
 
-const NONE = '..........', BARE = '....................';
 /** Nine rows of head for the front and back halves and the side. */
 const WRAP = {
   front: [NONE, NONE, '.......kkk', '.....kkHHH', '....kHHhhh', '...kHhhhhh', '...khhhhhh', '..khhrrrrr', '..kddaaaaa'],
@@ -1341,6 +1371,7 @@ out('sprites/cart.png', strip((f) => cart(f >= 2, f % 2), 4, [null]));
 out('sprites/flowerbed.png', strip((f) => flowerbed(f), 4, [null]));
 out('sprites/bobber.png', strip((f) => bobber(f === 1), 2, [null]));
 out('sprites/farmer.png', farmer());
+out('sprites/farmer-rain.png', raincoat());
 out('sprites/villagers.png', villagers());
 for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${name}.png`, sheet);
 out('sprites/duck.png', strip(duck, 2, [null]));

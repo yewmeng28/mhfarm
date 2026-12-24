@@ -50,7 +50,7 @@ export function rainOn<S extends FarmState>(state: S, minutes: number): S {
 /** The morning's news, a line at a time. */
 export function headlines(state: Business & { minutes: number; tengguliCalmed: boolean }, itemLabel: (item: Item) => string): string[] {
   const day = dayOf(state.minutes);
-  const lines = [weatherOn(day) === 'rain' ? 'Rain today: your crops water themselves, and the fish are lively.' : 'A fine, clear day.'];
+  const lines = [weatherOn(day) === 'rain' ? 'Rain today: your crops water themselves and the fish are lively. Nobody will call, but the crate still takes deliveries.' : 'A fine, clear day.'];
   const kind = newsOn(day);
   const market = marketOn(state, day);
   if (market) lines.push(`Market day: ${itemLabel(market)} orders pay double.`);

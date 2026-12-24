@@ -96,6 +96,7 @@ export class AreaScene extends Phaser.Scene {
     for (const key of Object.values(this.keys)) if (heldKeys.has(key.keyCode)) key.isDown = true;
 
     this.weather = new Weather(this, id, this.area.map.margin);
+    this.player.wear(this.weather.falling(this.gameStore.get().minutes));
     this.fitCamera();
     this.cameras.main.startFollow(this.player.sprite, true);
     this.cameras.main.fadeIn(250);
@@ -124,6 +125,7 @@ export class AreaScene extends Phaser.Scene {
     this.view.update({ seconds, step, walking: Boolean(moveX || moveY) });
     this.preview?.(step, this.player.position);
     this.weather.update(step, this.gameStore.get().minutes);
+    this.player.wear(this.weather.falling(this.gameStore.get().minutes));
     this.view.redraw(this.gameStore.get());
     this.ripples.update();
     this.ui.setNear(this.promptHere());

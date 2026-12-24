@@ -37,6 +37,7 @@ function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
     setY: (ny: number) => void (record.y = ny),
     setFrame: (next: string | number) => void (record.frame = next),
     setText: (text: string) => void (record.frame = text),
+    setTexture: (key: string, next: number = 0) => void Object.assign(record, { key, frame: next }),
     setVisible: (visible: boolean) => void (record.visible = visible),
     setDepth: (depth: number) => void (record.depth = depth),
     setAlpha: (alpha: number) => void (record.alpha = alpha),

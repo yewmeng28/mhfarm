@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { sound } from '../../audio/sound';
 import { AREA_HEIGHT, AREA_WIDTH, type AreaId } from '../../content/areas';
 import { MINUTES_PER_DAY } from '../../sim/clock';
+import { RAIN_STREAKS } from '../../content/water';
 import { dayOf, weatherOn } from '../../sim/daily';
 
 /** Indoors and down the mine it stays dry. */
@@ -26,7 +27,7 @@ export class Weather {
       // A tile of slanted streaks, drawn once.
       const tile = scene.make.graphics({}, false);
       tile.fillStyle(0xcfe8ff, 0.75);
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < RAIN_STREAKS; i++) {
         const x = (i * 37) % 64;
         const y = (i * 23) % 64;
         for (let k = 0; k < 5; k++) tile.fillRect((x + 64 - k) % 64, (y + k * 2) % 64, 1, 2);
@@ -35,9 +36,14 @@ export class Weather {
       tile.destroy();
     }
     this.rain = {
-      shade: scene.add.rectangle(-margin, -margin, width, height, 0x1c2c48, 0.22).setOrigin(0).setDepth(9_000),
-      drops: scene.add.tileSprite(-margin, -margin, width, height, 'raindrops').setOrigin(0).setDepth(9_001).setAlpha(0.55),
+      shade: scene.add.rectangle(-margin, -margin, width, height, 0x1c2c48, 0.15).setOrigin(0).setDepth(9_000),
+      drops: scene.add.tileSprite(-margin, -margin, width, height, 'raindrops').setOrigin(0).setDepth(9_001).setAlpha(0.42),
     };
+  }
+
+  /** It is raining where the player is. */
+  falling(minutes: number): boolean {
+    return OUTDOORS.includes(this.area) && weatherOn(dayOf(minutes)) === 'rain';
   }
 
   update(seconds: number, minutes: number): void {
@@ -45,7 +51,7 @@ export class Weather {
     const evening = (minutes % MINUTES_PER_DAY) / 60 >= EVENING;
     sound.setAmbience({
       music: INDOORS.includes(this.area) || evening ? 'home' : 'fields',
-      rain: raining && OUTDOORS.includes(this.area),
+      rain: this.falling(minutes),
     });
     if (!this.rain) return;
     this.rain.shade.setVisible(raining);

@@ -124,4 +124,16 @@ describe('the longer activities', () => {
     const keys = (scene as unknown as { keys: Record<string, { isDown: boolean }> }).keys;
     expect([keys.shift!.isDown, keys.up!.isDown]).toEqual([true, false]);
   });
+
+  it('wears a raincoat out in the rain, and gets no callers', async () => {
+    const wet = from('rain');
+    const orders = from('village').orders;
+    const farm = await openArea('farm', { ...wet, orders });
+    farm.frames(2);
+    const shown = (key: string) => farm.fake.things.filter((d) => d.key === key && d.visible).length;
+    expect([shown('farmer-rain'), shown('farmer'), shown('villagers')]).toEqual([1, 0, 0]);
+    const home = await openArea('house', wet);
+    home.frames(2);
+    expect(home.fake.things.some((d) => d.key === 'farmer-rain')).toBe(false);
+  });
 });

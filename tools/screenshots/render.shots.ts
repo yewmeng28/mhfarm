@@ -10,6 +10,7 @@ import type { AreaId } from '../../src/content/areas';
 import { PLAYER_FRAME } from '../../src/content/farmArt';
 import { ANIMAL_SHEETS } from '../../src/content/spriteSheets';
 import { TENGGULI } from '../../src/content/tengguli';
+import { RAIN_STREAKS } from '../../src/content/water';
 import { SCENARIOS } from '../../src/dev/scenarios';
 import { openArea, seeded, type Drawn } from '../../src/game/scenes/sceneHarness';
 import { encodePng } from '../art/png.mjs';
@@ -57,6 +58,7 @@ const SHEETS: Record<string, { frameWidth: number; frameHeight: number }> = {
   ...ANIMAL_SHEETS,
   'farm-tiles': { frameWidth: 16, frameHeight: 16 },
   farmer: { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
+  'farmer-rain': { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   villagers: { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height },
   tengguli: TENGGULI.frame,
 };
@@ -103,7 +105,7 @@ function paint(things: Drawn[]): Uint8Array {
     } else if (thing.key === 'raindrops') {
       for (let ty = 0; ty < HEIGHT; ty += 64) {
         for (let tx = 0; tx < WIDTH; tx += 64) {
-          for (let i = 0; i < 26; i++) {
+          for (let i = 0; i < RAIN_STREAKS; i++) {
             for (let k = 0; k < 5; k++) fill(tx + (((i * 37) % 64) + 64 - k) % 64, ty + (((i * 23) % 64) + k * 2) % 64, 1, 2, 0xcfe8ff, 0.75 * alpha);
           }
         }

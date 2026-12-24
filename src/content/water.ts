@@ -29,3 +29,6 @@ export function waterSpots(map: AreaMap, built: ReadonlySet<string> = new Set())
     }),
   );
 }
+
+/** Streaks of rain in each 64-pixel tile. */
+export const RAIN_STREAKS = 18;

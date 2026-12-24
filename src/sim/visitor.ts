@@ -1,5 +1,6 @@
 /** A villager who walks up the road to the order crate by day. No Phaser imports. */
 import { MINUTES_PER_DAY } from './clock';
+import { dayOf, weatherOn } from './daily';
 import { canDeliver, type Business } from './orders';
 
 export interface Visitor {
@@ -28,9 +29,9 @@ export function orderFrom(state: Business, who: string): number | null {
   return theirs[0]?.index ?? null;
 }
 
-/** Who should be at the crate. Whoever is there stays while they still have an order open. */
+/** Who should be at the crate; nobody calls in the rain. Whoever is there stays while they still have an order open. */
 export function wantedVisitor(state: Business & { minutes: number }, present: string | null): string | null {
-  if (!isVisitingHour(state.minutes)) return null;
+  if (!isVisitingHour(state.minutes) || weatherOn(dayOf(state.minutes)) === 'rain') return null;
   if (present && orderFrom(state, present) !== null) return present;
   const next = [...state.orders].sort((a, b) => Number(canDeliver(state, b)) - Number(canDeliver(state, a)) || a.dueAt - b.dueAt)[0];
   return next?.client ?? null;

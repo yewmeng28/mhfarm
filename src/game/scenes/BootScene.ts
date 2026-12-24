@@ -5,6 +5,7 @@ import cat from '../../assets/sprites/cat.png';
 import duck from '../../assets/sprites/duck.png';
 import hen from '../../assets/sprites/hen.png';
 import farmer from '../../assets/sprites/farmer.png';
+import farmerRain from '../../assets/sprites/farmer-rain.png';
 import compost from '../../assets/sprites/compost.png';
 import crate from '../../assets/sprites/crate.png';
 import egg from '../../assets/sprites/egg.png';
@@ -96,6 +97,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('farm-tiles', tilesUrl, { frameWidth: TILE, frameHeight: TILE });
     this.load.spritesheet('villagers', villagers, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     this.load.spritesheet('farmer', farmer, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
+    this.load.spritesheet('farmer-rain', farmerRain, { frameWidth: PLAYER_FRAME.width, frameHeight: PLAYER_FRAME.height });
     for (const [key, url] of Object.entries(sprites)) this.load.image(key, url);
   }
 

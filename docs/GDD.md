@@ -440,6 +440,7 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 *Added 2026-12-24 at the project owner's request:*
 
 - The shed lists only what has opened up; anything locked is left as a surprise.
+- On rainy days the farmer wears a raincoat outdoors and no villager calls. Orders can still be delivered at the crate. The rain is drawn more lightly.
 
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 
