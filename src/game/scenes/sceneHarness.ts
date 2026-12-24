@@ -25,18 +25,21 @@ export interface Drawn {
   height: number;
   color?: number;
   stroke?: number;
+  /** The part of its picture that shows, if not all of it. */
+  crop?: [x: number, y: number, width: number, height: number];
   ops: [x: number, y: number, width: number, height: number, color: number][];
 }
 
 /** A game object: remembers what matters and lets everything else be chained and ignored. */
 function thing(key: string, x = 0, y = 0, frame: string | number = 0): Drawn {
-  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0, originX: 0.5, originY: 0.5, width: 0, height: 0, color: undefined, stroke: undefined, ops: [] };
+  const record: Drawn = { key, x, y, frame, visible: true, depth: 0, alpha: 1, flipX: false, ink: 0, originX: 0.5, originY: 0.5, width: 0, height: 0, color: undefined, stroke: undefined, crop: undefined, ops: [] };
   let brush = 0;
   const methods: Record<string, (...args: never[]) => unknown> = {
     setPosition: (nx: number, ny: number) => void Object.assign(record, { x: nx, y: ny }),
     setY: (ny: number) => void (record.y = ny),
     setFrame: (next: string | number) => void (record.frame = next),
     setText: (text: string) => void (record.frame = text),
+    setCrop: (...[x, y, width, height]: number[]) => void (record.crop = [x!, y!, width!, height!]),
     setTexture: (key: string, next: number = 0) => void Object.assign(record, { key, frame: next }),
     setVisible: (visible: boolean) => void (record.visible = visible),
     setDepth: (depth: number) => void (record.depth = depth),

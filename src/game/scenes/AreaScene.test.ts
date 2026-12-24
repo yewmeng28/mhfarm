@@ -202,4 +202,21 @@ describe('the longer activities', () => {
     farm.frames(10, 1000);
     expect(drops()).toBe(4 * 5);
   });
+
+  it('tucks the farmer’s feet under the bed frame when standing beside it', async () => {
+    const { player, frames, fake } = await openArea('house', newGame());
+    const copies = () => fake.things.filter((d) => d.key === 'bed');
+    const stand = (x: number, y: number) => {
+      player().position = { x, y };
+      frames(1, 0);
+      return copies()[0]!;
+    };
+    const farmer = () => fake.things.find((d) => d.key === 'farmer')!;
+    // The bed is centred on x 104; its picture runs from y 90 to 152.
+    const right = stand(130, 134);
+    expect([right.visible, right.crop, right.depth > farmer().depth]).toEqual([true, [40, 39, 6, 5], true]);
+    expect(stand(78, 134).crop).toEqual([0, 39, 6, 5]);
+    // Beyond the headboard, past the foot, or across the room, nothing covers them.
+    expect([stand(130, 100).visible, stand(104, 170).visible, stand(220, 134).visible]).toEqual([false, false, false]);
+  });
 });

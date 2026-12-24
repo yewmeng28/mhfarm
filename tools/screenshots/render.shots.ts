@@ -125,8 +125,9 @@ function paint(things: Drawn[]): Uint8Array {
       const sy = Math.floor(frame / columns) * h;
       const left = Math.round(x - w * originX);
       const top = Math.round(y - h * originY);
-      for (let j = 0; j < h; j++) {
-        for (let i = 0; i < w; i++) {
+      const [cx, cy, cw, ch] = thing.crop ?? [0, 0, w, h];
+      for (let j = Math.max(cy, 0); j < Math.min(cy + ch, h); j++) {
+        for (let i = cx; i < cx + cw; i++) {
           const at = ((sy + j) * art.width + sx + (thing.flipX ? w - 1 - i : i)) * 4;
           dot(left + i, top + j, art.data.subarray(at, at + 3), (art.data[at + 3]! / 255) * alpha);
         }
