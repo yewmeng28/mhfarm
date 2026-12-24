@@ -2,13 +2,24 @@ import type { GameState, GameStore } from '../../app/gameStore';
 import { itemName } from '../../app/prompts';
 import { CHAPTERS } from '../../content/chapters';
 import { requirements, type Gift } from '../../sim/village';
+import { FESTIVALS } from '../../content/festival';
+import { today } from '../../sim/festival';
 import { FestivalBoard } from './FestivalBoard';
 import { Icon, type IconName } from './Icon';
 
 const iconFor = (gift: Gift): IconName => (gift === 'coins' ? 'coin' : (gift as IconName));
+/** What the farm board says once the projects are done. */
+function festivalNews(state: GameState): string {
+  const festival = today(state);
+  if (!festival) return 'Nothing more to build. Watch the morning news for word of the next festival.';
+  const { name } = FESTIVALS[festival.id];
+  return festival.phase === 'open' ? `The ${name} is on in the village square, through the gate.` : `The ${name} opens in the village square on day ${festival.opens}.`;
+}
+
 const nameFor = (gift: Gift) => (gift === 'coins' ? 'coins' : itemName(gift, 2));
 
-export function VillagePanel({ state, game, onClose }: { state: GameState; game: GameStore; onClose: () => void }) {
+/** The board on the farm posts the village's projects; the one in the square holds its festivals. */
+export function VillagePanel({ state, game, onClose, square = false }: { state: GameState; game: GameStore; onClose: () => void; square?: boolean }) {
   const chapter = CHAPTERS[state.chapter];
   const finished = CHAPTERS[state.chapter - 1];
   return (
@@ -23,6 +34,14 @@ export function VillagePanel({ state, game, onClose }: { state: GameState; game:
           Close
         </button>
       </header>
+      {square ? (
+        chapter ? (
+          <p>Nothing is posted here yet. See to the board on your farm first.</p>
+        ) : (
+          <FestivalBoard state={state} game={game} />
+        )
+      ) : (
+        <>
       {finished && <p className="done">{finished.done}</p>}
       {chapter ? (
         <>
@@ -55,7 +74,9 @@ export function VillagePanel({ state, game, onClose }: { state: GameState; game:
           </ul>
         </>
       ) : (
-        <FestivalBoard state={state} game={game} />
+        <p>{festivalNews(state)}</p>
+      )}
+        </>
       )}
     </section>
   );

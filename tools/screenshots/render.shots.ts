@@ -186,6 +186,7 @@ const SHOTS: Shot[] = [
   { name: 'pasture', area: 'pasture', scenario: 'pasture', stand: [250, 176, 'left'] },
   { name: 'mine', area: 'mine', scenario: 'mine', stand: [206, 190, 'up'] },
   { name: 'rain', area: 'farm', scenario: 'rain', stand: [230, 150, 'down'] },
+  { name: 'village', area: 'village', scenario: 'square', stand: [224, 250, 'up'] },
 ];
 
 it.each(SHOTS)('paints $name', async ({ name, area, scenario, stand: [x, y, facing], act }) => {

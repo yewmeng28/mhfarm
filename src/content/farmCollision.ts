@@ -16,6 +16,13 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
   compost: [[16, 8]],
   crate: [[16, 10]],
   board: [[26, 6]],
+  // the village
+  inn: [[100, 38]],
+  hall: [[100, 38]],
+  'stall-red': [[52, 16]],
+  'stall-blue': [[52, 16]],
+  'stall-gold': [[52, 16]],
+  'supper-table': [[100, 18]],
   // indoors
   bed: [[42, 50]],
   nightstand: [[18, 10]],
@@ -45,6 +52,7 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
 const ON_THE_FLOOR = new Set([
   'bed', 'nightstand', 'tansu', 'chest', 'irori', 'teatable', 'plant', 'kamado', 'counter', 'barrel', 'sacks',
   'firewood', 'dining', 'basket', 'crates', 'pond', 'feeder', 'compost', 'crate', 'haystack',
+  'stall-red', 'stall-blue', 'stall-gold', 'supper-table',
 ]);
 
 /** The drawing layer of a map object whose base is at pixel row `base`. */

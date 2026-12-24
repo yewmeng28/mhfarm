@@ -91,8 +91,8 @@ export function Hud({ farm, game, onMenu }: Props) {
             <StoragePanel state={state} onClose={() => farm.close()} />
           ) : open?.id === 'fishbook' ? (
             <FishBook state={state} onClose={() => farm.close()} />
-          ) : open?.id === 'village' ? (
-            <VillagePanel state={state} game={game} onClose={() => farm.close()} />
+          ) : open?.id === 'village' || open?.id === 'festival' ? (
+            <VillagePanel state={state} game={game} onClose={() => farm.close()} square={open.id === 'festival'} />
           ) : open?.id.startsWith('chat-') ? (
             <ChatPanel who={open.id.slice(5)} line={open.message!} onClose={() => farm.close()} />
           ) : open?.id.startsWith('flowers-') ? (

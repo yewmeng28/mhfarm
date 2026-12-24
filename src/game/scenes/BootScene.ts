@@ -30,6 +30,15 @@ import shadowSmall from '../../assets/sprites/shadow-small.png';
 import shadowWide from '../../assets/sprites/shadow-wide.png';
 import board from '../../assets/sprites/board.png';
 import bunting from '../../assets/sprites/bunting.png';
+import festoon from '../../assets/sprites/festoon.png';
+import hall from '../../assets/sprites/hall.png';
+import inn from '../../assets/sprites/inn.png';
+import stallBlue from '../../assets/sprites/stall-blue.png';
+import stallGold from '../../assets/sprites/stall-gold.png';
+import stallRed from '../../assets/sprites/stall-red.png';
+import supperTable from '../../assets/sprites/supper-table.png';
+import villageGate from '../../assets/sprites/village-gate.png';
+import villageGround from '../../assets/tilesets/village-ground.png';
 import keepsakeHoney from '../../assets/sprites/keepsake-honey.png';
 import keepsakeLantern from '../../assets/sprites/keepsake-lantern.png';
 import keepsakeSupper from '../../assets/sprites/keepsake-supper.png';
@@ -82,7 +91,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { bed, chest, counter, nightstand, tansu, irori, teatable, plant, kamado, barrel, sacks, firewood, dining, basket, crates, board, bunting, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
+const sprites = { bed, chest, counter, nightstand, tansu, irori, teatable, plant, kamado, barrel, sacks, firewood, dining, basket, crates, board, bunting, notice, festoon, hall, inn, 'stall-blue': stallBlue, 'stall-gold': stallGold, 'stall-red': stallRed, 'supper-table': supperTable, 'village-gate': villageGate, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -100,6 +109,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('nawabulan-land', nawabulanLand, FRAME);
     this.load.spritesheet('nawabulan-swim', nawabulanSwim, FRAME);
     this.load.image('house-ground', houseGround);
+    this.load.image('village-ground', villageGround);
     this.load.image('kitchen-ground', kitchenGround);
     this.load.image('stream-ground', streamGround);
     this.load.image('grove-ground', groveGround);

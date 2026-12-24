@@ -256,6 +256,12 @@ describe('main menu', () => {
     act(() => farm.setNear(placePrompt(game, 'board')));
     click('Read the village board E');
     const board = () => container.querySelector('.shop')!.textContent;
+    // The farm board only says where it is.
+    expect(board()).toContain('The Harvest Supper is on in the village square');
+    expect(container.querySelector('[aria-label="Give eggs"]')).toBeNull();
+    click('Close');
+    act(() => farm.setNear({ id: 'festival', label: 'Read the village square board', message: 'festival' }));
+    click('Read the village square board E');
     expect(board()).toContain('Harvest Supper: until day 7');
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Give eggs"]')!.click());
     expect(board()).toContain('Score 2000');

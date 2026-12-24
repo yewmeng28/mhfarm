@@ -68,6 +68,8 @@ const SHADOWS = {
   tree: [20, 6, 3], blossom: [32, 8, 3], lantern: [11, 3, 2],
   feeder: [13, 3, 2], compost: [11, 3, 2], crate: [11, 3, 2],
   board: [17, 3, 2], signpost: [8, 2, 1], rock: [13, 4, 2], shelter: [36, 7, 4], haystack: [16, 4, 2],
+  inn: [64, 10, 8], hall: [64, 10, 8], 'stall-red': [30, 5, 3], 'stall-blue': [30, 5, 3], 'stall-gold': [30, 5, 3],
+  'supper-table': [54, 6, 4], 'village-gate': [22, 3, 1],
 };
 
 function ground(map, depth) {
@@ -100,6 +102,14 @@ function ground(map, depth) {
       s.set(x, y, edge ? '#a98453' : noise(x / 9, y / 7) > 0.6 ? '#dab884' : '#c9a26c');
       if (!edge && hash(x + 5, y) > 0.985) { s.set(x, y, '#9b8a80'); s.set(x + 1, y, '#e7d6b8'); }
     }
+  }
+
+  // flagstones, in courses, for the village square
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (cell(x, y) !== 'q') continue;
+    const course = Math.floor(y / 10), shifted = x + (course % 2) * 8, stone = Math.floor(shifted / 16);
+    const base = hash(stone, course) < 0.5 ? '#c9b694' : '#bfa985';
+    s.set(x, y, y % 10 === 0 ? '#dccbaa' : y % 10 === 8 ? '#a89272' : y % 10 === 9 || shifted % 16 === 15 ? '#8fa05f' : base);
   }
 
   const r = random(7);
@@ -744,6 +754,83 @@ function board() {
   return t;
 }
 
+// ---------- the village ----------
+
+/** The farmhouse with its roof and curtain dyed, so the village is not one house repeated. */
+function dyed(map) {
+  const t = grow(house(), 67, 4);
+  for (let i = 0; i < t.d.length; i += 4) {
+    const hex = `#${[0, 1, 2].map((k) => t.d[i + k].toString(16).padStart(2, '0')).join('')}`;
+    if (t.d[i + 3] && map[hex]) t.d.set(rgb(map[hex]), i);
+  }
+  return t;
+}
+const roof = (dark, deep, main, mid, light) => ({ '#2c3248': dark, '#272c40': dark, '#323a52': deep, '#3a4260': deep, '#424b66': mid, '#4d5774': main, '#6b7796': light, '#8390ad': light });
+const inn = () => dyed({ ...roof('#5c2e26', '#7a3a2c', '#b3542f', '#99462c', '#d9784a'), '#3d5a8a': '#4a7a3a', '#2c3f6b': '#35592b', '#5478a8': '#7fae4e' });
+const hall = () => dyed({ ...roof('#26412e', '#2f5238', '#4a7a4a', '#3c653f', '#7fae4e'), '#3d5a8a': '#b3454a', '#2c3f6b': '#8a2f38', '#5478a8': '#d5533f' });
+
+/** One picture from the HUD's icon sheet, for goods laid out on a counter. */
+function goods(icon) {
+  const t = image(12, 12);
+  for (let y = 0; y < 12; y++) t.d.set(iconSheet.d.subarray((y * iconSheet.w + icon * 12) * 4, (y * iconSheet.w + icon * 12 + 12) * 4), y * 12 * 4);
+  return t;
+}
+
+/** A market stall under a striped awning. `wares` are icon numbers, in the order of Icon.tsx. */
+function stall(stripe, wares) {
+  const t = image(56, 48);
+  for (const x of [4, 49]) t.rect(x, 12, 3, 34, '#8d5c3c');
+  t.rect(2, 30, 52, 4, '#dcab72'); t.rect(2, 34, 52, 12, '#a9713f');
+  for (let x = 10; x < 52; x += 9) t.rect(x, 35, 1, 10, '#8d5c3c');
+  for (let x = 0; x < 56; x++) {
+    const c = Math.floor(x / 7) % 2 ? '#f6ead0' : stripe;
+    t.rect(x, 6, 1, 10, c); t.rect(x, 16, 1, 3 - Math.abs((x % 7) - 3), c);
+  }
+  t.rect(2, 3, 52, 3, '#5c3a2c');
+  t.outline(INK);
+  wares.forEach((icon, i) => t.paste(goods(icon), 8 + i * 14, 19));
+  return t;
+}
+
+/** The long table, laid, with stools along the near side. */
+function supperTable() {
+  const t = image(104, 34);
+  t.rect(2, 8, 100, 12, '#b98555'); t.rect(2, 8, 100, 2, '#dcab72'); t.rect(2, 20, 100, 4, '#6b4330');
+  for (const x of [6, 50, 94]) t.rect(x, 24, 4, 9, '#6b4330');
+  for (const x of [14, 38, 62, 86]) { t.rect(x, 28, 14, 4, '#8d5c3c'); t.rect(x, 28, 14, 1, '#dcab72'); }
+  t.outline(INK);
+  [22, 24, 1, 23, 25, 2].forEach((icon, i) => t.paste(goods(icon), 8 + i * 16, 3));
+  return t;
+}
+
+/** The way to the village: a roofed gate with a lantern on each post. */
+function villageGate() {
+  const t = image(44, 52);
+  for (const x of [4, 36]) { t.rect(x, 14, 4, 37, '#8d5c3c'); t.rect(x, 14, 1, 37, '#b98555'); t.rect(x - 1, 48, 6, 3, '#6b4330'); }
+  t.rect(2, 14, 40, 3, '#6b4330'); t.rect(4, 19, 36, 2, '#8d5c3c');
+  tiledRoof(t, 3, 8, 12, 17);
+  // the name board, and a lantern on each side
+  t.rect(15, 18, 14, 9, '#dcab72'); t.rect(15, 18, 14, 1, '#f0dca0');
+  for (let x = 17; x < 27; x += 3) t.rect(x, 21, 2, 3, INK);
+  for (const x of [11, 32]) { t.oval(x, 26, 2.6, 3.4, '#d5533f'); t.oval(x - 0.5, 25, 1, 1.6, '#f08a52'); t.rect(x - 1, 22, 3, 1, INK); t.rect(x - 1, 29, 3, 1, INK); }
+  t.outline(INK);
+  return t;
+}
+
+/** Two swags of lanterns across the square. */
+function festoon() {
+  const t = image(332, 26);
+  for (const [x0, x1] of [[2, 165], [166, 329]]) {
+    const sag = (x) => 2 + Math.round(10 * Math.sin((Math.PI * (x - x0)) / (x1 - x0)));
+    for (let x = x0; x <= x1; x++) t.set(x, sag(x), '#5c3a2c');
+    for (let x = x0 + 18, i = 0; x < x1 - 8; x += 24, i++) {
+      const y = sag(x), red = i % 2;
+      t.oval(x, y + 6, 4, 4.8, INK); t.oval(x, y + 6, 3, 3.8, red ? '#d5533f' : '#f0bd45'); t.oval(x - 1, y + 4.5, 1, 1.4, red ? '#f08a52' : '#fde59a');
+    }
+  }
+  return t;
+}
+
 /** Paper lanterns strung between two poles, put up over the board for a festival. */
 function bunting() {
   // Tall enough to clear the board's roof, with the middle left for the notice that bobs there.
@@ -1378,7 +1465,7 @@ for (const [name, make] of Object.entries(furniture(image))) out(`sprites/${name
 for (const [name, sheet] of Object.entries(keepsakeSheets(image))) out(`sprites/${name}.png`, sheet);
 out('sprites/flame.png', flames(image));
 out('sprites/steam.png', steam(image));
-for (const name of ['farm', 'pasture', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
+for (const name of ['farm', 'pasture', 'stream', 'grove', 'village']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
 out('sprites/bee.png', strip(bee, 2, [null]));
 out('sprites/hive.png', strip((f) => (f === 2 ? stand() : hive(f === 1)), 3, [null]));
 out('sprites/ore.png', strip((f) => oreRock(f), 11, [null]));
@@ -1397,7 +1484,8 @@ for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${na
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, bunting, notice };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, bunting, notice, inn, hall, 'village-gate': villageGate, 'supper-table': supperTable, festoon,
+  'stall-red': () => stall('#d5533f', [2, 1, 21]), 'stall-blue': () => stall('#43639a', [9, 9, 9]), 'stall-gold': () => stall('#e3b23f', [10, 15, 23]) };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

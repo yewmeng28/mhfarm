@@ -12,8 +12,9 @@ import pastureMap from './pastureMap.json';
 import { ROCKS } from './mine';
 import { MAX_LEVEL } from './balance';
 import streamMap from './streamMap.json';
+import villageMap from './villageMap.json';
 
-export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine' | 'house' | 'kitchen';
+export type AreaId = 'farm' | 'pasture' | 'stream' | 'grove' | 'mine' | 'house' | 'kitchen' | 'village';
 export type Edge = 'north' | 'south' | 'east' | 'west';
 
 export interface AreaMap {
@@ -75,6 +76,10 @@ const TROUGH: Point = (({ x, y }) => ({ x: x * TILE, y: y * TILE }))(pastureMap.
 export const HOUSE_ENTRY: Point = { x: 14 * TILE, y: 15.5 * TILE };
 const HOUSE_STEP: Point = { x: 6 * TILE, y: 7.25 * TILE };
 
+/** Coming through the village gate, from either side. */
+export const VILLAGE_ENTRY: Point = { x: 14 * TILE, y: 16.5 * TILE };
+const GATE_STEP: Point = { x: 16 * TILE, y: 11 * TILE };
+
 /** Anywhere around a piece of furniture of this footprint. */
 const beside = (map: AreaMap, key: string, width: number, height: number): Rect => {
   const { x, y } = map.objects.find((o) => o.key === key)!;
@@ -102,8 +107,24 @@ export const AREAS: Record<AreaId, Area> = {
       south: { x: 14 * TILE, y: AREA_HEIGHT - 12 },
       west: { x: 14, y: 10 * TILE - 6 },
     },
+    // Under the arch of the village gate.
+    doors: [{ rect: { x: 16 * TILE - 10, y: 13 * TILE - 12, width: 20, height: 8 }, to: 'village', at: VILLAGE_ENTRY }],
     interactables: farmInteractables,
     animals: farmAnimals,
+  },
+  village: {
+    id: 'village',
+    name: 'Village',
+    map: villageMap,
+    ground: 'village-ground',
+    exits: {},
+    entries: {},
+    doors: [{ rect: { x: 13 * TILE, y: 18 * TILE - 6, width: 2 * TILE, height: 6 }, to: 'farm', at: GATE_STEP }],
+    interactables: [{ id: 'square-board', label: 'Village square board', message: '', zones: [around({ x: 14 * TILE, y: 10.25 * TILE })] }],
+    animals: [
+      flier('butterfly', roam(3 * TILE, 11 * TILE, 3 * TILE, 4 * TILE), 1),
+      flier('butterfly', roam(22 * TILE, 12 * TILE, 3 * TILE, 4 * TILE)),
+    ],
   },
   pasture: {
     id: 'pasture',

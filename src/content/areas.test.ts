@@ -95,8 +95,8 @@ describe('the mine', () => {
   });
 });
 
-describe.each([AREAS.house, AREAS.kitchen])('indoors: $name', (area) => {
-  it('can walk to everything in the room, and through each door', () => {
+describe.each([AREAS.house, AREAS.kitchen, AREAS.village])('reached by a door: $name', (area) => {
+  it('can walk to everything there, and through each door', () => {
     const solids = solidsFor(area.map);
     const arrivals = Object.values(AREAS).flatMap((from) => from.doors ?? []).filter((door) => door.to === area.id).map((door) => door.at);
     const starts = area.id === 'house' ? [HOUSE_ENTRY, ...arrivals] : arrivals;
@@ -117,5 +117,17 @@ describe('hive stands', () => {
   it('can all be reached', () => {
     const spots = walkable(AREAS.grove.entries.north!, solidsFor(AREAS.grove.map));
     for (const { x, y } of HIVE_SPOTS) expect(spots.some((p) => Math.abs(p.x - x) < 8 && Math.abs(p.y - y - 8) < 8)).toBe(true);
+  });
+});
+
+describe('the village gate', () => {
+  it('can be walked to from the farmhouse, and leads there and back', () => {
+    const solids = solidsFor(AREAS.farm.map);
+    const [out] = AREAS.farm.doors!;
+    const [back] = AREAS.village.doors!;
+    const inside = (p: Point, rect: typeof out.rect) => p.x >= rect.x && p.x <= rect.x + rect.width && p.y >= rect.y && p.y <= rect.y + rect.height;
+    expect(walkable(AREAS.farm.entries.north!, solids).some((p) => inside(p, out!.rect))).toBe(true);
+    // Neither side drops the player straight into the other's door.
+    expect([inside(out!.at, back!.rect), inside(back!.at, out!.rect)]).toEqual([false, false]);
   });
 });

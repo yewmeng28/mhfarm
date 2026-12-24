@@ -89,7 +89,7 @@ export function headlines(
     const { name } = FESTIVALS[festival.id];
     const wait = festival.opens - day;
     if (wait > 0) lines.push(`The village is getting ready for the ${name}: it opens ${wait === 1 ? 'tomorrow' : `in ${wait} days`}.`);
-    else lines.push(day === festival.closes ? `Last day of the ${name}.` : `The ${name} is on! Take goods to the village board.`);
+    else lines.push(day === festival.closes ? `Last day of the ${name}.` : `The ${name} is on! Take goods to the village square.`);
   }
 
   const { haul } = state;

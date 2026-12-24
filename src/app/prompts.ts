@@ -211,7 +211,7 @@ const dueBy = ({ urgent, dueAt }: Order) =>
 export function chatLine(state: GameState, who: string): string {
   const villager = VILLAGERS[who]!;
   const index = orderFrom(state, who);
-  if (index === null) return villager.thanks;
+  if (index === null) return villager.greets;
   const order = state.orders[index]!;
   if (canDeliver(state, order)) return villager.ready;
   const own = order.item in HONEY ? 'gathered' : 'grown';
@@ -223,6 +223,7 @@ export function chatLine(state: GameState, who: string): string {
 export function villagerPrompt(game: GameStore, who: string, say: (line: string) => void): Prompt {
   const state = game.get();
   const { name, thanks } = VILLAGERS[who]!;
+  // Looked up by client, so anyone met in the village or at the crate can take their order.
   const id = `villager-${who}`;
   const talk = { label: `Talk to ${name}`, act: () => say(chatLine(game.get(), who)) };
   const index = orderFrom(state, who);

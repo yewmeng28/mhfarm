@@ -25,6 +25,9 @@ A Monster Hunter-inspired farming sim.
 <td width="50%" valign="top"><img src="docs/screenshots/home.png" alt="Sleep in your own bed, and see everything you own in the storage chest."><br><b>Home</b><br>Sleep in your own bed, and see everything you own in the storage chest.</td>
 <td width="50%" valign="top"><img src="docs/screenshots/kitchen.png" alt="Turn what you grow into dishes the village will order."><br><b>Kitchen</b><br>Turn what you grow into dishes the village will order.</td>
 </tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/screenshots/village.png" width="50%" alt="Through the gate: the village square, under lanterns for a festival."><br><b>The village</b><br>Through the gate: the village square, under lanterns for a festival.</td>
+</tr>
 </table>
 
 *These pictures are painted from the game's own art and scene code by `npm run screenshots`, and repainted by GitHub Actions when the game changes. They are not browser screenshots, and the on-screen controls are not shown.*

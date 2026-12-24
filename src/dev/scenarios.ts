@@ -78,6 +78,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'recruit', title: 'Tengguli ready to become a helper', area: 'grove', state: watching },
   { id: 'helper', title: 'Tengguli gathering honey, with a special request waiting', area: 'grove', state: helping },
   { id: 'festival', title: 'The Harvest Supper is on: give at the village board', area: 'farm', state: festive },
+  { id: 'square', title: 'The village square during the Harvest Supper', area: 'village', state: festive },
   { id: 'serpent', title: 'Nawabulan in the lake: wait for it to climb ashore', area: 'stream', state: stocked },
   { id: 'serpent-recruit', title: 'Nawabulan ready to become a helper', area: 'stream', state: () => ({ ...stocked(), nawabulanCalmed: true, bedsByHand: HELPER_BEDS }) },
   {

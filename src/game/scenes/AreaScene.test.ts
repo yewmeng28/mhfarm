@@ -220,13 +220,14 @@ describe('the longer activities', () => {
     expect([stand(130, 100).visible, stand(104, 170).visible, stand(220, 134).visible]).toEqual([false, false, false]);
   });
 
-  it('strings lanterns by the board while a festival is on', async () => {
-    const shown = async (state: GameState) => {
+  it('calls the player to the village gate while a festival is on', async () => {
+    const calls = async (state: GameState) => {
       const farm = await openArea('farm', state);
       farm.frames(1);
-      return farm.fake.things.some((d) => d.key === 'bunting' && d.visible);
+      // The gate stands at x 256; its mark bobs about fifty pixels above the foot.
+      return farm.fake.things.some((d) => d.key === 'notice' && d.visible && d.x === 256);
     };
-    expect([await shown(from('festival')), await shown(newGame())]).toEqual([true, false]);
+    expect([await calls(from('festival')), await calls(newGame())]).toEqual([true, false]);
   });
 
   it('shows at home the keepsakes that have been won, plain or gilded', async () => {
@@ -236,5 +237,34 @@ describe('the longer activities', () => {
     };
     expect(await hung(newGame())).toEqual([]);
     expect(await hung(from('keepsakes'))).toEqual(['supper 0', 'honey 1', 'lantern 0']);
+  });
+
+  it('has the villagers out by day, and indoors at night and in the rain', async () => {
+    const out = async (state: GameState) => {
+      const square = await openArea('village', state);
+      square.frames(1);
+      return square.fake.things.filter((d) => d.key === 'villagers' && d.visible).length;
+    };
+    const day = from('square');
+    expect([await out(day), await out({ ...day, minutes: day.minutes + 13 * 60 }), await out(from('rain'))]).toEqual([6, 0, 0]);
+  });
+
+  it('opens the festival board in the square, under lanterns, and lets villagers be talked to', async () => {
+    const square = await openArea('village', from('square'));
+    square.frames(1);
+    expect(square.fake.things.filter((d) => ['festoon', 'bunting'].includes(d.key) && d.visible)).toHaveLength(2);
+    expect(square.offerAt({ x: 224, y: 176 })).toBe('Read the village square board …');
+    expect(square.offerAt({ x: 320, y: 204 })).toContain('Talk to Som the cook');
+    square.ui.interact();
+    expect(square.ui.get().open).toMatchObject({ id: 'chat-the village cook' });
+  });
+
+  it('takes an order from a villager met in the square', async () => {
+    const state: GameState = { ...from('square'), orders: [{ client: 'the innkeeper', item: 'egg', quantity: 3, dueAt: 99_999, reward: 60, urgent: false }] };
+    const square = await openArea('village', state);
+    square.frames(1);
+    expect(square.offerAt({ x: 96, y: 196 })).toContain('Hand over 3 eggs (60c)');
+    square.ui.interact();
+    expect(square.game.get().orders).toEqual([]);
   });
 });

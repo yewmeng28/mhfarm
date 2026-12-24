@@ -6,7 +6,7 @@ import { RAIN_STREAKS } from '../../content/water';
 import { dayOf, weatherOn } from '../../sim/daily';
 
 /** Indoors and down the mine it stays dry. */
-const OUTDOORS: AreaId[] = ['farm', 'pasture', 'stream', 'grove'];
+const OUTDOORS: AreaId[] = ['farm', 'pasture', 'stream', 'grove', 'village'];
 const INDOORS: AreaId[] = ['house', 'kitchen'];
 const EVENING = 18;
 

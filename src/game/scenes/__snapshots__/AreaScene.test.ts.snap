@@ -20,6 +20,7 @@ exports[`a farm with a visitor > offers the same things in the same places 1`] =
   "Pet the cat …": 15,
   "Plant Pandan seed (8) !": 308,
   "Read the village board …": 40,
+  "leaves {"area":"village","at":{"x":224,"y":264}}": 8,
 }
 `;
 
@@ -52,6 +53,7 @@ exports[`a new farm > offers the same things in the same places 1`] = `
   "Plant Pandan seed (8) !": 308,
   "Read the village board …": 40,
   "Talk to Din the innkeeper !": 33,
+  "leaves {"area":"village","at":{"x":224,"y":264}}": 8,
 }
 `;
 
@@ -89,6 +91,7 @@ exports[`a rainy farm > offers the same things in the same places 1`] = `
   "leaves {"area":"mine","entry":"east"}": 47,
   "leaves {"area":"pasture","entry":"south"}": 72,
   "leaves {"area":"stream","entry":"west"}": 47,
+  "leaves {"area":"village","at":{"x":224,"y":264}}": 8,
 }
 `;
 
@@ -127,6 +130,7 @@ exports[`a ripe farm > offers the same things in the same places 1`] = `
   "leaves {"area":"mine","entry":"east"}": 47,
   "leaves {"area":"pasture","entry":"south"}": 72,
   "leaves {"area":"stream","entry":"west"}": 47,
+  "leaves {"area":"village","at":{"x":224,"y":264}}": 8,
 }
 `;
 

@@ -6,6 +6,7 @@ import { KitchenView } from './kitchen';
 import { LakeView } from './lake';
 import { MineView } from './mine';
 import { PastureView } from './pasture';
+import { VillageView } from './village';
 import { AreaView, type AreaContext } from './view';
 
 export type { AreaContext, AreaView };
@@ -18,6 +19,7 @@ const VIEWS: Record<AreaId, typeof AreaView> = {
   mine: MineView,
   house: HouseView,
   kitchen: KitchenView,
+  village: VillageView,
 };
 
 export const createView = (area: Area, context: AreaContext): AreaView => new VIEWS[area.id](context, area);
