@@ -199,6 +199,16 @@ it.each(SHOTS)('paints $name', async ({ name, area, scenario, stand: [x, y, faci
 });
 
 it('paints the title', () => {
+  const picture = load('sprites/title-bg.png');
   const logo = load('sprites/logo.png');
-  save('title', logo.data, logo.width, logo.height, 4);
+  const canvas = new Uint8Array(picture.data);
+  // The logo sits where the menu puts it, high in the sky.
+  const left = Math.round((picture.width - logo.width) / 2);
+  for (let y = 0; y < logo.height; y++) {
+    for (let x = 0; x < logo.width; x++) {
+      const at = (y * logo.width + x) * 4;
+      if (logo.data[at + 3]) canvas.set(logo.data.subarray(at, at + 4), ((y + 24) * picture.width + left + x) * 4);
+    }
+  }
+  save('title', canvas, picture.width, picture.height, 2);
 });

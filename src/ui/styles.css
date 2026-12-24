@@ -950,7 +950,8 @@ textarea {
 /* Title screen. */
 .menu {
   position: relative;
-  background: rgb(14 26 16 / 45%);
+  /* Shades the painting just enough for the words over it. */
+  background: linear-gradient(rgb(20 16 40 / 30%), rgb(20 16 40 / 10%) 45%, rgb(14 26 16 / 35%));
 }
 
 .menu > :not(.guests) {

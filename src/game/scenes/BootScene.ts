@@ -6,6 +6,7 @@ import duck from '../../assets/sprites/duck.png';
 import hen from '../../assets/sprites/hen.png';
 import farmer from '../../assets/sprites/farmer.png';
 import farmerRain from '../../assets/sprites/farmer-rain.png';
+import titleBg from '../../assets/sprites/title-bg.png';
 import compost from '../../assets/sprites/compost.png';
 import crate from '../../assets/sprites/crate.png';
 import egg from '../../assets/sprites/egg.png';
@@ -86,6 +87,7 @@ export class BootScene extends Phaser.Scene {
     for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish, flame, steam, 'fish-shadow': fishShadow })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
+    this.load.image('title-bg', titleBg);
     this.load.image('farm-ground', groundUrl);
     this.load.spritesheet('tengguli', tengguli, TENGGULI.frame);
     this.load.image('house-ground', houseGround);

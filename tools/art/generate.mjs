@@ -7,6 +7,7 @@ import { livestockSheets } from './livestock.mjs';
 import { mineAtDepth, paintMine } from './mine.mjs';
 import { monsterSheets } from './monsters.mjs';
 import { encodePng } from './png.mjs';
+import { tabIcon, titleScene } from './title.mjs';
 
 const loadMap = (name) => JSON.parse(readFileSync(new URL(`../../src/content/${name}Map.json`, import.meta.url)));
 const INK = '#2b1f33';
@@ -1386,6 +1387,15 @@ out('sprites/shadow-wide.png', shadow(38, 10));
 out('sprites/shadow-small.png', shadow(9, 4));
 out('sprites/honey-ready.png', honeyReady());
 out('sprites/logo.png', logo());
+out('sprites/title-bg.png', titleScene(image, { house, blossom, tree, lantern, farmer }));
+// Served as they are: the page names them before any of the game has loaded.
+const tab = tabIcon(image);
+const enlarged = image(tab.w * 6, tab.h * 6);
+for (let y = 0; y < enlarged.h; y++) for (let x = 0; x < enlarged.w; x++) {
+  enlarged.d.set(tab.d.subarray((Math.floor(y / 6) * tab.w + Math.floor(x / 6)) * 4, (Math.floor(y / 6) * tab.w + Math.floor(x / 6)) * 4 + 4), (y * enlarged.w + x) * 4);
+}
+out('../../public/icon.png', tab);
+out('../../public/touch-icon.png', enlarged);
 out('sprites/icons.png', iconSheet);
 for (const [name, sheet] of Object.entries(monsterSheets())) out(`monsters/${name}.png`, sheet);
 for (const [name, make] of Object.entries(sprites)) out(`sprites/${name}.png`, make());
