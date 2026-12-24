@@ -3,6 +3,7 @@
  * day's number, so they are the same however the day is reached. No Phaser imports.
  */
 import { FISH_PER_DAY, RAIN_FISH } from '../content/balance';
+import { HELPER_JARS } from '../content/tengguli';
 import { MINUTES_PER_DAY, START_MINUTES } from './clock';
 import type { FarmState } from './farming';
 import { canProduce, type Business, type Item } from './orders';
@@ -27,6 +28,9 @@ export function newsOn(day: number): NewsKind {
   return roll < 0.3 ? 'market' : roll < 0.45 ? 'carp' : roll < 0.65 ? 'sighting' : 'quiet';
 }
 
+/** The wild keep their own days. A sighting in the news is always true. */
+export const tengguliAbout = (day: number) => newsOn(day) === 'sighting' || chance(day, 4) < 0.45;
+
 /** What a market day can ask for: only things the player is able to make. */
 const GOODS: Item[] = ['herb', 'egg', 'clearleaf', 'emberleaf', 'wild', 'fish', 'milk', 'tin', 'custard', 'honeycake'];
 
@@ -48,7 +52,10 @@ export function rainOn<S extends FarmState>(state: S, minutes: number): S {
 }
 
 /** The morning's news, a line at a time. */
-export function headlines(state: Business & { minutes: number; tengguliCalmed: boolean }, itemLabel: (item: Item) => string): string[] {
+export function headlines(
+  state: Business & { minutes: number; tengguliCalmed: boolean; honeyByHand: number; haul: { day: number; jars: number } },
+  itemLabel: (item: Item) => string,
+): string[] {
   const day = dayOf(state.minutes);
   const lines = [weatherOn(day) === 'rain' ? 'Rain today: your crops water themselves and the fish are lively. Nobody will call, but the crate still takes deliveries.' : 'A fine, clear day.'];
   const kind = newsOn(day);
@@ -58,5 +65,11 @@ export function headlines(state: Business & { minutes: number; tengguliCalmed: b
   else if (kind === 'sighting' && state.areas.includes('grove')) {
     lines.push(state.tengguliCalmed ? 'Tengguli was seen early, dozing by your hives.' : 'Something heavy has been snuffling round the grove. It seems to like sweet things.');
   } else lines.push('Nothing else to report. A good day to get on with things.');
+
+  const { haul } = state;
+  if (haul.day === day - 1 && haul.jars > 0) lines.push(`Tengguli gathered ${haul.jars} ${haul.jars === 1 ? 'jar' : 'jars'} of honey for you yesterday.`);
+  if (state.tengguliCalmed && !state.tengguliHelps && state.honeyByHand >= HELPER_JARS) {
+    lines.push('Tengguli has been watching you work the hives. Another honey cake might win a helper.');
+  }
   return lines;
 }

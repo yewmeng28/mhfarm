@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameState } from '../../app/gameStore';
-import { itemName } from '../../app/prompts';
+import { itemName, orderGoods } from '../../app/prompts';
 import { isCompact } from '../../app/stage';
 import { MAX_ORDERS, MAX_TRUST } from '../../content/balance';
 import { CROP_IDS, CROPS } from '../../content/crops';
@@ -8,7 +8,7 @@ import { HONEY, HONEY_IDS } from '../../content/honey';
 import { ORE_IDS, ORES } from '../../content/mine';
 import { formatTime, MINUTES_PER_DAY } from '../../sim/clock';
 import { dayOf, weatherOn } from '../../sim/daily';
-import { payFor, readyOrders, stockOf, tierFor } from '../../sim/orders';
+import { heldFor, payFor, readyOrders, stockOf, tierFor } from '../../sim/orders';
 import { Icon } from './Icon';
 
 const KEY = 'mhfarm.hud';
@@ -104,16 +104,17 @@ export function StatusPanel({ state, area }: { state: GameState; area: string })
           <div className="order">
             <ul>
               {orders.map((order, index) => {
-                const have = Math.min(stockOf(state, order.item), order.quantity);
+                const have = Math.min(heldFor(state, order), order.quantity);
                 return (
                   <li key={index} className={order.urgent ? 'urgent' : have >= order.quantity ? 'ready' : undefined}>
                     <Icon name={order.item} />
                     <span>
                       <span className="order-title">
                         <span className="sr">Order: </span>
-                        {`${order.quantity} ${itemName(order.item, order.quantity)} for ${order.client}`}
+                        {`${orderGoods(order)} for ${order.client}`}
                       </span>
                       <span className="order-detail">
+                        {order.fine && 'Special · '}
                         {have}/{order.quantity} · {due(order)} · {payFor(state, order)}c{order.item === state.market && ' ×2 today'}
                       </span>
                       <span className="bar">

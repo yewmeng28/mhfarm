@@ -441,6 +441,13 @@ By day, whoever has an order open walks up the road and waits by the crate. They
 
 - The shed lists only what has opened up; anything locked is left as a surprise.
 - On rainy days the farmer wears a raincoat outdoors and no villager calls. Orders can still be delivered at the crate. The rain is drawn more lightly.
+- Tengguli is about on some days only (a little over half), and always when the news reports a sighting. Later monsters should likewise come and go.
+
+*Monster helpers and fine goods, agreed 2026-12-24:* befriended monsters can take chores over, so that progression moves from labour to quality, scale and collecting.
+
+- **Tengguli (built):** after it is calmed, collect 30 jars by hand, then give it a second honey cake. From 9am on the days it visits, it takes one ripe hive every half hour, whether or not the player is there.
+- **Fine honey (built):** what the player collects. Ordinary jars are used first. Once there is a helper, one special request at a time asks for fine honey and pays double; missing it costs no trust.
+- **Later:** Nawabulan to water the fields, a digging monster for the mine, village helpers for eggs and milk, fine grades for other goods, and festivals that need goods in bulk. A helper never gates an area.
 
 Planned, not yet built: further monster visits, morning news, the mushroom hollow (through the mine tunnel), the bug thicket (south of the grove) and, later, one market square.
 

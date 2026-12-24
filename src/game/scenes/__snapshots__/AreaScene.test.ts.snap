@@ -167,7 +167,7 @@ exports[`the grove with a friend > offers the same things in the same places 1`]
   "Collect Torch ginger honey (2) !": 35,
   "Collect Wild honey (1) | Plant flowers !": 42,
   "Empty stand: buy a hive at the shed": 70,
-  "Tengguli is content": 235,
+  "Tengguli is content, and watches how you work": 235,
   "leaves {"area":"farm","entry":"south"}": 72,
 }
 `;

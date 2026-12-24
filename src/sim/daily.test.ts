@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameStore, newGame, type GameState } from '../app/gameStore';
 import { FISH_PER_DAY, RAIN_FISH } from '../content/balance';
-import { dayOf, fishFor, headlines, marketOn, newsOn, rainOn, weatherOn } from './daily';
+import { dayOf, fishFor, headlines, marketOn, newsOn, rainOn, tengguliAbout, weatherOn } from './daily';
 import { canProduce, payFor, deliver } from './orders';
 
 const days = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -65,5 +65,14 @@ describe('the news', () => {
     const lines = headlines(state, (item) => item);
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('pay double');
+  });
+});
+
+describe('Tengguli', () => {
+  it('visits some days and not others, and is about whenever the news says so', () => {
+    const visits = days.filter(tengguliAbout).length;
+    expect(visits).toBeGreaterThan(80);
+    expect(visits).toBeLessThan(140);
+    expect(days.filter((day) => newsOn(day) === 'sighting').every(tengguliAbout)).toBe(true);
   });
 });

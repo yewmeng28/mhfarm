@@ -8,6 +8,7 @@ import { COMMON_FISH, type Creel } from '../content/fish';
 import { HONEY, HONEY_IDS, type FlowerId, type HoneyId } from '../content/honey';
 import { ORE_IDS, ORES, type OreId } from '../content/mine';
 import type { ExpansionId } from '../content/shop';
+import { FINE_PAY } from '../content/tengguli';
 import { DISH_IDS, DISHES, type DishId } from '../content/recipes';
 import { MINUTES_PER_DAY } from './clock';
 
@@ -28,6 +29,8 @@ export interface Order {
   dueAt: number;
   reward: number;
   urgent: boolean;
+  /** A special request: only honey the player gathered will do. */
+  fine?: true;
 }
 
 export interface Business {
@@ -46,6 +49,10 @@ export interface Business {
   /** Common fish on hand, by kind. */
   creel: Creel;
   honey: Readonly<Record<HoneyId, number>>;
+  /** How much of each the player gathered. */
+  fine: Readonly<Record<HoneyId, number>>;
+  /** With a helper gathering, there is a call for the player's own. */
+  tengguliHelps: boolean;
   flowersTried: readonly FlowerId[];
   fertiliser: number;
   /** Expansions bought. */
@@ -138,11 +145,31 @@ function newOrder(state: Business, now: number): { order: Order; count: number }
   return { order, count: position + 1 };
 }
 
+/** One at a time, once there is a helper: someone who will pay well for what the player gathered. */
+function specialOrder(state: Business, now: number): { order: Order; count: number } | null {
+  if (!state.tengguliHelps || state.orders.some((order) => order.fine)) return null;
+  const tier = tierFor(state.trust);
+  const kinds = HONEY_IDS.filter((id) => canProduce(state, id));
+  const item = kinds[state.orderCount % kinds.length];
+  if (!item) return null;
+  const quantity = 2 + tier.extra;
+  const order: Order = {
+    client: 'the sweet seller',
+    item,
+    quantity,
+    urgent: false,
+    fine: true,
+    dueAt: (Math.floor(now / MINUTES_PER_DAY) + 4) * MINUTES_PER_DAY,
+    reward: Math.round(HONEY[item].orderPrice * quantity * tier.rate) * FINE_PAY,
+  };
+  return { order, count: state.orderCount + 1 };
+}
+
 /** Tops the list back up to its full size. */
 export function fillOrders<S extends Business>(state: S, now: number): S {
   let next = state;
   while (next.orders.length < MAX_ORDERS) {
-    const { order, count } = newOrder(next, now);
+    const { order, count } = specialOrder(next, now) ?? newOrder(next, now);
     next = { ...next, orders: [...next.orders, order], orderCount: count };
   }
   return next;
@@ -160,7 +187,11 @@ export const stockOf = (state: Business, item: Item): number =>
 /** What delivering an order brings in today. */
 export const payFor = (state: Business, order: Order) => order.reward * (order.item === state.market ? 2 : 1);
 
-export const canDeliver = (state: Business, order: Order) => stockOf(state, order.item) >= order.quantity;
+/** Stock that counts towards an order. */
+export const heldFor = (state: Business, order: Order): number =>
+  order.fine ? state.fine[order.item as HoneyId] : stockOf(state, order.item);
+
+export const canDeliver = (state: Business, order: Order) => heldFor(state, order) >= order.quantity;
 
 /** Positions of the orders that stock can fill now, the soonest due first. */
 export const readyOrders = (state: Business): number[] =>
@@ -175,7 +206,8 @@ export function takeStock<S extends Business>(state: S, item: Item, amount: numb
   const left = stockOf(state, item) - amount;
   if (isDish(item)) return { ...state, dishes: { ...state.dishes, [item]: left } };
   if (isCrop(item)) return { ...state, produce: { ...state.produce, [item]: left } };
-  if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left } };
+  // Ordinary jars are used up first, so the fine ones are kept for whoever asks for them.
+  if (isHoney(item)) return { ...state, honey: { ...state.honey, [item]: left }, fine: { ...state.fine, [item]: Math.min(state.fine[item], left) } };
   if (isOre(item)) return { ...state, ore: { ...state.ore, [item]: left } };
   if (item === 'egg') return { ...state, eggs: left };
   if (item === 'milk') return { ...state, milk: left };
@@ -188,18 +220,22 @@ export function takeStock<S extends Business>(state: S, item: Item, amount: numb
 export function deliver<S extends Business>(state: S, index: number): S {
   const order = state.orders[index];
   if (!order || !canDeliver(state, order)) return state;
+  const taken = takeStock(state, order.item, order.quantity);
+  const item = order.item as HoneyId;
   return {
-    ...takeStock(state, order.item, order.quantity),
+    ...taken,
+    // A special request is filled from the fine jars.
+    ...(order.fine ? { fine: { ...state.fine, [item]: state.fine[item] - order.quantity } } : {}),
     orders: state.orders.filter((_, i) => i !== index),
     money: state.money + payFor(state, order),
     trust: Math.min(MAX_TRUST, state.trust + 1),
   };
 }
 
-/** Each late order is lost and costs a point of trust. */
+/** Each late order is lost and costs a point of trust. Missing a special request costs nothing. */
 export function expire<S extends Business>(state: S, now: number): S {
   const orders = state.orders.filter((order) => now <= order.dueAt);
-  const missed = state.orders.length - orders.length;
-  if (missed === 0) return state;
+  if (orders.length === state.orders.length) return state;
+  const missed = state.orders.filter((order) => now > order.dueAt && !order.fine).length;
   return { ...state, orders, trust: Math.max(0, state.trust - missed) };
 }

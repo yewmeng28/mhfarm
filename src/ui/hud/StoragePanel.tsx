@@ -28,7 +28,9 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
           ? [{ icon: 'milk' as const, name: `Mossoa: ${state.mossoas.map((m) => mood(m.happiness)).join(', ')}`, count: `${state.mossoas.length}/${MAX_MOSSOAS}` }]
           : []),
         ...(state.areas.includes('grove') ? [{ icon: 'wild' as const, name: 'Beehives', count: `${state.hives.length}/${MAX_HIVES}` }] : []),
-        ...(state.tengguliCalmed ? [{ icon: 'heart' as const, name: 'Friend: Tengguli (faster bees)', count: '' }] : []),
+        ...(state.tengguliCalmed
+          ? [{ icon: 'heart' as const, name: state.tengguliHelps ? 'Helper: Tengguli (faster bees, gathers honey)' : 'Friend: Tengguli (faster bees)', count: '' }]
+          : []),
       ],
     },
     {
@@ -43,10 +45,15 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
       entries: [
         { icon: 'egg' as const, name: 'Eggs', count: state.eggs },
         { icon: 'milk' as const, name: 'Milk', count: state.milk },
-        ...HONEY_IDS.map((id) => ({ icon: id, name: HONEY[id].name, count: state.honey[id] })),
+        ...HONEY_IDS.map((id) => ({
+          icon: id,
+          name: HONEY[id].name,
+          // Which jars are the player's own only matters once someone else gathers too.
+          count: state.tengguliHelps && state.fine[id] > 0 ? `${state.honey[id]} (${state.fine[id]} fine)` : state.honey[id],
+        })),
         ...COMMON_FISH.map((fish) => ({ icon: 'fish' as const, name: fish, count: state.creel[fish] })),
         ...ORE_IDS.map((id) => ({ icon: id, name: ORES[id].name, count: state.ore[id] })),
-      ].filter(({ count }) => count > 0),
+      ].filter(({ count }) => count !== 0),
     },
     {
       title: 'Dishes',

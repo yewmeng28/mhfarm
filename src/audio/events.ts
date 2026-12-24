@@ -27,7 +27,7 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
   if (after.milk > before.milk) sounds.add('moo');
   if ((after.fedToday && !before.fedToday) || after.mossoas.some((m, i) => m.fed && before.mossoas[i] && !before.mossoas[i].fed)) sounds.add('feed');
   if (before.penDirty && !after.penDirty) sounds.add('sweep');
-  if (after.nestEggs < before.nestEggs || total(after.honey) > total(before.honey)) sounds.add('pop');
+  if (after.nestEggs < before.nestEggs || after.honeyByHand > before.honeyByHand) sounds.add('pop');
 
   if (after.rocks.some((rock, i) => rock.hits > (before.rocks[i]?.hits ?? 0))) sounds.add('pick');
   if (total(after.ore) > total(before.ore)) sounds.add('crumble');
@@ -35,6 +35,6 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
   if (total(after.dishes) > total(before.dishes)) sounds.add('cook');
   if (after.money > before.money) sounds.add('coin');
   else if (after.money < before.money) sounds.add('buy');
-  if (after.chapter > before.chapter || (after.tengguliCalmed && !before.tengguliCalmed)) sounds.add('fanfare');
+  if (after.chapter > before.chapter || (after.tengguliCalmed && !before.tengguliCalmed) || (after.tengguliHelps && !before.tengguliHelps)) sounds.add('fanfare');
   return [...sounds];
 }

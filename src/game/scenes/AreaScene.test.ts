@@ -9,6 +9,7 @@ import { heldKeys } from '../../app/heldKeys';
 import type { AreaId } from '../../content/areas';
 import { SCENARIOS } from '../../dev/scenarios';
 import { openArea, seeded } from './sceneHarness';
+import type { Point } from '../../sim/movement';
 
 vi.mock('phaser', async () => (await import('./sceneHarness')).fakePhaser);
 
@@ -135,5 +136,40 @@ describe('the longer activities', () => {
     const home = await openArea('house', wet);
     home.frames(2);
     expect(home.fake.things.some((d) => d.key === 'farmer-rain')).toBe(false);
+  });
+
+  it('finds Tengguli in the grove on some days and not on others', async () => {
+    const seen = async (day: number) => {
+      const grove = await openArea('grove', { ...from('honey'), minutes: (day - 1) * 1440 + 8 * 60 });
+      grove.frames(2);
+      return grove.fake.things.some((d) => d.key === 'tengguli' && d.visible);
+    };
+    expect([await seen(1), await seen(5)]).toEqual([true, false]);
+  });
+
+  it('has a helping Tengguli walk to each ripe hive and clear it', async () => {
+    const grove = await openArea('grove', from('helper'));
+    grove.frames(1);
+    const beast = () => grove.fake.things.find((d) => d.key === 'tengguli')!;
+    // It is at the first hive as the player walks in.
+    expect([Math.round(beast().x), Math.round(beast().y)]).toEqual([224, 134]);
+    const full = () => grove.game.get().hives.filter((hive) => hive.honey > 0).length;
+    const before = full();
+    // Half a game hour, which is half a real minute.
+    grove.frames(31, 1000);
+    expect(full()).toBe(before - 1);
+    expect(grove.game.get().honeyByHand).toBe(from('helper').honeyByHand);
+    // On to the next one, across the path.
+    grove.frames(600);
+    expect(beast().flipX).toBe(true);
+  });
+
+  it('wins Tengguli over as a helper with a second cake', async () => {
+    const { offerAt, ui, game, scene } = await openArea('grove', from('recruit'));
+    scene.update(0, 16);
+    const beast = (scene as unknown as { view: { tengguli: { state: Point } } }).view.tengguli.state;
+    expect(offerAt({ x: beast.x, y: beast.y - 10 })).toBe('Offer Tengguli a honey cake: it wants to help !');
+    ui.interact();
+    expect(game.get().tengguliHelps).toBe(true);
   });
 });

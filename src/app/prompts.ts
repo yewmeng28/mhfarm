@@ -9,6 +9,7 @@ import { VILLAGERS } from '../content/villagers';
 import { formatTime, MINUTES_PER_DAY } from '../sim/clock';
 import { SALE_PRICES, type Fishing } from '../sim/fishing';
 import { canDeliver, payFor, readyOrders, type Item, type Order } from '../sim/orders';
+import { readyToHelp } from '../sim/helper';
 import { orderFrom } from '../sim/visitor';
 import type { Prompt } from './farmUiStore';
 import { baitToUse, seedToPlant, type GameState, type GameStore } from './gameStore';
@@ -25,6 +26,9 @@ export const itemName = (item: Item, quantity: number): string =>
         : item in HONEY
         ? HONEY[item as HoneyId].name
         : CROPS[item as keyof typeof CROPS].name;
+
+/** An order's goods, as in "2 fine Wild honey". */
+export const orderGoods = ({ quantity, item, fine }: Order) => `${quantity} ${fine ? 'fine ' : ''}${itemName(item, quantity)}`;
 
 export function fishingPrompt(game: GameStore, fishing: Fishing, start: () => void, pull: () => void): Prompt {
   const id = 'fishing';
@@ -132,18 +136,36 @@ export function mossoaPrompt(game: GameStore, index: number): Prompt {
 
 export const TENGGULI_CALMED = 'Tengguli takes the cake, licks every crumb and settles by the hives. The bees seem to like it: they will work faster now.';
 
+export const TENGGULI_HELPS =
+  'Tengguli eats the cake slowly, has a long think, and shuffles off towards the hives. On the days it visits, it will gather ripe honey for you from nine. What you gather yourself is finer, and some will pay well for it.';
+
 /** `say` puts a line on screen. */
 export function tengguliPrompt(game: GameStore, say: (line: string) => void): Prompt {
-  const { tengguliCalmed, dishes } = game.get();
+  const state = game.get();
+  const { tengguliCalmed, tengguliHelps, dishes } = state;
   const id = 'tengguli';
-  if (tengguliCalmed) return { id, label: 'Tengguli is content' };
-  if (dishes.honeycake < 1) return { id, label: 'Tengguli is wary: it sniffs for something sweet' };
+  const cake = dishes.honeycake >= 1;
+  if (tengguliHelps) return { id, label: 'Tengguli is gathering honey for you' };
+  if (!tengguliCalmed) {
+    if (!cake) return { id, label: 'Tengguli is wary: it sniffs for something sweet' };
+    return {
+      id,
+      label: 'Offer Tengguli a honey cake',
+      act: () => {
+        game.calmTengguli();
+        say(TENGGULI_CALMED);
+      },
+    };
+  }
+  // Friends first; it takes the work on once it has watched enough of it.
+  if (!readyToHelp(state)) return { id, label: 'Tengguli is content, and watches how you work' };
+  if (!cake) return { id, label: 'Tengguli wants to help: it sniffs for another honey cake' };
   return {
     id,
-    label: 'Offer Tengguli a honey cake',
+    label: 'Offer Tengguli a honey cake: it wants to help',
     act: () => {
-      game.calmTengguli();
-      say(TENGGULI_CALMED);
+      game.recruitTengguli();
+      say(TENGGULI_HELPS);
     },
   };
 }
@@ -158,7 +180,7 @@ export function chatLine(state: GameState, who: string): string {
   if (index === null) return villager.thanks;
   const order = state.orders[index]!;
   if (canDeliver(state, order)) return villager.ready;
-  const line = villager.asks(`${order.quantity} ${itemName(order.item, order.quantity)}`, dueBy(order));
+  const line = villager.asks(order.fine ? `${orderGoods(order)}, gathered by your own hand,` : orderGoods(order), dueBy(order));
   return state.chapter === 0 ? `${line} And have you read the village board? There is word about the honey grove.` : line;
 }
 
@@ -173,7 +195,7 @@ export function villagerPrompt(game: GameStore, who: string, say: (line: string)
   if (!order || !canDeliver(state, order)) return { id, ...talk };
   return {
     id,
-    label: `Hand over ${order.quantity} ${itemName(order.item, order.quantity)} (${payFor(state, order)}c)`,
+    label: `Hand over ${orderGoods(order)} (${payFor(state, order)}c)`,
     act: () => {
       // Looked up again: the list may have changed since the button was drawn.
       const now = orderFrom(game.get(), who);
@@ -214,7 +236,7 @@ export function placePrompt(game: GameStore, place: string): Prompt | null {
       const offer = (index: number) => {
         const order = state.orders[index]!;
         return {
-          label: `Deliver ${order.quantity} ${itemName(order.item, order.quantity)} (${payFor(state, order)}c)`,
+          label: `Deliver ${orderGoods(order)} (${payFor(state, order)}c)`,
           act: () => game.deliver(index),
         };
       };

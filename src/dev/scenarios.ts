@@ -4,7 +4,9 @@ import { CROP_IDS, CROPS, perCrop } from '../content/crops';
 import { farmPlots } from '../content/farmArt';
 import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
 import type { AreaId } from '../content/areas';
+import { HELPER_JARS } from '../content/tengguli';
 import { newsOn, weatherOn } from '../sim/daily';
+import { fillOrders } from '../sim/orders';
 
 export interface Scenario {
   id: string;
@@ -36,6 +38,7 @@ const stocked = (): GameState => ({
   dishes: { custard: 2, honeycake: 3, bluemilk: 1, sambal: 1 },
   fishLog: { Snakehead: { caught: 9, best: 48, day: 2 }, Catfish: { caught: 5, best: 41, day: 2 }, 'Golden Carp': { caught: 1, best: 67, day: 3 } },
   honey: perHoney(() => 6),
+  fine: perHoney(() => 4),
   flowersTried: [...FLOWER_IDS],
 });
 
@@ -59,6 +62,10 @@ const fullHives = (): GameState => ({
   }),
 });
 
+/** A friend that has seen enough, on a morning it visits. */
+const watching = (): GameState => ({ ...fullHives(), tengguliCalmed: true, honeyByHand: HELPER_JARS, minutes: 9 * 60 });
+const helping = (): GameState => fillOrders({ ...watching(), tengguliHelps: true, orders: [] }, 9 * 60);
+
 /** The first day that is both wet and a market day. */
 const WET_MARKET_DAY = Array.from({ length: 400 }, (_, i) => i + 1).find((day) => weatherOn(day) === 'rain' && newsOn(day) === 'market')!;
 const rainy = (): GameState => ({ ...ripe(), minutes: (WET_MARKET_DAY - 1) * 1440 + 8 * 60, market: 'egg', orders: [] });
@@ -66,6 +73,8 @@ const rainy = (): GameState => ({ ...ripe(), minutes: (WET_MARKET_DAY - 1) * 144
 export const SCENARIOS: Scenario[] = [
   { id: 'rain', title: 'A rainy market day', area: 'farm', state: rainy },
   { id: 'pangolin', title: 'Tengguli in the honey grove, with cake to offer', area: 'grove', state: fullHives },
+  { id: 'recruit', title: 'Tengguli ready to become a helper', area: 'grove', state: watching },
+  { id: 'helper', title: 'Tengguli gathering honey, with a special request waiting', area: 'grove', state: helping },
   { id: 'serpent', title: 'Nawabulan in the lake, coming ashore now and then', area: 'stream', monster: 'nawabulan', state: stocked },
   { id: 'serpent-land', title: 'Nawabulan on land', area: 'stream', monster: 'nawabulan', ashore: true, state: stocked },
   { id: 'orders', title: 'Stock ready to deliver at the crate', area: 'farm', state: stocked },

@@ -2,7 +2,7 @@
 import { newGame, type GameState } from '../app/gameStore';
 import { FISH_PER_DAY, HEN_NAMES, MAX_HENS, MAX_HIVES, MAX_MOSSOAS, START_HENS, MAX_LEVEL, MAX_NEST_EGGS, MAX_ORDERS, MAX_TRUST, ORE_HITS, START_HIVES } from '../content/balance';
 import { CROP_IDS, CROPS, perCrop, type CropId } from '../content/crops';
-import { FLOWER_IDS, HONEY_IDS, perHoney } from '../content/honey';
+import { FLOWER_IDS, HONEY_IDS, perHoney, type HoneyId } from '../content/honey';
 import { ORE_IDS, perOre, ROCKS } from '../content/mine';
 import { COMMON_FISH, emptyCreel, FISH_IDS, type FishLog } from '../content/fish';
 import { BAIT_IDS, EXPANSION_IDS } from '../content/shop';
@@ -17,7 +17,7 @@ import type { Item, Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -160,12 +160,13 @@ function readOrder(value: unknown): Order {
     !isCount(value.quantity) || value.quantity < 1 ||
     !isAmount(value.dueAt) ||
     !isCount(value.reward) ||
-    typeof value.urgent !== 'boolean'
+    typeof value.urgent !== 'boolean' ||
+    !(value.fine === undefined || (value.fine === true && oneOf(HONEY_IDS, value.item)))
   ) {
     throw new SaveError('The save has a damaged order.');
   }
   const { client, item, quantity, dueAt, reward, urgent } = value;
-  return { client, item, quantity, dueAt, reward, urgent };
+  return { client, item, quantity, dueAt, reward, urgent, ...(value.fine ? { fine: true as const } : {}) };
 }
 
 /** Brings an older save up to date, keeping everything it already had. */
@@ -287,10 +288,28 @@ function toVersion12(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 13 added market days. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion13(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion12(raw);
   if (next.version !== 12) return next;
-  return { ...next, market: null, version: SAVE_VERSION };
+  return { ...next, market: null, version: 13 };
+}
+
+/** Version 14 let Tengguli help. Honey already in stock was all gathered by hand. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion13(raw);
+  if (next.version !== 13) return next;
+  return { ...next, tengguliHelps: false, honeyByHand: 0, fine: next.honey, haul: { day: 0, jars: 0 }, version: SAVE_VERSION };
+}
+
+/** Never more fine jars than there are jars. */
+function readFine(value: unknown, honey: Record<HoneyId, number>): Record<HoneyId, number> {
+  const fine = readCounts(HONEY_IDS, value);
+  return perHoney((id) => Math.min(fine[id], honey[id]));
+}
+
+function readHaul(value: unknown): { day: number; jars: number } {
+  if (!isRecord(value) || !isCount(value.day) || !isCount(value.jars)) throw new SaveError('The save is damaged.');
+  return { day: value.day, jars: value.jars };
 }
 
 export const serialize = (state: GameState, savedAt: number): string =>
@@ -314,7 +333,7 @@ export function parseSave(text: string): SaveData {
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
     !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
-    typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof penDirty !== 'boolean' ||
+    typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof raw.tengguliHelps !== 'boolean' || !isCount(raw.honeyByHand) || typeof penDirty !== 'boolean' ||
     !(raw.market === null || oneOf(ITEMS, raw.market)) ||
     !isLevel(raw.pier) || !isLevel(raw.mineDepth) || !isCount(raw.fishLeft) ||
     !oneOf(CROP_IDS, raw.seedChoice) || !oneOf(['none', ...BAIT_IDS] as const, raw.baitChoice)
@@ -324,6 +343,7 @@ export function parseSave(text: string): SaveData {
 
   // Plots that no longer exist on the map are dropped rather than failing the whole save.
   const known = farmPlots.filter(({ id }) => Object.hasOwn(plots, id));
+  const jars = readCounts(HONEY_IDS, honey);
   return {
     version: SAVE_VERSION,
     savedAt,
@@ -355,7 +375,11 @@ export function parseSave(text: string): SaveData {
     given: readGiven(raw.given),
     creel: readCounts(COMMON_FISH, raw.creel),
     fishLog: readFishLog(raw.fishLog),
-    honey: readCounts(HONEY_IDS, honey),
+    honey: jars,
+    fine: readFine(raw.fine, jars),
+    tengguliHelps: raw.tengguliHelps,
+    honeyByHand: raw.honeyByHand,
+    haul: readHaul(raw.haul),
     flowersTried: readList(FLOWER_IDS, raw.flowersTried),
     hives: readHives(raw.hives),
     pier: raw.pier,
