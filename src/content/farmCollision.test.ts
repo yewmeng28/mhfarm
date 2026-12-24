@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { blocked, move, type Point } from '../sim/movement';
-import { TILE } from './farmArt';
-import { farmBounds, farmSolids, farmSpawn } from './farmCollision';
+import { farmMap, TILE } from './farmArt';
+import { depthFor, farmBounds, farmSolids, farmSpawn } from './farmCollision';
+import houseMap from './houseMap.json';
+import kitchenMap from './kitchenMap.json';
 
 const solids = farmSolids();
 const free = (p: Point) => !blocked(p, solids, farmBounds);
@@ -42,5 +44,25 @@ describe('farm collision', () => {
     const shut = [...solids, gate];
     const fromOutside = move({ x: 20 * TILE, y: 18 * TILE - 2 }, 0, -1, 5, shut, farmBounds);
     expect(fromOutside.y).toBeGreaterThan(16 * TILE);
+  });
+});
+
+describe('drawing order beside furniture', () => {
+  const maps = [farmMap, houseMap, kitchenMap];
+
+  it.each(['bed', 'irori', 'teatable', 'dining', 'kamado', 'pond'])('puts the player beside the %s in front of it', (key) => {
+    const object = maps.flatMap((map) => map.objects).find((o) => o.key === key)!;
+    const base = object.y * TILE;
+    const depth = depthFor(key, base);
+    // Level with its near half, standing to one side.
+    expect(base - 4).toBeGreaterThan(depth);
+    // Halfway up its footprint, which is still beside it.
+    expect(base - 12).toBeGreaterThan(depth);
+  });
+
+  it('keeps the player behind a bed they stand beyond, and behind a tree trunk level with its roots', () => {
+    const bed = houseMap.objects.find((o) => o.key === 'bed')!;
+    expect(bed.y * TILE - 50).toBeLessThan(depthFor('bed', bed.y * TILE));
+    expect(depthFor('tree', 200)).toBe(200);
   });
 });

@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame, type GameState } from '../../app/gameStore';
+import { heldKeys } from '../../app/heldKeys';
 import type { AreaId } from '../../content/areas';
 import { SCENARIOS } from '../../dev/scenarios';
 import { openArea, seeded } from './sceneHarness';
@@ -115,5 +116,12 @@ describe('the longer activities', () => {
     expect([ui.get().sleeping, game.get().minutes]).toEqual([true, 360]);
     ui.darken();
     expect(game.get().minutes).toBe(1800);
+  });
+
+  it('goes on sprinting into the next area while Shift is still held', async () => {
+    vi.spyOn(heldKeys, 'has').mockImplementation((keyCode) => keyCode === 16);
+    const { scene } = await openArea('grove', newGame());
+    const keys = (scene as unknown as { keys: Record<string, { isDown: boolean }> }).keys;
+    expect([keys.shift!.isDown, keys.up!.isDown]).toEqual([true, false]);
   });
 });

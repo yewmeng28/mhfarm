@@ -1,6 +1,7 @@
 /** The living room: a fire in the hearth, the cat beside it, and the bed where the day ends. */
 import type Phaser from 'phaser';
 import type { Prompt } from '../../app/farmUiStore';
+import { depthFor } from '../../content/farmCollision';
 import type { Interactable } from '../../sim/interaction';
 import { Hearth } from '../entities/Hearth';
 import { AreaView } from './view';
@@ -16,7 +17,7 @@ export class HouseView extends AreaView {
   create(): void {
     const { scene } = this.context;
     this.hearth = new Hearth(scene);
-    this.hearth.fire(EMBERS, 180);
+    this.hearth.fire(EMBERS, depthFor('irori', 180));
     this.cat = scene.add.sprite(CAT.x, CAT.y, 'cat', 0).setOrigin(0.5, 1).setDepth(CAT.y);
   }
 

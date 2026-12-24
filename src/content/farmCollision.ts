@@ -38,6 +38,22 @@ const FOOTPRINTS: Record<string, [width: number, height: number][]> = {
   haystack: [[22, 9]],
 };
 
+/**
+ * Furniture and other low things that take up the floor. Sorted by their near edge like a tree, they
+ * would be drawn over a player standing beside them.
+ */
+const ON_THE_FLOOR = new Set([
+  'bed', 'nightstand', 'tansu', 'chest', 'irori', 'teatable', 'plant', 'kamado', 'counter', 'barrel', 'sacks',
+  'firewood', 'dining', 'basket', 'crates', 'pond', 'feeder', 'compost', 'crate', 'haystack',
+]);
+
+/** The drawing layer of a map object whose base is at pixel row `base`. */
+export function depthFor(key: string, base: number): number {
+  if (!ON_THE_FLOOR.has(key)) return base;
+  // Only someone beyond its far side is behind it.
+  return base - Math.max(...FOOTPRINTS[key]!.map(([, height]) => height)) + 0.5;
+}
+
 /** A fence blocks its post and the rails it draws, not its whole tile. */
 const FENCE_SIDES: Record<string, string> = {
   across: 'lr', down: 'ud', topLeft: 'rd', topRight: 'ld', bottomLeft: 'ru', bottomRight: 'lu',

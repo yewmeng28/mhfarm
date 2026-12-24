@@ -94,7 +94,8 @@ export class FakeScene {
   tweens = { add: () => {}, addCounter: () => {} };
   input = {
     keyboard: {
-      addKeys: (keys: Record<string, string>) => Object.fromEntries(Object.keys(keys).map((key) => [key, { isDown: false }])),
+      addKeys: (keys: Record<string, string>) =>
+        Object.fromEntries(Object.entries(keys).map(([key, name]) => [key, { isDown: false, keyCode: name === 'SHIFT' ? 16 : 0 }])),
     },
   };
   scale = { width: 960, height: 600, on: () => {}, off: () => {} };

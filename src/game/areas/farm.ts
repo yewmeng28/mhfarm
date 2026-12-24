@@ -7,6 +7,7 @@ import { sound } from '../../audio/sound';
 import { AREA_HEIGHT, AREA_WIDTH, HOUSE_ENTRY } from '../../content/areas';
 import { BARRIERS } from '../../content/barriers';
 import { farmMap, farmPlots, FRAME, plotId, TILE } from '../../content/farmArt';
+import { depthFor } from '../../content/farmCollision';
 import { EGG_SPOTS, henAnimal } from '../../content/farmLife';
 import type { ExpansionId } from '../../content/shop';
 import { POND_RIPPLES } from '../../content/water';
@@ -46,7 +47,7 @@ export class FarmView extends AreaView {
     this.eggs = EGG_SPOTS.map(({ x, y }) => scene.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
     this.notice = scene.add.image(this.board.x, this.board.y - 32, 'notice').setOrigin(0.5, 1).setDepth(10_000);
     this.villager = new Villager(scene, game);
-    ripples.add(POND_RIPPLES, farmMap.objects.find((o) => o.key === 'pond')!.y * TILE + 0.01);
+    ripples.add(POND_RIPPLES, depthFor('pond', farmMap.objects.find((o) => o.key === 'pond')!.y * TILE) + 0.01);
   }
 
   private get board(): Point {

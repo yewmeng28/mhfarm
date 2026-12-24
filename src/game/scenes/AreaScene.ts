@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import type { FarmUiStore, Prompt } from '../../app/farmUiStore';
 import type { GameStore } from '../../app/gameStore';
+import { heldKeys } from '../../app/heldKeys';
 import { placePrompt } from '../../app/prompts';
 import { sound } from '../../audio/sound';
 import { AREAS, exitAt, HOUSE_ENTRY, type Area, type AreaId, type Edge } from '../../content/areas';
 import { farmTiles, TILE } from '../../content/farmArt';
-import { farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
+import { depthFor, farmBounds, farmSpawn, solidsFor } from '../../content/farmCollision';
 import type { ExpansionId } from '../../content/shop';
 import { cameraFor } from '../../sim/camera';
 import { nearby } from '../../sim/interaction';
@@ -72,9 +73,9 @@ export class AreaScene extends Phaser.Scene {
       this.add.image(x * TILE, y * TILE, 'farm-tiles', frame).setOrigin(0).setDepth(depth);
     }
     this.view.create();
-    // Lower objects are nearer the viewer, so their base line sets the depth.
+    // Lower objects are nearer the viewer, so where one meets the ground sets its depth.
     for (const { key, x, y } of map.objects) {
-      this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, 1).setDepth(y * TILE);
+      this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, 1).setDepth(depthFor(key, y * TILE));
     }
 
     this.life = new AreaLife(this, [...this.area.animals, ...this.view.animals()], id === 'farm');
@@ -91,6 +92,8 @@ export class AreaScene extends Phaser.Scene {
       { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' },
       false,
     ) as Record<Direction, Phaser.Input.Keyboard.Key>;
+    // Whatever is still held from the last area carries on: running through a door stays running.
+    for (const key of Object.values(this.keys)) if (heldKeys.has(key.keyCode)) key.isDown = true;
 
     this.weather = new Weather(this, id, this.area.map.margin);
     this.fitCamera();
