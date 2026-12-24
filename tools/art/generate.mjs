@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { flames, furniture, room, steam } from './interior.mjs';
+import { keepsakeSheets } from './keepsakes.mjs';
 import { livestockSheets } from './livestock.mjs';
 import { mineAtDepth, paintMine } from './mine.mjs';
 import { monsterSheets } from './monsters.mjs';
@@ -743,6 +744,23 @@ function board() {
   return t;
 }
 
+/** Paper lanterns strung between two poles, put up over the board for a festival. */
+function bunting() {
+  // Tall enough to clear the board's roof, with the middle left for the notice that bobs there.
+  const t = image(60, 54);
+  for (const x of [2, 55]) { t.rect(x, 4, 3, 50, '#8d5c3c'); t.rect(x, 4, 1, 50, '#b98555'); t.rect(x - 1, 3, 5, 2, '#6b4330'); }
+  const sag = (x) => 6 + Math.round(5 * (1 - ((x - 30) / 27) ** 2));
+  for (let x = 4; x < 56; x++) t.set(x, sag(x), '#5c3a2c');
+  [9, 18, 41, 50].forEach((x, i) => {
+    const y = sag(x) + 5, [dark, main, light] = [['#9c3a35', '#d5533f', '#f08a52'], ['#b07a24', '#f0bd45', '#fde59a']][i % 2];
+    t.rect(x, y - 5, 1, 2, INK);
+    t.oval(x + 0.5, y, 3.2, 3.8, dark); t.oval(x, y - 0.4, 2.4, 3, main); t.oval(x - 0.8, y - 1.4, 1, 1.4, light);
+    t.rect(x - 1, y - 4, 3, 1, INK); t.rect(x - 1, y + 4, 3, 1, INK); t.rect(x, y + 5, 1, 2, '#e3b23f');
+  });
+  t.outline(INK);
+  return t;
+}
+
 /** Hangs over the board while something can be handed in. */
 function notice() {
   const t = image(11, 14);
@@ -1357,6 +1375,7 @@ for (const depth of [1, 2, 3]) out(`tilesets/mine-ground-${depth}.png`, ground(m
 out('tilesets/house-ground.png', room(image, loadMap('house'), false));
 out('tilesets/kitchen-ground.png', room(image, loadMap('kitchen'), true));
 for (const [name, make] of Object.entries(furniture(image))) out(`sprites/${name}.png`, make());
+for (const [name, sheet] of Object.entries(keepsakeSheets(image))) out(`sprites/${name}.png`, sheet);
 out('sprites/flame.png', flames(image));
 out('sprites/steam.png', steam(image));
 for (const name of ['farm', 'pasture', 'stream', 'grove']) out(`tilesets/${name}-ground.png`, ground(loadMap(name)));
@@ -1378,7 +1397,7 @@ for (const [name, sheet] of Object.entries(livestockSheets())) out(`sprites/${na
 out('sprites/duck.png', strip(duck, 2, [null]));
 out('sprites/butterfly.png', strip(butterfly, 2, [['#f2cf5b', '#fff3bd'], ['#8cc4e4', '#e4f4ff']]));
 out('sprites/cat.png', strip(cat, 2, [null]));
-const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, notice };
+const sprites = { barrier, 'barrier-side': barrierSide, signpost, rock, farmhouse: () => grow(house(), 67, 4), shed: () => grow(shed(), 40, 12), well, pond, tree, blossom, lantern, feeder, compost, crate, shelter, haystack, board, bunting, notice };
 const night = image(128, 40);
 [0, 1].forEach((frame) => night.paste(sleeper(frame), frame * 64, 0));
 out('sprites/sleep.png', night);

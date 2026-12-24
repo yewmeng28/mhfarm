@@ -7,6 +7,10 @@ export const ANIMAL_SHEETS = {
   cat: { frameWidth: 18, frameHeight: 14, columns: 2 },
   bee: { frameWidth: 8, frameHeight: 8, columns: 2 },
   hive: { frameWidth: 24, frameHeight: 30, columns: 3 },
+  // Festival keepsakes: plain, then gilded.
+  'keepsake-supper': { frameWidth: 20, frameHeight: 24, columns: 2 },
+  'keepsake-honey': { frameWidth: 20, frameHeight: 24, columns: 2 },
+  'keepsake-lantern': { frameWidth: 236, frameHeight: 26, columns: 2 },
   ore: { frameWidth: 24, frameHeight: 22, columns: 11 },
   fish: { frameWidth: 32, frameHeight: 18, columns: 5 },
   'fish-shadow': { frameWidth: 18, frameHeight: 9, columns: 2 },

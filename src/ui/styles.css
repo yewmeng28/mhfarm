@@ -717,6 +717,27 @@ button:disabled {
   line-height: 1.4;
 }
 
+.shop .bar.tiers {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin: 4px 0 8px;
+}
+
+/* Where bronze and silver fall on the way to gold. */
+.shop .bar.tiers i {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--cream);
+}
+
+.shop .rewards .won {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
 .shop .done {
   color: var(--cream);
 }

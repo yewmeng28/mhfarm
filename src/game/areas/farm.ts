@@ -14,6 +14,7 @@ import { POND_RIPPLES } from '../../content/water';
 import type { Interactable } from '../../sim/interaction';
 import type { Point, Rect } from '../../sim/movement';
 import { dayOf, weatherOn } from '../../sim/daily';
+import { canOffer, today } from '../../sim/festival';
 import { canGive } from '../../sim/village';
 import { Villager } from '../entities/Villager';
 import { AreaView, type Frame } from './view';
@@ -28,6 +29,7 @@ export class FarmView extends AreaView {
   private eggs: Image[] = [];
   private gates: { area: ExpansionId; image: Image; solid: Rect; shutAt: number }[] = [];
   private notice!: Image;
+  private bunting!: Image;
   private villager!: Villager;
 
   create(): void {
@@ -48,6 +50,8 @@ export class FarmView extends AreaView {
     this.moveGates();
     this.eggs = EGG_SPOTS.map(({ x, y }) => scene.add.image(x, y, 'egg').setOrigin(0.5, 1).setDepth(y));
     this.notice = scene.add.image(this.board.x, this.board.y - 32, 'notice').setOrigin(0.5, 1).setDepth(10_000);
+    // Strung over the board while a festival is on, just behind it.
+    this.bunting = scene.add.image(this.board.x, this.board.y, 'bunting').setOrigin(0.5, 1).setDepth(this.board.y - 0.1).setVisible(false);
     this.villager = new Villager(scene, game);
     ripples.add(POND_RIPPLES, depthFor('pond', farmMap.objects.find((o) => o.key === 'pond')!.y * TILE) + 0.01);
   }
@@ -84,7 +88,8 @@ export class FarmView extends AreaView {
     this.eggs.forEach((egg, i) => egg.setVisible(i < state.nestEggs));
     this.moveGates();
     // Hangs over the board while there is something to hand in.
-    this.notice.setVisible(canGive(state)).setY(this.board.y - 30 + Math.round(Math.sin(this.context.scene.time.now / 300)));
+    this.bunting.setVisible(today(state)?.phase === 'open');
+    this.notice.setVisible(canGive(state) || canOffer(state)).setY(this.board.y - 30 + Math.round(Math.sin(this.context.scene.time.now / 300)));
     this.drawPlots(state);
     this.stock();
   }

@@ -219,4 +219,22 @@ describe('the longer activities', () => {
     // Beyond the headboard, past the foot, or across the room, nothing covers them.
     expect([stand(130, 100).visible, stand(104, 170).visible, stand(220, 134).visible]).toEqual([false, false, false]);
   });
+
+  it('strings lanterns by the board while a festival is on', async () => {
+    const shown = async (state: GameState) => {
+      const farm = await openArea('farm', state);
+      farm.frames(1);
+      return farm.fake.things.some((d) => d.key === 'bunting' && d.visible);
+    };
+    expect([await shown(from('festival')), await shown(newGame())]).toEqual([true, false]);
+  });
+
+  it('shows at home the keepsakes that have been won, plain or gilded', async () => {
+    const hung = async (state: GameState) => {
+      const home = await openArea('house', state);
+      return home.fake.things.filter((d) => d.key.startsWith('keepsake-')).map((d) => `${d.key.slice(9)} ${d.frame}`);
+    };
+    expect(await hung(newGame())).toEqual([]);
+    expect(await hung(from('keepsakes'))).toEqual(['supper 0', 'honey 1', 'lantern 0']);
+  });
 });

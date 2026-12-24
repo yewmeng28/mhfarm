@@ -36,6 +36,7 @@ export function soundsFor(before: GameState, after: GameState): SoundName[] {
   else if (after.money < before.money) sounds.add('buy');
   // A project finished, or a creature won over.
   const won = (['tengguliCalmed', 'tengguliHelps', 'nawabulanCalmed', 'nawabulanHelps'] as const).some((key) => after[key] && !before[key]);
-  if (after.chapter > before.chapter || won) sounds.add('fanfare');
+  const kept = total(after.keepsakes as Record<string, number>) > total(before.keepsakes as Record<string, number>);
+  if (after.chapter > before.chapter || won || kept) sounds.add('fanfare');
   return [...sounds];
 }

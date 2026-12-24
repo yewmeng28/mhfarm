@@ -2,6 +2,7 @@ import type { GameState, GameStore } from '../../app/gameStore';
 import { itemName } from '../../app/prompts';
 import { CHAPTERS } from '../../content/chapters';
 import { requirements, type Gift } from '../../sim/village';
+import { FestivalBoard } from './FestivalBoard';
 import { Icon, type IconName } from './Icon';
 
 const iconFor = (gift: Gift): IconName => (gift === 'coins' ? 'coin' : (gift as IconName));
@@ -54,7 +55,7 @@ export function VillagePanel({ state, game, onClose }: { state: GameState; game:
           </ul>
         </>
       ) : (
-        <p>Nothing more is posted for now. The next chapter is on its way.</p>
+        <FestivalBoard state={state} game={game} />
       )}
     </section>
   );

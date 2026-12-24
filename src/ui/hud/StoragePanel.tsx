@@ -5,6 +5,7 @@ import { COMMON_FISH } from '../../content/fish';
 import { HONEY, HONEY_IDS } from '../../content/honey';
 import { ORE_IDS, ORES } from '../../content/mine';
 import { DISH_IDS, DISHES } from '../../content/recipes';
+import { FESTIVAL_IDS, FESTIVALS } from '../../content/festival';
 import { BAIT_IDS, BAITS, EXPANSION_IDS, EXPANSIONS } from '../../content/shop';
 import { Icon, type IconName } from './Icon';
 
@@ -70,6 +71,18 @@ function shelves(state: GameState): { title: string; entries: Entry[] }[] {
       ],
     },
     { title: 'Land', entries: land.map((id) => ({ name: EXPANSIONS[id].name, count: '' })) },
+    // Only once something has been won, so festivals stay a surprise until then.
+    ...(Object.keys(state.keepsakes).length === 0
+      ? []
+      : [
+          {
+            title: 'Keepsakes',
+            entries: FESTIVAL_IDS.filter((id) => state.keepsakes[id]).map((id) => ({
+              name: state.keepsakes[id] === 2 ? `Gilded ${FESTIVALS[id].keepsake.toLowerCase()}` : FESTIVALS[id].keepsake,
+              count: '',
+            })),
+          },
+        ]),
   ];
 }
 

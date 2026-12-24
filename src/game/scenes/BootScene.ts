@@ -29,6 +29,10 @@ import shadow from '../../assets/sprites/shadow.png';
 import shadowSmall from '../../assets/sprites/shadow-small.png';
 import shadowWide from '../../assets/sprites/shadow-wide.png';
 import board from '../../assets/sprites/board.png';
+import bunting from '../../assets/sprites/bunting.png';
+import keepsakeHoney from '../../assets/sprites/keepsake-honey.png';
+import keepsakeLantern from '../../assets/sprites/keepsake-lantern.png';
+import keepsakeSupper from '../../assets/sprites/keepsake-supper.png';
 import notice from '../../assets/sprites/notice.png';
 import villagers from '../../assets/sprites/villagers.png';
 import fish from '../../assets/sprites/fish.png';
@@ -78,7 +82,7 @@ import tilesUrl from '../../assets/tilesets/farm-tiles.png';
 import { PLAYER_FRAME, TILE } from '../../content/farmArt';
 import { ANIMAL_SHEETS } from '../../content/spriteSheets';
 
-const sprites = { bed, chest, counter, nightstand, tansu, irori, teatable, plant, kamado, barrel, sacks, firewood, dining, basket, crates, board, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
+const sprites = { bed, chest, counter, nightstand, tansu, irori, teatable, plant, kamado, barrel, sacks, firewood, dining, basket, crates, board, bunting, notice, barrier, 'barrier-side': barrierSide, rock, signpost, compost, crate, egg, feeder, blossom, farmhouse, lantern, pond, shed, tree, well, haystack, shelter, 'milk-bottle': milkBottle, 'honey-ready': honeyReady, shadow, 'shadow-small': shadowSmall, 'shadow-wide': shadowWide };
 
 /** Loads the art, then keeps the active scene in step with the screen store. */
 export class BootScene extends Phaser.Scene {
@@ -87,7 +91,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish, flame, steam, 'fish-shadow': fishShadow })) {
+    for (const [key, url] of Object.entries({ bee, bobber, butterfly, cat, duck, flowerbed, hen, hive, mossoa, ore, plank, cart, ripple, fish, flame, steam, 'fish-shadow': fishShadow, 'keepsake-supper': keepsakeSupper, 'keepsake-honey': keepsakeHoney, 'keepsake-lantern': keepsakeLantern })) {
       this.load.spritesheet(key, url, ANIMAL_SHEETS[key as keyof typeof ANIMAL_SHEETS]);
     }
     this.load.image('title-bg', titleBg);

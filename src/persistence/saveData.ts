@@ -17,8 +17,10 @@ import type { Rock } from '../sim/mining';
 import type { Item, Order } from '../sim/orders';
 import type { Gift } from '../sim/village';
 import { CHAPTERS } from '../content/chapters';
+import { FESTIVAL_IDS, type FestivalId } from '../content/festival';
+import { dayOf } from '../sim/daily';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export interface SaveData extends GameState {
   version: typeof SAVE_VERSION;
@@ -171,6 +173,20 @@ function readOrder(value: unknown): Order {
   return { client, item, quantity, dueAt, reward, urgent, ...(value.fine ? { fine: true as const } : {}) };
 }
 
+function readOffering(value: unknown): { n: number; points: Partial<Record<Item, number>> } {
+  if (!isRecord(value) || !isCount(value.n) || !isRecord(value.points) || !Object.entries(value.points).every(([key, points]) => oneOf(ITEMS, key) && isCount(points))) {
+    throw new SaveError('The save has a damaged festival.');
+  }
+  return { n: value.n, points: { ...(value.points as Partial<Record<Item, number>>) } };
+}
+
+function readKeepsakes(value: unknown): Partial<Record<FestivalId, 1 | 2>> {
+  if (!isRecord(value) || !Object.entries(value).every(([key, level]) => oneOf(FESTIVAL_IDS, key) && (level === 1 || level === 2))) {
+    throw new SaveError('The save has damaged keepsakes.');
+  }
+  return { ...(value as Partial<Record<FestivalId, 1 | 2>>) };
+}
+
 /** Brings an older save up to date, keeping everything it already had. */
 function toVersion4(raw: Record<string, unknown>): Record<string, unknown> {
   const { version, minutes } = raw;
@@ -311,11 +327,20 @@ function toVersion15(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Version 16 graded crops too. Those already in stock count as fine. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+function toVersion16(raw: Record<string, unknown>): Record<string, unknown> {
   const next = toVersion15(raw);
   if (next.version !== 15) return next;
   const fine = isRecord(next.fine) && isRecord(next.produce) ? { ...next.fine, ...next.produce } : next.fine;
-  return { ...next, fine, version: SAVE_VERSION };
+  return { ...next, fine, version: 16 };
+}
+
+/** Version 17 brought the festivals. A village already finished starts counting from today. */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = toVersion16(raw);
+  if (next.version !== 16) return next;
+  const done = typeof next.chapter === 'number' && next.chapter >= CHAPTERS.length && typeof next.minutes === 'number';
+  const festivalsFrom = done ? dayOf(next.minutes as number) : 0;
+  return { ...next, festivalsFrom, offering: { n: 0, points: {} }, keepsakes: {}, version: SAVE_VERSION };
 }
 
 /** Never more fine goods than there are goods. */
@@ -350,7 +375,7 @@ export function parseSave(text: string): SaveData {
     !isCount(fertiliser) || !isCount(eggs) || !isCount(raw.milk) || !isCount(money) || !isCount(orderCount) ||
     !isCount(nestEggs) || nestEggs > MAX_NEST_EGGS ||
     !isCount(trust) || trust > MAX_TRUST ||
-    !isCount(raw.chapter) || raw.chapter > CHAPTERS.length ||
+    !isCount(raw.chapter) || raw.chapter > CHAPTERS.length || !isCount(raw.festivalsFrom) ||
     typeof fedToday !== 'boolean' || typeof raw.tengguliCalmed !== 'boolean' || typeof raw.tengguliHelps !== 'boolean' || !isCount(raw.honeyByHand) ||
     typeof raw.nawabulanCalmed !== 'boolean' || typeof raw.nawabulanHelps !== 'boolean' || !isCount(raw.bedsByHand) || typeof penDirty !== 'boolean' ||
     !(raw.market === null || oneOf(ITEMS, raw.market)) ||
@@ -393,6 +418,9 @@ export function parseSave(text: string): SaveData {
     trust,
     chapter: raw.chapter,
     given: readGiven(raw.given),
+    festivalsFrom: raw.festivalsFrom,
+    offering: readOffering(raw.offering),
+    keepsakes: readKeepsakes(raw.keepsakes),
     creel: readCounts(COMMON_FISH, raw.creel),
     fishLog: readFishLog(raw.fishLog),
     honey: jars,

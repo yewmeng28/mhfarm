@@ -5,6 +5,8 @@
 import { FISH_PER_DAY, RAIN_FISH } from '../content/balance';
 import { FRIENDLY_FISH, HELPER_BEDS } from '../content/nawabulan';
 import { HELPER_JARS } from '../content/tengguli';
+import { FESTIVALS } from '../content/festival';
+import { festivalOn } from './festivalDays';
 import { MINUTES_PER_DAY, START_MINUTES } from './clock';
 import type { FarmState } from './farming';
 import { canProduce, type Business, type Item } from './orders';
@@ -68,6 +70,7 @@ export function headlines(
     nawabulanHelps: boolean;
     bedsByHand: number;
     watering: { day: number; beds: number };
+    festivalsFrom: number;
   },
   itemLabel: (item: Item) => string,
 ): string[] {
@@ -80,6 +83,14 @@ export function headlines(
   else if (kind === 'sighting' && state.areas.includes('grove')) {
     lines.push(state.tengguliCalmed ? 'Tengguli was seen early, dozing by your hives.' : 'Something heavy has been snuffling round the grove. It seems to like sweet things.');
   } else lines.push('Nothing else to report. A good day to get on with things.');
+
+  const festival = festivalOn(state.festivalsFrom, day);
+  if (festival) {
+    const { name } = FESTIVALS[festival.id];
+    const wait = festival.opens - day;
+    if (wait > 0) lines.push(`The village is getting ready for the ${name}: it opens ${wait === 1 ? 'tomorrow' : `in ${wait} days`}.`);
+    else lines.push(day === festival.closes ? `Last day of the ${name}.` : `The ${name} is on! Take goods to the village board.`);
+  }
 
   const { haul } = state;
   if (haul.day === day - 1 && haul.jars > 0) lines.push(`Tengguli gathered ${haul.jars} ${haul.jars === 1 ? 'jar' : 'jars'} of honey for you yesterday.`);

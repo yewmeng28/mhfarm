@@ -19,7 +19,8 @@ const isCrop = (item: Item): item is CropId => (CROP_IDS as readonly string[]).i
 const isHoney = (item: Item): item is HoneyId => (HONEY_IDS as readonly string[]).includes(item);
 const isOre = (item: Item): item is OreId => (ORE_IDS as readonly string[]).includes(item);
 const isDish = (item: Item): item is DishId => (DISH_IDS as readonly string[]).includes(item);
-const priceOf = (item: Item) =>
+/** What an order pays for one, before trust. */
+export const priceOf = (item: Item) =>
   isDish(item) ? DISHES[item].price : isCrop(item) ? CROPS[item].orderPrice : isHoney(item) ? HONEY[item].orderPrice : isOre(item) ? ORES[item].orderPrice : PRICES[item];
 
 export interface Order {

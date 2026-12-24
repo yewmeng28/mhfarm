@@ -250,6 +250,19 @@ describe('main menu', () => {
     expect(container.querySelector('.shop')).toBeNull();
   });
 
+  it('shows the festival on the village board, and takes what is given', () => {
+    click('Start');
+    act(() => game.load({ ...game.get(), chapter: 2, areas: ['grove', 'stream'], festivalsFrom: 1, minutes: 4 * 1440 + 8 * 60, eggs: 100, money: 0 }));
+    act(() => farm.setNear(placePrompt(game, 'board')));
+    click('Read the village board E');
+    const board = () => container.querySelector('.shop')!.textContent;
+    expect(board()).toContain('Harvest Supper: until day 7');
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Give eggs"]')!.click());
+    expect(board()).toContain('Score 2000');
+    expect(game.get().money).toBe(1000);
+    click('Close');
+  });
+
   it('keeps the main action last, with any extra one in its own place above', () => {
     click('Start');
     const classes = () => [...container.querySelectorAll('.actions > *')].map((el) => el.classList[0]);

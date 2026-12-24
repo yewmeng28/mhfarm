@@ -4,6 +4,8 @@ import { BAITS, EXPANSIONS, type BaitId, type ExpansionId } from '../content/sho
 import { GAME_MINUTES_PER_SECOND, morningsBetween, MINUTES_PER_DAY, nextMorning, START_MINUTES } from '../sim/clock';
 import { perHoney, type FlowerId } from '../content/honey';
 import { perFine } from '../content/fine';
+import { CHAPTERS } from '../content/chapters';
+import * as festival from '../sim/festival';
 import { perDish, type DishId } from '../content/recipes';
 import { FRIENDLY_FISH } from '../content/nawabulan';
 import { FRIENDLY_BEES } from '../content/tengguli';
@@ -21,7 +23,7 @@ import * as husbandry from '../sim/husbandry';
 import * as orders from '../sim/orders';
 import * as village from '../sim/village';
 
-export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, helper.Watered, mining.Mine, dairy.Dairy {
+export interface GameState extends farming.FarmState, husbandry.CoopState, village.Village, helper.Helped, helper.Watered, festival.Fete, mining.Mine, dairy.Dairy {
   /** How many are still about in the lake today. */
   fishLeft: number;
   /** Every species landed so far. */
@@ -82,6 +84,9 @@ export const newGame = (): GameState =>
       trust: 0,
       chapter: 0,
       given: {},
+      festivalsFrom: 0,
+      offering: { n: 0, points: {} },
+      keepsakes: {},
     },
     START_MINUTES,
   );
@@ -239,7 +244,13 @@ export function createGameStore() {
       act((s) =>
         !helper.readyToWater(s) || s.dishes.sambal < 1 ? s : { ...s, nawabulanHelps: true, dishes: { ...s.dishes, sambal: s.dishes.sambal - 1 } },
       ),
-    give: (gift: village.Gift) => act((s) => village.give(s, gift)),
+    give: (gift: village.Gift) =>
+      act((s) => {
+        const next = village.give(s, gift);
+        // The last project done, the festivals are counted from this day.
+        return next.chapter >= CHAPTERS.length && !next.festivalsFrom ? { ...next, festivalsFrom: daily.dayOf(next.minutes) } : next;
+      }),
+    offerToFestival: (item: orders.Item, fine: boolean) => act((s) => festival.offer(s, item, fine)),
     deliver: (index: number) => act((s) => orders.deliver(s, index)),
 
     buySeed: (id: CropId) =>

@@ -65,6 +65,9 @@ const fullHives = (): GameState => ({
 const watching = (): GameState => ({ ...fullHives(), tengguliCalmed: true, honeyByHand: HELPER_JARS, minutes: 9 * 60 });
 const helping = (): GameState => fillOrders({ ...watching(), tengguliHelps: true, orders: [] }, 9 * 60);
 
+/** The village finished, on the first morning of a festival. */
+const festive = (): GameState => ({ ...stocked(), chapter: 2, festivalsFrom: 1, minutes: 4 * 1440 + 8 * 60, eggs: 80, produce: perCrop(() => 30), fine: perFine((id) => (id === 'herb' ? 10 : 4)), orders: [] });
+
 /** The first day that is both wet and a market day. */
 const WET_MARKET_DAY = Array.from({ length: 400 }, (_, i) => i + 1).find((day) => weatherOn(day) === 'rain' && newsOn(day) === 'market')!;
 const rainy = (): GameState => ({ ...ripe(), minutes: (WET_MARKET_DAY - 1) * 1440 + 8 * 60, market: 'egg', orders: [] });
@@ -74,6 +77,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'pangolin', title: 'Tengguli in the honey grove, with cake to offer', area: 'grove', state: fullHives },
   { id: 'recruit', title: 'Tengguli ready to become a helper', area: 'grove', state: watching },
   { id: 'helper', title: 'Tengguli gathering honey, with a special request waiting', area: 'grove', state: helping },
+  { id: 'festival', title: 'The Harvest Supper is on: give at the village board', area: 'farm', state: festive },
   { id: 'serpent', title: 'Nawabulan in the lake: wait for it to climb ashore', area: 'stream', state: stocked },
   { id: 'serpent-recruit', title: 'Nawabulan ready to become a helper', area: 'stream', state: () => ({ ...stocked(), nawabulanCalmed: true, bedsByHand: HELPER_BEDS }) },
   {
@@ -91,6 +95,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'village', title: 'A first project to give to, and a visitor at the crate', area: 'farm', state: () => ({ ...newGame(), money: 200, eggs: 8, produce: perCrop((id) => (id === 'herb' ? 6 : 0)) }) },
   { id: 'kitchen', title: 'A stocked kitchen', area: 'kitchen', state: stocked },
   { id: 'house', title: 'Indoors: bed and storage chest', area: 'house', state: stocked },
+  { id: 'keepsakes', title: 'Indoors with every festival keepsake', area: 'house', state: () => ({ ...stocked(), keepsakes: { supper: 1, honey: 2, lantern: 1 } }) },
   { id: 'mine', title: 'The old mine', area: 'mine', state: stocked },
   { id: 'shop', title: 'Money to spend at the shed', area: 'farm', state: () => ({ ...newGame(), money: 2000 }) },
   { id: 'fresh', title: 'A brand new game', area: 'farm', state: newGame },
